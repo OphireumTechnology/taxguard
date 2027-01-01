@@ -11,6 +11,9 @@ export interface NoticeInput { agency: string; jurisdiction?: string; noticeCode
   amountCents?: number | null; summary: string; documentId?: string | null }
 export interface NoticeRecord extends NoticeInput { noticeId: string; status: string; outcome: string | null; overdue: boolean; recordedBy: string; preparedBy: string | null;
   closedBy: string | null; lastReason: string | null; version: number; sentByTaxGuard: false }
+export interface ExceptionInput { kind: string; summary: string; documentId?: string | null }
+export interface ExceptionRecord extends ExceptionInput { exceptionId: string; documentVersion: number | null; status: 'OPEN' | 'ANSWERED' | 'CLOSED'; version: number; openedBy: string; openedAt: string;
+  canClose: boolean; history: Array<{ action: 'ANSWERED' | 'RETURNED' | 'CLOSED'; note: string; by: string; at: string }> }
 export interface RenewalResult { renewalId: string; engagementId: string; fromYear: number; toYear: number; created: boolean }
 
 export interface SealItem { kind: string; id: string; version: number; sha256: string }
@@ -20,8 +23,8 @@ export interface CaseFileBytes { documents: number; matches: number; neverChecke
 const FILES_AT_ONCE = 20;
 export interface CaseFileSeal { sealId: string; sha256: string; itemCount: number; sealedBy: string; sealedAt: string }
 
-const FORBIDDEN = new Set(['CASE_FILE_SEAL_DENIED', 'NOTICE_REVIEWER_REQUIRED', 'RENEWAL_REVIEWER_REQUIRED', 'PRACTICE_ACCESS_DENIED', 'PRACTICE_MANAGER_REQUIRED']);
-const CONFLICT = new Set(['CASE_FILE_EMPTY', 'NOTICE_CONFLICT', 'NOTICE_ALREADY_RECORDED', 'NOTICE_VERSION_CONFLICT', 'NOTICE_STATUS_INVALID', 'RENEWAL_ITEM_CONFLICT', 'RENEWAL_ITEM_DECIDED',
+const FORBIDDEN = new Set(['CASE_EXCEPTION_REVIEWER_REQUIRED', 'CASE_FILE_SEAL_DENIED', 'NOTICE_REVIEWER_REQUIRED', 'RENEWAL_REVIEWER_REQUIRED', 'PRACTICE_ACCESS_DENIED', 'PRACTICE_MANAGER_REQUIRED']);
+const CONFLICT = new Set(['CASE_EXCEPTION_CONFLICT', 'CASE_EXCEPTION_VERSION_CONFLICT', 'CASE_EXCEPTION_STATUS_INVALID', 'CASE_EXCEPTION_DOCUMENT_UNAVAILABLE', 'CASE_NOT_ACTIVE', 'CASE_FILE_EMPTY', 'NOTICE_CONFLICT', 'NOTICE_ALREADY_RECORDED', 'NOTICE_VERSION_CONFLICT', 'NOTICE_STATUS_INVALID', 'RENEWAL_ITEM_CONFLICT', 'RENEWAL_ITEM_DECIDED',
   'RENEWAL_YEAR_NOT_STARTED', 'PRACTICE_IDEMPOTENCY_CONFLICT', 'CLIENT_NOT_ACTIVE', 'NOTICE_DOCUMENT_UNAVAILABLE']);
 const statusOf = (code: string) => FORBIDDEN.has(code) ? 403 : CONFLICT.has(code) ? 409 : code.endsWith('_NOT_FOUND') ? 404 : 400;
 
@@ -39,6 +42,18 @@ export class CaseFollowUpStore {
       throw new PracticeStoreError('CASE_FOLLOW_UP_UNAVAILABLE', 503);
     }
     return response?.data as T;
+  }
+  /** Open points of a case (proposal 20270101120000). While one is not closed, no return of the case is approved. */
+  async openException(tenantId: string, caseId: string, actor: string, key: string, input: ExceptionInput) {
+    return this.call<{ exceptionId: string; created: boolean }>('taxguard_case_exception_open', { p_tenant: tenantId, p_case: caseId, p_actor: actor,
+      p_exception: derivedNoteId(tenantId, 'exception|' + caseId, actor, key), p_input: input });
+  }
+  moveException(tenantId: string, caseId: string, actor: string, exceptionId: string, change: { action: string; version: number; note: string }) {
+    return this.call<{ exceptionId: string; status: string; version: number }>('taxguard_case_exception_move', { p_tenant: tenantId, p_case: caseId, p_actor: actor, p_exception: exceptionId,
+      p_action: change.action, p_version: change.version, p_note: change.note });
+  }
+  async listExceptions(tenantId: string, caseId: string, actor: string) {
+    return (await this.call<ExceptionRecord[]>('taxguard_case_exception_list', { p_tenant: tenantId, p_case: caseId, p_actor: actor })) ?? [];
   }
   async recordNotice(tenantId: string, caseId: string, actor: string, key: string, input: NoticeInput) {
     return this.call<{ noticeId: string; created: boolean }>('taxguard_notice_record', { p_tenant: tenantId, p_case: caseId, p_actor: actor,

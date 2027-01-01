@@ -219,9 +219,17 @@
       "replacementRoutes": [
         "GET /api/tax-engine/cases/:caseId/diagnostics",
         "POST /api/tax-engine/cases/:caseId/diagnostics/run",
-        "POST /api/tax-engine/diagnostics/:diagnosticId/acknowledge"
+        "POST /api/tax-engine/diagnostics/:diagnosticId/acknowledge",
+        "GET /api/cases/:caseId/exceptions",
+        "POST /api/cases/:caseId/exceptions",
+        "POST /api/cases/:caseId/exceptions/:exceptionId/answer",
+        "POST /api/cases/:caseId/exceptions/:exceptionId/return",
+        "POST /api/cases/:caseId/exceptions/:exceptionId/close",
+        "GET /api/cases/:caseId/notices",
+        "POST /api/cases/:caseId/notices",
+        "POST /api/cases/:caseId/notices/:noticeId/status"
       ],
-      "gap": "Blocking findings are durable diagnostics with acknowledgement. Free-form exceptions and Stage 14 notice resolutions have no durable route.",
+      "gap": "Blocking findings are durable diagnostics, free-form exceptions are open points of the case, and letters from tax offices have an outcome that a second person closes. The evidence package of a resolution and its state machine are not repeated: a letter names one document, and nothing is sent to an office.",
       "reason": "Exceptions and their resolutions on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/resolutions/:id",

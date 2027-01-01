@@ -41,6 +41,25 @@ it('a letter whose answer was lost is recorded once, and the person who prepared
   await sees(page, /Only the case reviewer or a manager who did not prepare the outcome/); expect((await letters()).find(l => l.noticeCode === 'CP2000')).toMatchObject({ status: 'READY_FOR_REVIEW' });
 });
 
+it('an open point whose answer was lost is stored once, is answered, and waits for another person in the review list', async () => {
+  const { page } = mgr, keys: string[] = [], region = page.getByRole('region', { name: 'Open points' }), form = page.getByRole('form', { name: 'Add an open point' });
+  await form.getByLabel('Kind').selectOption('UNCLEAR_AMOUNT'); await form.getByLabel('What is missing or unclear, without taxpayer numbers').fill('Synthetic unclear total');
+  let lost = false;
+  await page.route('**/api/cases/*/exceptions', async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    keys.push(route.request().headers()['idempotency-key']); if (lost) return route.continue();
+    lost = true; expect((await route.fetch()).status()).toBe(201); await route.abort('connectionreset');
+  });
+  await form.getByRole('button', { name: 'Add point' }).click(); await region.getByRole('alert').filter({ hasText: 'did not confirm' }).waitFor();
+  await form.getByRole('button', { name: 'Add point' }).click(); await region.getByText('Point added.').waitFor(); expect(keys[1]).toBe(keys[0]);
+  const stored = async () => ((await api(token, 'GET', `/api/cases/${caseId}/exceptions`)).body.items as Array<{ summary: string; status: string; canClose: boolean }>).filter(x => x.summary === 'Synthetic unclear total');
+  expect(await stored()).toMatchObject([{ status: 'OPEN' }]); await region.getByText(/cannot be approved until/).waitFor();
+  const steps = region.getByRole('group', { name: 'Steps for Synthetic unclear total' });
+  await steps.getByLabel('Answer').fill('The second page has the right total'); await steps.getByRole('button', { name: 'Save answer' }).click(); await region.getByText('Answer saved. The reviewer decides on it.').waitFor();
+  await region.getByText('The reviewer or a manager who did not write the answer decides.').first().waitFor(); expect(await stored()).toMatchObject([{ status: 'ANSWERED', canClose: false }]);
+  await page.getByRole('region', { name: 'Waiting for review' }).getByText('Answered: Synthetic unclear total').first().waitFor();
+});
+
 it('the next year opens as a draft, and a proposed item waits for a second person', async () => {
   const { page } = mgr, year = page.getByRole('region', { name: 'Next tax year' });
   const open = await api(token, 'GET', `/api/cases/${caseId}`); expect(open.status).toBe(200);

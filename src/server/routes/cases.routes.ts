@@ -53,6 +53,15 @@ export function createCasesRouter(deps: { store?: () => CaseStore; followUp?: ()
   router.post('/:caseId/notes', run(req => store().addNote(t(req), req.params.caseId, u(req), req.get('idempotency-key') || '', req.body?.body), 201));
   router.post('/:caseId/team', run(req => store().restaff(t(req), req.params.caseId, u(req), { role: String(req.body?.role ?? ''), userId: String(req.body?.userId ?? ''),
     version: int(req.body?.version) as number, reason: String(req.body?.reason ?? '') })));
+  // Open points of the case: answered by the team, closed by the reviewer or a manager who did not write the answer.
+  router.get('/:caseId/exceptions', run(async req => ({ items: await followUp().listExceptions(t(req), req.params.caseId, u(req)) })));
+  router.post('/:caseId/exceptions', run(req => followUp().openException(t(req), req.params.caseId, u(req), req.get('idempotency-key') || '',
+    { kind: req.body?.kind, summary: req.body?.summary, documentId: req.body?.documentId || null }), 201));
+  const moveException = (action: 'answer' | 'return' | 'close') => run(req => followUp().moveException(t(req), req.params.caseId, u(req), req.params.exceptionId,
+    { action, version: int(req.body?.version) as number, note: String(req.body?.note ?? '') }));
+  router.post('/:caseId/exceptions/:exceptionId/answer', moveException('answer'));
+  router.post('/:caseId/exceptions/:exceptionId/return', moveException('return'));
+  router.post('/:caseId/exceptions/:exceptionId/close', moveException('close'));
   // What follows after a return: letters from tax offices and the next year. Nothing is sent to an office from here.
   const noticeInput = (b: any): NoticeInput => ({ agency: b?.agency, jurisdiction: b?.jurisdiction || '', noticeCode: b?.noticeCode, noticeDate: b?.noticeDate, receivedDate: b?.receivedDate,
     responseDue: b?.responseDue || null, amountCents: b?.amountCents ?? null, summary: b?.summary, documentId: b?.documentId || null });

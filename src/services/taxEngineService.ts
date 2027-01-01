@@ -27,11 +27,13 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
   const data = await response.json().catch(() => null);
   if (getStoredToken() !== token) throw new TaxEngineRequestError(409, 'SESSION_CHANGED');
   if (!response.ok) throw new TaxEngineRequestError(response.status, typeof data?.code === 'string' ? data.code : undefined, typeof data?.detail === 'string' ? data.detail : undefined);
-  if (method === 'POST') for (const listener of [...listeners]) listener();
+  if (method === 'POST') notifyTaxEngineChange();
   return data as T;
 }
 const listeners = new Set<() => void>();
 /** Tells when something was stored, so that a list of open work can be read again. Returns how to stop listening. */
+/** For a change stored through another service that the review list also shows. */
+export function notifyTaxEngineChange(): void { for (const listener of [...listeners]) listener(); }
 export function onTaxEngineChange(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; }
 const id = (v: string) => '/' + encodeURIComponent(v);
 export interface CaseEvidence { ref: string; kind: 'DOCUMENT' | 'EXTRACTION'; documentId: string; fileName?: string; category?: string; fieldKey?: string; value?: string; decidedBy?: string }
@@ -376,7 +378,7 @@ export interface CasePlan { planId: string; number: number; caseId: string; taxY
   ruleSetId: string; baselineOutputs: Record<string, string>; synthetic: boolean; contentSha256: string; status: 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'WITHDRAWN'; preparedBy: string; createdAt: string;
   reviewedBy: string | null; reviewedAt: string | null; reviewNote: string | null; stale: Array<'BASELINE_REJECTED' | 'EVIDENCE_CHANGED' | 'RULES_NOT_APPROVED'>;
   scenarios: Array<{ name: string; assumptions: string; changes: Array<{ factPath: string; value: string; from: string | null }>; outputs: Record<string, string>; differences: Record<string, string> }> }
-export type ReviewItemKind = 'PLAN' | 'WORKPAPER' | 'CALCULATION' | 'RESEARCH' | 'CONCLUSION' | 'RETURN_VERSION' | 'BOOK_TO_TAX';
+export type ReviewItemKind = 'EXCEPTION' | 'PLAN' | 'WORKPAPER' | 'CALCULATION' | 'RESEARCH' | 'CONCLUSION' | 'RETURN_VERSION' | 'BOOK_TO_TAX';
 export interface CaseReviewQueue { caseId: string; reviewer: boolean; waiting: Array<{ kind: ReviewItemKind; id: string; title: string; preparedBy: string; since: string; canDecide: boolean }> }
 export type ConclusionLinkType = 'EVIDENCE' | 'CALCULATION' | 'RESEARCH' | 'WORKPAPER';
 export interface ConclusionInput { type: string; statement: string; amount?: string | null; links: Array<{ type: ConclusionLinkType; ref: string }> }
@@ -557,6 +559,7 @@ export function taxEngineMessage(error: unknown): string {
     TAX_FORM_RULE_SCOPE_MISMATCH: 'This mapping rule is for another tax year or return family than the case.',
     TAX_FORM_RULE_NOT_EFFECTIVE: 'This mapping rule is not in effect today (outside its effective dates). Nothing was written.',
     TAX_RETURN_PREPARER_REQUIRED: 'Only the case\'s preparer can prepare or submit the draft return.',
+    CASE_EXCEPTIONS_OPEN: 'This case has open points. They must be closed first.',
     TAX_RETURN_REVIEWER_REQUIRED: 'Only the case\'s independent reviewer can approve or return the draft return.',
     TAX_RETURN_NOT_FOUND: 'This draft return is not available to you. Access follows your live assignment to the case.',
     TAX_RETURN_TEMPLATE_INPUT_INVALID: 'The return template is not valid. Check its tax year, source, dates and forms; a rejection needs a note of at least 10 characters.',

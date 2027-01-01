@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 160,
+    "files": 161,
     "core": 14,
-    "proposals": 145,
-    "tables": 215,
-    "functions": 632,
-    "securityDefinerFunctions": 501,
+    "proposals": 146,
+    "tables": 217,
+    "functions": 638,
+    "securityDefinerFunctions": 505,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -6243,6 +6243,56 @@
     },
     {
       "order": 160,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20270101120000_taxguard_case_exceptions.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_case_exception_events",
+        "taxguard_case_exceptions"
+      ],
+      "functionsAdded": [
+        "taxguard_case_exception_gate",
+        "taxguard_case_exception_list",
+        "taxguard_case_exception_lock",
+        "taxguard_case_exception_move",
+        "taxguard_case_exception_open",
+        "taxguard_case_exceptions_guard"
+      ],
+      "supersedes": [
+        {
+          "function": "taxguard_case_review_queue",
+          "previous": "docs/proposed-migrations/20261231090000_taxguard_case_plans.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 7,
+      "indexesAdded": 3,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        28,
+        29,
+        32,
+        36,
+        79,
+        83,
+        100,
+        103,
+        109,
+        110,
+        156,
+        157
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 161,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

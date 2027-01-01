@@ -46,3 +46,15 @@ it('a manager may call every address of the case router, and nothing that merely
     for (const [method, path] of [['DELETE', '/api/cases/id_1/notices'], ['GET', '/api/cases/id_1/notices/extra/more'], ['POST', '/api/cases/id_1/file-seals/id_1/check'], ['DELETE', '/api/cases/id_1/file-bytes'], ['POST', '/api/cases/id_1/file-bytes/id_1'], ['POST', '/api/cases/id_1/renewal/items/id_1']]) expect(practiceManagerRequestAllowed('practice_manager', method, path)).toBe(false);
   } finally { vi.unstubAllEnvs(); }
 });
+
+// The case page shows these lists to a manager. Three of them answered 403 until 60.0: the page then showed errors in place of the lists.
+it('a manager may read every list of a case that the tax engine offers, and still decides on none of them there', async () => {
+  const { createTaxEngineRouter } = await import('../server/routes/taxEngine.routes');
+  const { practiceManagerRequestAllowed } = await import('../server/practiceManagerAccess');
+  vi.stubEnv('NODE_ENV', 'test'); vi.stubEnv('TAXGUARD_PRACTICE_STORE', 'durable'); vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:1'); vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'synthetic');
+  try {
+    const reads = (createTaxEngineRouter() as any).stack.filter((l: any) => l.route?.methods.get && l.route.path.startsWith('/cases/')).map((l: any) => '/api/tax-engine' + l.route.path.replace(/:[A-Za-z]+/g, 'id_1'));
+    expect(reads.length).toBeGreaterThan(10); expect(reads.filter((path: string) => !practiceManagerRequestAllowed('practice_manager', 'GET', path))).toEqual([]);
+    for (const path of ['workpapers/id_1/approve', 'plans/id_1/approve', 'runs/id_1/approve', 'cases/id_1/workpapers', 'cases/id_1/plans', 'cases/id_1/review-queue']) expect(practiceManagerRequestAllowed('practice_manager', 'POST', '/api/tax-engine/' + path), path).toBe(false);
+  } finally { vi.unstubAllEnvs(); }
+});

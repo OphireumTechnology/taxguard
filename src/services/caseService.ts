@@ -19,6 +19,8 @@ export interface CaseDetail {
 }
 export interface CaseNotice { noticeId: string; agency: string; jurisdiction: string; noticeCode: string; noticeDate: string; receivedDate: string; responseDue: string | null; overdue: boolean;
   amountCents: number | null; summary: string; status: 'OPEN' | 'IN_PROGRESS' | 'READY_FOR_REVIEW' | 'CLOSED'; outcome: string | null; recordedBy: string; preparedBy: string | null; closedBy: string | null; version: number }
+export interface CaseException { exceptionId: string; kind: string; summary: string; documentId: string | null; documentVersion: number | null; status: 'OPEN' | 'ANSWERED' | 'CLOSED'; version: number;
+  openedBy: string; openedAt: string; canClose: boolean; history: Array<{ action: 'ANSWERED' | 'RETURNED' | 'CLOSED'; note: string; by: string; at: string }> }
 export interface CaseRenewal { renewalId: string; fromYear: number; toYear: number; engagementId: string; engagementStatus: string;
   items: Array<{ itemId: string; category: string; description: string; amountCents: number | null; status: 'PROPOSED' | 'CONFIRMED' | 'REJECTED'; proposedBy: string; decidedBy: string | null; decisionReason: string | null }> }
 export interface CaseFileSeal { sealId: string; sha256: string; itemCount: number; sealedBy: string; sealedAt: string }
@@ -49,6 +51,10 @@ export const caseService = {
   /** Managers and administrators: move the case's preparer or reviewer to a person who already holds that live assignment. */
   restaff: (caseId: string, role: 'preparer' | 'reviewer', userId: string, version: number, reason: string) =>
     request<{ role: string; previousUid: string; newUid: string; version: number }>('POST', id(caseId) + '/team', { role, userId, version, reason }),
+  exceptions: (caseId: string) => request<{ items: CaseException[] }>('GET', id(caseId) + '/exceptions').then(r => r.items),
+  openException: (caseId: string, input: { kind: string; summary: string; documentId?: string }, key: string) => request<{ exceptionId: string; created: boolean }>('POST', id(caseId) + '/exceptions', input, key),
+  moveException: (caseId: string, x: CaseException, action: 'answer' | 'return' | 'close', note: string) =>
+    request('POST', id(caseId) + '/exceptions/' + encodeURIComponent(x.exceptionId) + '/' + action, { version: x.version, note }),
   notices: (caseId: string) => request<{ items: CaseNotice[] }>('GET', id(caseId) + '/notices').then(r => r.items),
   recordNotice: (caseId: string, input: Record<string, unknown>, key: string) => request<{ noticeId: string; created: boolean }>('POST', id(caseId) + '/notices', input, key),
   moveNotice: (caseId: string, noticeId: string, change: { to: string; version: number; outcome?: string; reason?: string }) =>
@@ -116,6 +122,9 @@ export function caseMessage(error: unknown): string {
     CASE_ASSIGNEE_NOT_ASSIGNED: 'That person no longer holds this role for the case\'s engagement and tax year. Refresh the team and try again.',
     ASSIGNMENT_SEGREGATION_OF_DUTIES: 'Not allowed: the reviewer must be independent of anyone who prepared this case.',
     PRACTICE_MANAGER_REQUIRED: 'Only a practice manager or administrator can change the case team.',
+    CASE_EXCEPTION_INPUT_INVALID: 'Write at least 5 characters, without a taxpayer number.', CASE_EXCEPTION_CONFLICT: 'An earlier attempt was recorded with another text. The list has been refreshed; check it first.',
+    CASE_EXCEPTION_VERSION_CONFLICT: 'This point changed since it was loaded. The list has been refreshed.', CASE_EXCEPTION_STATUS_INVALID: 'This step does not follow the current status.',
+    CASE_EXCEPTION_REVIEWER_REQUIRED: 'Only the case reviewer or a manager who did not write the answer can decide on it.', CASE_EXCEPTION_DOCUMENT_UNAVAILABLE: 'That document does not belong to this case or has not passed its scan.',
     NOTICE_INPUT_INVALID: 'Check the letter: office, code, dates in the right order and a summary of at least 5 characters without a taxpayer number.',
     NOTICE_ALREADY_RECORDED: 'This letter is already recorded for this case.', NOTICE_CONFLICT: 'An earlier attempt was recorded with other details. The list has been refreshed; check it first.',
     NOTICE_VERSION_CONFLICT: 'The letter changed since it was loaded. The list has been refreshed.', NOTICE_STATUS_INVALID: 'This step does not follow the current status.',

@@ -6,7 +6,7 @@ import { onTaxEngineChange, taxEngineMessage, taxEngineService, type CaseReviewQ
  * page. It only reads (proposal 20261228090000): every decision is made in its own part, under its own rules.
  */
 const PART: Record<ReviewItemKind, { label: string; heading: string | null }> = {
-  PLAN: { label: 'Tax plan', heading: 'case-plans-heading' }, WORKPAPER: { label: 'Work paper', heading: 'case-workpapers-heading' }, CALCULATION: { label: 'Calculation', heading: 'case-runs-heading' },
+  EXCEPTION: { label: 'Open point', heading: 'case-exceptions-heading' }, PLAN: { label: 'Tax plan', heading: 'case-plans-heading' }, WORKPAPER: { label: 'Work paper', heading: 'case-workpapers-heading' }, CALCULATION: { label: 'Calculation', heading: 'case-runs-heading' },
   RESEARCH: { label: 'Research', heading: 'case-research-heading' }, CONCLUSION: { label: 'Tax conclusion', heading: 'case-conclusions-heading' },
   RETURN_VERSION: { label: 'Draft return', heading: 'case-draft-return-heading' }, BOOK_TO_TAX: { label: 'Book-to-tax figures', heading: null } };
 

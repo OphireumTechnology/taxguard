@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pgRpc, startDatabase, type TestDatabase } from './harness';
 import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { CaseStore } from '../server/taxguard/practice/caseStore';
+import { CaseFollowUpStore } from '../server/taxguard/practice/caseFollowUpStore';
 import { createTaxEngineRouter } from '../server/routes/taxEngine.routes';
 import { TaxEngineStore } from '../server/taxguard/taxEngine/taxEngineStore';
 import { TAX_ENGINE_VERSION } from '../server/taxguard/taxEngine/ruleSetDefinition';
@@ -231,6 +232,11 @@ describe('Stage 11 signature package (no signing)', () => {
     expect((await release('rv-fa', faToken, releaseBody(2))).body.code).toBe('TAX_RETURN_SIGNATURE_CONSENT_CHANGED');
     for (const signers of [['rv-mgr'], ['rv-other'], ['rv-gone'], ['rv-nobody'], ['rv-client', 'rv-foreign']])
       expect((await release('rv-fa', faToken, releaseBody(1, signers))).body.code, signers.join()).toBe('TAX_RETURN_SIGNATURE_SIGNER_INVALID');
+    // An open point of the case (proposal 20270101120000) also stops the release, until another person closes its answer.
+    const points = new CaseFollowUpStore(pgRpc(db.pool)), { exceptionId } = await points.openException(T, caseId, 'rv-prep', 'rv-open-point-1', { kind: 'OTHER', summary: 'Synthetic point found late' });
+    expect((await release('rv-fa', faToken, releaseBody())).body.code).toBe('CASE_EXCEPTIONS_OPEN');
+    await points.moveException(T, caseId, 'rv-prep', exceptionId, { action: 'answer', version: 1, note: 'Synthetic answer' });
+    await points.moveException(T, caseId, 'rv-rev', exceptionId, { action: 'close', version: 2, note: 'Synthetic answer checked' });
     const done = await release('rv-fa', faToken, releaseBody());
     expect(done.status, JSON.stringify(done.body)).toBe(201);
     expect(done.body).toMatchObject({ authorizationId, consentVersion: 1, signerUids: ['rv-client'], releasedBy: 'rv-fa', withdrawnAt: null,

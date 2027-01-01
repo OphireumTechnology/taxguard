@@ -4,6 +4,7 @@ import { CaseWorkpapersPanel } from './CaseWorkpapersPanel';
 import { CasePlansPanel } from './CasePlansPanel';
 import { CaseResearchPanel } from './CaseResearchPanel';
 import { CaseReadinessPanel } from './CaseReadinessPanel';
+import { CaseExceptionsPanel } from './CaseExceptionsPanel';
 import { CaseFollowUpPanel } from './CaseFollowUpPanel';
 import { caseMessage, caseService, checkLabel, dependencyLabel, restaffCandidates, stageLabel, type CaseDetail, type CaseQueueItem } from '../../services/caseService';
 import { newPracticeKey, practiceService, type PracticeClientDetail } from '../../services/practiceService';
@@ -180,6 +181,7 @@ export function CaseWorkflowPanel() {
               </form>}</td></tr>)}</tbody></table>}
         </section>
         {myRole === 'preparer' && <StartCalculationForm key={'calculate-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} onRecorded={() => loadRuns(c.caseId)} />}
+        <CaseExceptionsPanel key={'exceptions-' + c.caseId} caseId={c.caseId} />
         <CaseWorkpapersPanel key={'workpapers-' + c.caseId} caseId={c.caseId} role={myRole ?? 'manager'} />
         <CasePlansPanel key={'plans-' + c.caseId} caseId={c.caseId} role={myRole ?? 'manager'} />
         {/* Mounted per case: no research state carries over from another case. */}
