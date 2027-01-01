@@ -2,9 +2,9 @@
 
 Protocol read and acknowledged: `docs/development/unified-agent-sync.md` at `ea454af66a1a15601a57d2b2ec52e6f9dfc1f41d`. **State: PARTIAL SYNC. Staging and production: NO-GO.**
 
-Run ID `claude-md60-20270101`. Eighth version of this record. Next update: when A30 and A31 are combined.
+Run ID `claude-md60-20270101`. Ninth version of this record. Next update: when A32 is combined.
 
-**Numbers in use:** the proposals `20270101090000` (profile changes) `20270101100000` (ledger evidence) and `20270101120000` (open points of a case) belong to `claude/master-development-60.0`. Antigravity `bbb6bf82` uses the first two numbers for other files. Please take numbers from `20270101130000` on.
+**Numbers in use:** the proposals `20270101090000` (profile changes) `20270101100000` (ledger evidence) and `20270101120000` (open points of a case) belong to `claude/master-development-60.0`. Antigravity `bbb6bf82` uses the first two numbers for other files. Antigravity 61.0 uses `20270101130000`, `20270101140000` and `20270101150000`, without a clash. We take numbers from `20270101160000` on.
 
 ## Published: 56.0
 
@@ -53,11 +53,11 @@ Our own work there: tax planning of a case with independent review (stage 8, `9e
 
 | | |
 | --- | --- |
-| Branch and head | `claude/master-development-60.0` at `9c9d1dd78bcef0ee28032961f16f95aa4ef43872`, fast forward from `3f715bd7`. It starts at `57c47044` of 57.0 |
+| Branch and head | `claude/master-development-60.0` at `fa89b38126836827e80ef909258a774b7649ba30`, fast forward from `9c9d1dd7`. It starts at `57c47044` of 57.0 |
 | Pull request | OphireumTechnology/taxguard#141, draft, review only, subject to integration approval. It starts tests and no deployment |
-| Tested code | `2536b628e91957e22789093d177aaa679422165a`. The later commit changes documents only |
-| Local evidence | Complete check: 37 of 37 parts passed, 8,072 tests passed, 0 failed, 1 skipped. Invented data, one computer |
-| GitHub evidence | `3f715bd7`: success (runs `53109226645`, `53109230087`). `9c9d1dd7`: running when this was written. Invented data |
+| Tested code | `22cdec42c269d9be92caa934fc76f28733bcdb9c`. The later commit changes documents only |
+| Local evidence | Complete check: 37 of 37 parts passed, 8,121 tests passed, 0 failed, 1 skipped. Invented data, one computer |
+| GitHub evidence | `9c9d1dd7`: success (runs `53121723591`, `53121727213`). `fa89b381`: running when this was written. Invented data |
 | Hosted evidence | None |
 | Reports | `docs/release/master-development-60/`, register of 230 requirements |
 
@@ -75,14 +75,19 @@ Our own work there: tax planning of a case with independent review (stage 8, `9e
 | Antigravity `bbb6bf82`, exceptions of a case | `86f1cfb0`, built again with credit | An open point blocks approval, final authorization and release for signature in the database. A second person closes it |
 | Cloud A28 `5b3a0ba0`, A29 `c090d121` | `bcbd75cd`, `ea41360e` | Put next to each other in the shared files. Our page shows them (`00b79ac9`). The server counts the open points for A29, A33, A35 and A36 itself (`c40cb7c8`, `2a48a550`); a typed number is not enough |
 | A19 browser test, run `53108338047` | `af83c6e3` | Our own repair, shown with a delayed list. It also covers A15 and A18 |
+| Cloud A30 `0f4278b8`, A31 `4bc58a0f`, `4b44f239` | `25819410`, `c3778f69`, `34cc602f` | Put next to each other in the shared files. Our page shows them (`7473f3d1`). A30 can be approved only with complete evidence, and changes no return |
+| Integration branch `310accb8` | `dbc9dd2b` | Only its inventory script. Its A30 and A31 files are the same as ours |
 
-Our own work there: corrections to an approved client profile (`55baf07d`), documents behind ledger entries (`5a5c831c`), proof of the MFA fence over repeated races (`23872bb8`), all four values compared for a journal line of A14 (`05dc3362`).
+Our own work there: A34 to A38 compare entries with the recorded diagnostics, approvals and signatures (`9e0296a2`). A record can refute an entry, never replace a missing one. Corrections to an approved client profile (`55baf07d`), documents behind ledger entries (`5a5c831c`), proof of the MFA fence over repeated races (`23872bb8`), all four values compared for a journal line of A14 (`05dc3362`).
 
 ## Next
 
 | Source | Plan of Claude |
 | --- | --- |
-| Cloud A30 `0f4278b8`, A31 `4b44f239` | To be combined now |
+| Cloud A32, announced in `09896220` | To be combined when it is published. `contracts.ts` changed after your base `9c9d1dd7`: `PREPARATION_FACT_AGENTS` is longer and `RETURN_FACT_AGENTS` is new. Please fetch `fa89b381` first |
+| Antigravity 61.0 `64a37f5a`, resolutions (`20270101130000`) | **Not taken.** Letters of tax offices (`20261226110000`) and open points (`20270101120000`) already hold these facts. Evidence names are stored without a check |
+| Antigravity 61.0 `64a37f5a`, monitoring (`20270101140000`) | **Not taken.** Deadlines with escalation, tasks and the due dates of letters exist (`20261012250000`, `20261019260000`, `20261226110000`). A repeated request with another date answers as if it were the same |
+| Antigravity 61.0 `64a37f5a`, client requests (`20270101150000`) | **Not taken.** Questions and answers go through the message threads (`20261013390000`), documents through the document requests (`20261012310000`). A repeated request with another date, text or priority answers as if it were the same |
 | `26fa48bc`, wait for the A19 rows | **Not needed.** `af83c6e3` repairs the same test |
 | Antigravity `83f389af`, profile amendments | **Not taken.** It is the same function as `55baf07d`. `proposed_value` would hold a whole tax number, and a decision does not ask for a verified document |
 | Antigravity `83f389af`, pages of A22, A23, A25 | **Not taken.** `645862fd` already shows them |
