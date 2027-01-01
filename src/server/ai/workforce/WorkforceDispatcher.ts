@@ -182,7 +182,10 @@ export class WorkforceDispatcher {
 
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
     const collection = spec.agent_id === 'A09' ? collectionSnapshot(caseRecord) : null;
-    const baseFingerprint = collection ? sha256Json({ scope, collection, fingerprint }) :
+    const baseFingerprint = spec.agent_id === 'A35' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint,
+      recorded_case_facts: caseRecord?.preparationFacts ?? null, payload: safePayload,
+      document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) }) :
+      collection ? sha256Json({ scope, collection, fingerprint }) :
       pins.length > 0
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
@@ -478,6 +481,15 @@ export class WorkforceDispatcher {
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
+      // A35 QC depends on verification state in addition to immutable document bytes.
+      if (advisory.agent_id === 'A35' && rawRequest.decision === 'ACKNOWLEDGE') {
+        const previous = advisory.structured_data?.qc_evidence_states;
+        const current = liveEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0]));
+        if (previous !== undefined ? sha256Json(previous) !== sha256Json(current) :
+            advisory.findings.some(f => f.evidence_source_ids.some(id =>
+              !liveEvidence.some(e => e.source_id === id && e.document_status === 'VERIFIED'))))
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'QC_VERIFICATION_STATE_CHANGED' });
+      }
       // The A32 route required VERIFIED sources; a downgrade to RELEASED blocks acknowledgement.
       if (advisory.agent_id === 'A32' && rawRequest.decision === 'ACKNOWLEDGE' &&
           advisory.findings.some(f => f.evidence_source_ids.some(id =>
@@ -506,6 +518,23 @@ export class WorkforceDispatcher {
     assertActiveActor(freshActor);
     if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
       throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+
+    if (spec.agent_id === 'A35') {
+      const current = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(current, scope, rawRequest.decision === 'ACKNOWLEDGE' ? spec.workflow_stages : undefined);
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role ||
+          !validA10Principal(freshActor.uid) ||
+          [current.client_uid, current.preparer_uid, advisory.requested_by].some(uid =>
+            !validA10Principal(uid) || a10ReviewConflict(freshActor.uid, uid)) ||
+          !(await this.env.isStaffAssigned(freshActor, current)) ||
+          (rawRequest.decision === 'ACKNOWLEDGE' && current.active_stage !== advisory.workflow_stage))
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
+        spec.agent_id, current.active_stage, spec.authorized_tools);
+      if (rawRequest.decision === 'ACKNOWLEDGE' && this.env.loadPreparationFacts &&
+          sha256Json(advisory.structured_data.recorded_case_facts ?? null) !== sha256Json(await this.env.loadPreparationFacts(current, true)))
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'CASE_FACTS_CHANGED' });
     }
 
     if (spec.agent_id === 'A09') {

@@ -282,6 +282,7 @@ export function runA35QualityControl(
       record.tax_case_id !== scope.tax_case_id || record.tax_year !== scope.tax_year ||
       actor.tenant_id !== scope.tenant_id || actor.status !== 'active' || actor.session_revoked === true ||
       !validA10Principal(actor.uid) || !validA10Principal(record.preparer_uid) ||
+      !validA10Principal(record.client_uid) || a10ComparisonKey(actor.uid) === a10ComparisonKey(record.client_uid) ||
       (['reviewer', 'senior_reviewer'].includes(actor.role) && actor.uid !== record.reviewer_uid) ||
       !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) || a10ComparisonKey(actor.uid) === a10ComparisonKey(record.preparer_uid))
     throw new WorkforceError('QC_INDEPENDENT_ACCESS_REQUIRED', 403);
@@ -289,6 +290,14 @@ export function runA35QualityControl(
   const recorded = recordedFacts(ctx);
   try { report = qualityChecks(payload); }
   catch { throw new WorkforceError('QC_INVALID_INPUT', 400); }
+  if (report.source !== undefined && !validA10Principal(report.source)) throw new WorkforceError('QC_INVALID_INPUT', 400);
+  const knownCount = (n: unknown): number | null =>
+    typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : null;
+  const openPoints = knownCount(recorded?.open_points);
+  const seriousDiagnostics = knownCount(recorded?.serious_diagnostics);
+  const currentReturns = knownCount(recorded?.returns?.current);
+  const approvedReturns = knownCount(recorded?.returns?.approved);
+  const approvalCountsKnown = currentReturns !== null && approvedReturns !== null && approvedReturns <= currentReturns;
   // Resolve uniqueness before eligibility so a blocked copy cannot be masked.
   const matches = report.source ? ctx.evidence.filter(e => typeof e.source_id === 'string' &&
     a10ComparisonKey(e.source_id) === a10ComparisonKey(report.source as string)) : [];
@@ -299,14 +308,25 @@ export function runA35QualityControl(
       doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
       !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
     throw new WorkforceError('QC_SOURCE_UNAVAILABLE', 403);
+  const returnPin = doc && validA10Principal(doc.document_record_id) && typeof doc.source_hash === 'string' &&
+    /^[a-f0-9]{64}$/.test(doc.source_hash)
+    ? { source_id: doc.source_id, document_record_id: doc.document_record_id, document_version: doc.document_version, source_hash: doc.source_hash }
+    : null;
+  // Retain entered flags as operator claims; unavailable authoritative counts are a separate failed QC gate.
   const checks = {
     ...report.checks,
     second_level_review_signed: report.checks.second_level_review_signed && onRecord(recorded, 'approved'),
     zero_critical_diagnostics: report.checks.zero_critical_diagnostics && !recorded?.serious_diagnostics,
     zero_open_exceptions: report.checks.zero_open_exceptions && !recorded?.open_points,
     reviewed_version_matches: !!doc && report.version !== null && doc.document_version === report.version,
+    recorded_open_point_count_available: openPoints !== null,
+    recorded_serious_diagnostic_count_available: seriousDiagnostics !== null,
+    recorded_return_approval_counts_available: approvalCountsKnown,
+    recorded_current_returns_approved: approvalCountsKnown && currentReturns > 0 && approvedReturns === currentReturns,
+    return_evidence_pin_present: returnPin !== null,
     independent_review_assignment: validA10Principal(record.reviewer_uid) &&
-      a10ComparisonKey(record.preparer_uid) !== a10ComparisonKey(record.reviewer_uid),
+      a10ComparisonKey(record.preparer_uid) !== a10ComparisonKey(record.reviewer_uid) &&
+      a10ComparisonKey(record.client_uid) !== a10ComparisonKey(record.reviewer_uid),
     case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status),
   };
   const failed = failedQualityChecks(checks);
@@ -315,18 +335,24 @@ export function runA35QualityControl(
     status: failed.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: failed.length
       ? `Independent QC failed ${failed.length} gate(s): ${failed.join(', ')}.`
-      : 'Independent QC checklist satisfied; awaiting CPA/EA formal release attestation.',
+      : 'QC metadata and recorded-count checks satisfied; CPA/EA must verify the return contents and formal sign-off.',
     findings: [
       {
         code: failed.length ? 'QC_CHECKLIST_GAPS' : 'QC_CHECKLIST_SATISFIED',
         severity: failed.length ? 'HIGH' : 'INFO',
-        summary: failed.length ? `Unmet QC gates: ${failed.join(', ')}.` : 'All QC checklist items confirmed.',
+        summary: failed.length ? `Unmet QC gates: ${failed.join(', ')}.` : 'Checklist metadata is consistent with available recorded counts; source contents and sign-off still require independent review.',
         evidence_source_ids: doc ? [doc.source_id] : [],
         recommended_human_action: 'CPA/EA completes formal QC sign-off in Quality Control Queue.',
       },
     ],
     structured_data: { checks, failed_checks: failed, recorded_case_facts: recorded, qc_approved: false,
       reviewed_version: report.version, evidence_version: doc?.document_version ?? null,
+      return_evidence_pin: returnPin,
+      qc_evidence_states: ctx.evidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])),
+      recorded_qc_counts: { open_points: openPoints, serious_diagnostics: seriousDiagnostics,
+        current_returns: currentReturns, approved_returns: approvedReturns },
+      recorded_qc_counts_complete: openPoints !== null && seriousDiagnostics !== null && approvalCountsKnown,
+      reviewed_return_identity_verified: false, return_contents_verified: false, formal_qc_attestation_recorded: false,
       open_exceptions: report.exceptions, critical_diagnostics: report.diagnostics, release_authorized: false },
   };
 }
