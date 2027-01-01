@@ -35,7 +35,7 @@ export const AGENT_INPUT_FIELDS: Readonly<Partial<Record<AgentId, readonly strin
   A27: ['strategy_name', 'baseline_tax_cents', 'scenario_tax_cents', 'rule_set', 'assumptions', 'implementation_cost_cents', 'alternatives', 'planning_evidence'],
   A28: ['computed_total_tax_cents', 'total_payments_and_credits_cents', 'reported_balance_due_cents', 'reported_refund_cents', 'snapshot_source_id', 'engine_version', 'rule_set_id', 'tax_components_cents', 'payment_components_cents', 'comparison_output'],
   A29: ['verified_facts_complete', 'approved_calculation_run', 'form_mapping_complete', 'open_blocking_exceptions', 'selected_forms', 'required_forms'],
-  A30: ['form_id', 'fact_values', 'previous_values', 'fact_source_ids', 'fact_source_versions'],
+  A30: ['form_id', 'fact_values', 'previous_values', 'fact_source_ids', 'fact_source_versions', 'mapping_evidence'],
   A31: ['has_schedule_c_income', 'schedule_c_attached', 'has_w2_withholding', 'w2_count', 'filing_status', 'spouse_present', 'taxable_income_cents', 'total_tax_cents', 'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents', 'w2_wages_cents'],
   A32: ['exceptions'],
   A33: ['gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting', 'foreign_reporting', 'open_exceptions_by_severity'],
