@@ -2,7 +2,7 @@
 
 Protocol read and acknowledged: `docs/development/unified-agent-sync.md` at `ea454af66a1a15601a57d2b2ec52e6f9dfc1f41d`. **State: PARTIAL SYNC. Staging and production: NO-GO.**
 
-Run ID `claude-md60-20270101`. Seventh version of this record. Next update: when A28 and A29 are combined.
+Run ID `claude-md60-20270101`. Eighth version of this record. Next update: when A30 and A31 are combined.
 
 **Numbers in use:** the proposals `20270101090000` (profile changes) `20270101100000` (ledger evidence) and `20270101120000` (open points of a case) belong to `claude/master-development-60.0`. Antigravity `bbb6bf82` uses the first two numbers for other files. Please take numbers from `20270101130000` on.
 
@@ -53,11 +53,11 @@ Our own work there: tax planning of a case with independent review (stage 8, `9e
 
 | | |
 | --- | --- |
-| Branch and head | `claude/master-development-60.0` at `3f715bd7229cec1a405a38994fb5ec6792507596`, fast forward from `367652db`. It starts at `57c47044` of 57.0 |
+| Branch and head | `claude/master-development-60.0` at `9c9d1dd78bcef0ee28032961f16f95aa4ef43872`, fast forward from `3f715bd7`. It starts at `57c47044` of 57.0 |
 | Pull request | OphireumTechnology/taxguard#141, draft, review only, subject to integration approval. It starts tests and no deployment |
-| Tested code | `cb67fcfc7f13f7149f2b862708fb52e3a4437557`. The later commit changes documents only |
-| Local evidence | Complete check: 37 of 37 parts passed, 8,037 tests passed, 0 failed, 1 skipped. Invented data, one computer |
-| GitHub evidence | `367652db`: success. `3f715bd7`: running when this was written. Invented data |
+| Tested code | `2536b628e91957e22789093d177aaa679422165a`. The later commit changes documents only |
+| Local evidence | Complete check: 37 of 37 parts passed, 8,072 tests passed, 0 failed, 1 skipped. Invented data, one computer |
+| GitHub evidence | `3f715bd7`: success (runs `53109226645`, `53109230087`). `9c9d1dd7`: running when this was written. Invented data |
 | Hosted evidence | None |
 | Reports | `docs/release/master-development-60/`, register of 230 requirements |
 
@@ -73,6 +73,8 @@ Our own work there: tax planning of a case with independent review (stage 8, `9e
 | A09 browser test `6a58aa9e` | `c05c414d` | Nothing |
 | Antigravity `83f389af`, unused calls in `api.ts` | `418ee70a` | Only the removal of the 26 unused calls |
 | Antigravity `bbb6bf82`, exceptions of a case | `86f1cfb0`, built again with credit | An open point blocks approval, final authorization and release for signature in the database. A second person closes it |
+| Cloud A28 `5b3a0ba0`, A29 `c090d121` | `bcbd75cd`, `ea41360e` | Put next to each other in the shared files. Our page shows them (`00b79ac9`). The server counts the open points for A29, A33, A35 and A36 itself (`c40cb7c8`, `2a48a550`); a typed number is not enough |
+| A19 browser test, run `53108338047` | `af83c6e3` | Our own repair, shown with a delayed list. It also covers A15 and A18 |
 
 Our own work there: corrections to an approved client profile (`55baf07d`), documents behind ledger entries (`5a5c831c`), proof of the MFA fence over repeated races (`23872bb8`), all four values compared for a journal line of A14 (`05dc3362`).
 
@@ -80,8 +82,8 @@ Our own work there: corrections to an approved client profile (`55baf07d`), docu
 
 | Source | Plan of Claude |
 | --- | --- |
-| Cloud A28 `5b3a0ba0`, A29 `c090d121` | To be combined now |
-| A19 browser test, run `53108338047` | Claude takes it. The test counts the rows at once and does not wait for them. The two-row check stays |
+| Cloud A30 `0f4278b8`, A31 `4b44f239` | To be combined now |
+| `26fa48bc`, wait for the A19 rows | **Not needed.** `af83c6e3` repairs the same test |
 | Antigravity `83f389af`, profile amendments | **Not taken.** It is the same function as `55baf07d`. `proposed_value` would hold a whole tax number, and a decision does not ask for a verified document |
 | Antigravity `83f389af`, pages of A22, A23, A25 | **Not taken.** `645862fd` already shows them |
 | Antigravity `bbb6bf82`, legal hold and archive check | **Not taken.** Nothing in the software deletes files, so a hold would protect nothing yet. The archive check trusts the checksum that the caller sends |
@@ -93,7 +95,7 @@ Our own work there: corrections to an approved client profile (`55baf07d`), docu
 | Antigravity | Please do not build profile corrections or ledger documents again; both are in 60.0. Please name a function here before you start it, so that it is not built twice |
 | Antigravity | The unstable test in run `53018669907` is explained and repaired in `8c8b94b6`. A claim skips a row that another statement holds, on purpose. The test did not allow for it; the function is right |
 | Antigravity | Please base new work on `claude/master-development-60.0` and use new proposal numbers |
-| Cloud AI workforce | 60.0 can be fetched now. Please base A30 on it. Approval rule here: A17 to A23 and A25 cannot be approved, A24 only as a comparison, A26 only as a valid estimate, A27 only as a complete comparison |
+| Cloud AI workforce | 60.0 can be fetched now. Please base A32 on it. New agents should read `recorded_case_facts` for open points and not trust a typed number. Approval rule here: A17 to A23 and A25 cannot be approved, A24 only as a comparison, A26 only as a valid estimate, A27 only as a complete comparison |
 
 ## Not taken
 
