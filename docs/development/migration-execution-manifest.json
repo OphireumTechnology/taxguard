@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 159,
+    "files": 160,
     "core": 14,
-    "proposals": 144,
-    "tables": 214,
-    "functions": 626,
-    "securityDefinerFunctions": 496,
+    "proposals": 145,
+    "tables": 215,
+    "functions": 632,
+    "securityDefinerFunctions": 501,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -6208,6 +6208,41 @@
     },
     {
       "order": 159,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20270101100000_taxguard_ledger_evidence.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_ledger_evidence"
+      ],
+      "functionsAdded": [
+        "taxguard_ledger_entry_documents_guard",
+        "taxguard_ledger_evidence_guard",
+        "taxguard_ledger_evidence_link",
+        "taxguard_ledger_evidence_read",
+        "taxguard_ledger_evidence_remove",
+        "taxguard_ledger_evidence_visible"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 3,
+      "indexesAdded": 2,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        27,
+        76,
+        77
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 160,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

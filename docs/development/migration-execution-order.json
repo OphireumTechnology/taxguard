@@ -1137,6 +1137,14 @@
         "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql",
         "docs/proposed-migrations/20261019090000_taxguard_onboarding_authority_after_wait.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20270101100000_taxguard_ledger_evidence.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql",
+        "docs/proposed-migrations/20261019080000_taxguard_ledger_replay_year_scope.sql"
+      ]
     }
   ]
 }

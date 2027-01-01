@@ -4,6 +4,7 @@ import { BankImportForm } from './BankImportForm';
 import { ReconciliationClearing } from './ReconciliationClearing';
 import { StandardChartForm } from './StandardChartForm';
 import { ledgerMessage } from './LedgerControlsPanel';
+import { EntryEvidencePanel } from './EntryEvidencePanel';
 import { LedgerReportsPanel } from './LedgerReportsPanel';
 import { SavedLedgerReportsPanel } from './SavedLedgerReportsPanel';
 import { BookToTaxPanel } from './BookToTaxPanel';
@@ -128,6 +129,7 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
         <button type="submit" disabled={busy}>Start reconciliation</button>
       </form>
     </>}
+    <EntryEvidencePanel clientId={clientId} taxYear={taxYear} refresh={queue.data} />
     <LedgerReportsPanel clientId={clientId} taxYear={taxYear} accounts={accounts} />
     <SavedLedgerReportsPanel clientId={clientId} taxYear={taxYear} />
     {/* Durable book-to-tax workpapers (proposal 029): mappings and reviewed adjustments; no tax is computed. */}

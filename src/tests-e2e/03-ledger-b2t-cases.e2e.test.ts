@@ -86,6 +86,36 @@ describe('bookkeeping in the Ledger Workspace (bookkeeper UI)', () => {
     expect(realErrors(bk)).toEqual([]);
   });
 
+  it('links a verified document to an entry, shows what is still unsupported, and removes the link with a reason', async () => {
+    const query = new URLSearchParams({ engagementId, taxYear: String(Y), category: 'bank_statement', fileName: 'synthetic-ledger-support.pdf' });
+    const uploaded = await fetch(ORIGIN + `/api/vault/clients/${C}/documents?` + query, { method: 'POST', headers: { Authorization: `Bearer ${tokens.client}`, 'Content-Type': 'application/pdf', 'Idempotency-Key': 'e2e-ledger-support-1' },
+      body: '%PDF-1.4\nSynthetic ledger support only\n%%EOF' });
+    expect(uploaded.status).toBe(201);
+    const { documentId } = await uploaded.json() as any, c = control();
+    await fetch(c.origin + '/e2e/scan', { method: 'POST', headers: { apikey: c.key, 'content-type': 'application/json' }, body: JSON.stringify({ tenant: 'tenantE2E', client: C, documentId, version: 1, result: 'CLEAN' }) });
+    const { rowVersion } = (await api(tokens.mgr, 'GET', `/api/vault/clients/${C}/documents/${documentId}`)).body.versions[0];
+    expect((await api(tokens.mgr, 'POST', `/api/vault/clients/${C}/documents/${documentId}/versions/1/review`, { decision: 'approve', rowVersion })).body.status).toBe('VERIFIED');
+
+    const { page } = bk, before = (await ledger('bk', 'GET', '/evidence')).body, target = before.entries[0];
+    expect(before.unsupported).toBeGreaterThan(0);
+    await page.reload(); await openModule(page, 'Ledger Workspace');
+    await page.getByLabel('Authorized client').selectOption(C);
+    await page.getByLabel('Tax year (2022+)').fill(String(Y));
+    const panel = page.getByRole('region', { name: 'Documents behind the entries' }), row = panel.getByRole('listitem', { name: `Documents of ${target.entryNumber}` });
+    await row.getByRole('button', { name: `Link a document to ${target.entryNumber}` }).click();
+    await row.getByLabel('Verified document').selectOption(documentId);
+    await row.getByRole('button', { name: 'Link document' }).click();
+    await panel.getByText(`A document was linked to ${target.entryNumber}.`).waitFor();
+    await row.getByText('synthetic-ledger-support.pdf (version 1)').waitFor();
+    expect((await ledger('bk', 'GET', '/evidence')).body.unsupported).toBe(before.unsupported - 1);
+    await row.getByRole('button', { name: `Remove synthetic-ledger-support.pdf from ${target.entryNumber}` }).click();
+    await row.getByLabel('Why is it removed?').fill('Linked to the wrong entry');
+    await row.getByRole('button', { name: 'Remove link' }).click();
+    await panel.getByText(`The link of ${target.entryNumber} was removed.`).waitFor();
+    expect((await ledger('bk', 'GET', '/evidence')).body.unsupported).toBe(before.unsupported);
+    expect((await ledger('client', 'GET', '/evidence')).status).toBe(403);
+  });
+
   it('categorizes a bank transaction for review and reconciles the account to zero variance', async () => {
     await ledger('bk', 'POST', '/transactions/ingest', { accountId: acct['1010'], rawTransactions: [{ transactionDate: `${Y}-03-20`, description: 'Synthetic office supplies', amount: -42.5, externalTransactionId: 'e2e-txn-1' }] });
     const { page } = bk;

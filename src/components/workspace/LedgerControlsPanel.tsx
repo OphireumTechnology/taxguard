@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { bookkeepingService, BookkeepingRequestError, type AccountingPeriodItem, type JournalEntryItem } from '../../services/bookkeepingService';
+import { EntryEvidencePanel } from './EntryEvidencePanel';
 
 const MESSAGES: Record<string, string> = {
   MAKER_CHECKER_VIOLATION: 'An independent reviewer must perform this action; the person who prepared or closed it cannot.',
@@ -24,6 +25,10 @@ const MESSAGES: Record<string, string> = {
   RECONCILIATION_ALREADY_CLOSED: 'This reconciliation is already finalized.',
   BANK_ACCOUNT_NOT_FOUND: 'Choose an open bank or card account of this client.',
   LEDGER_CONCURRENT_UPDATE: 'Someone else changed this at the same moment. Refresh and try again.',
+  LEDGER_DOCUMENT_NOT_FOUND: 'That document is not a verified document of this client that you may open.',
+  LEDGER_EVIDENCE_OUTDATED: 'An older version of this document is linked. Remove that link first.',
+  LEDGER_EVIDENCE_ALREADY_REMOVED: 'This link was already removed.',
+  ENTRY_NOT_SUPPORTABLE: 'Only a prepared or posted entry can carry a document.',
   ACCOUNT_NOT_IN_CHART: 'The selected account is not an active account in this client\'s chart of accounts.',
 };
 export function ledgerMessage(error: unknown): string {
@@ -141,5 +146,6 @@ export function LedgerControlsPanel({ clientId, taxYear, entries, onChanged }: {
         <button type="submit" className={button} disabled={busy || reversal.reason.trim().length < 5}>Prepare reversal</button>
       </form>}
     </div>
+    <EntryEvidencePanel clientId={clientId} taxYear={taxYear} refresh={entries} />
   </section>;
 }

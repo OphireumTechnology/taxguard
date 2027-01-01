@@ -19,6 +19,7 @@ export class LedgerStoreError extends Error {
 const STATUS: Record<string, number> = {
   LEDGER_ACCESS_DENIED: 403, LEDGER_REVIEWER_REQUIRED: 403, MAKER_CHECKER_VIOLATION: 403,
   LEDGER_VERSION_CONFLICT: 409, LEDGER_CONCURRENT_UPDATE: 409, LEDGER_IDEMPOTENCY_CONFLICT: 409, LEDGER_BUSY: 409,
+  LEDGER_EVIDENCE_OUTDATED: 409, LEDGER_EVIDENCE_ALREADY_REMOVED: 409,
 };
 const statusOf = (code: string) => STATUS[code] ?? (code.endsWith('_NOT_FOUND') ? 404 : 400);
 
@@ -120,6 +121,15 @@ export class SqlLedgerStore {
   }
   async setAccountActive(scope: LedgerScope, actor: string, accountId: string, active: boolean) {
     return this.call('taxguard_ledger_set_account_active', { ...this.base(scope, actor), p_account: accountId, p_active: active });
+  }
+
+  // ---------------- documents that support an entry (proposal 20270101100000) ----------------
+  evidence(scope: LedgerScope, actor: string, taxYear: number) { return this.call('taxguard_ledger_evidence_read', { ...this.base(scope, actor), p_tax_year: taxYear }); }
+  linkEvidence(scope: LedgerScope, actor: string, entryId: string, documentId: string, note?: string) {
+    return this.call('taxguard_ledger_evidence_link', { ...this.base(scope, actor), p_entry: entryId, p_document: documentId, p_note: note ?? null });
+  }
+  removeEvidence(scope: LedgerScope, actor: string, evidenceId: string, reason: string) {
+    return this.call('taxguard_ledger_evidence_remove', { ...this.base(scope, actor), p_evidence: evidenceId, p_reason: reason });
   }
 
   // ---------------- periods ----------------

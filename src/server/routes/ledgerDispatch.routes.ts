@@ -166,6 +166,24 @@ export function registerLedgerDispatch(router: Router) {
     return res.status(entry.replayed ? 200 : 201).json({ entry });
   });
 
+  // Documents that support an entry. They are stored rows; the in-memory ledger has none.
+  const storedOnly = (_req: AuthenticatedRequest, res: Response) => res.status(503).json({ code: 'LEDGER_EVIDENCE_REQUIRES_DURABLE_STORE' });
+  const rowId = (value: unknown, code: string) => {
+    if (typeof value !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) throw new LedgerStoreError(code, 404);
+    return value;
+  };
+  route('get', '/evidence', async (req, res, s, store) => { requireStaff(req); return res.json(await store.evidence(s, uid(req), s.taxYear)); }, storedOnly);
+  route('post', '/journal-entries/:id/evidence', async (req, res, s, store) => {
+    requireStaff(req);
+    const documentId = text(req.body?.documentId);
+    if (!documentId) throw new LedgerStoreError('LEDGER_INPUT_INVALID', 400);
+    return res.json(await store.linkEvidence(s, uid(req), rowId(req.params.id, 'ENTRY_NOT_FOUND'), documentId, text(req.body?.note, 500)));
+  }, storedOnly);
+  route('post', '/evidence/:evidenceId/remove', async (req, res, s, store) => {
+    requireStaff(req);
+    return res.json(await store.removeEvidence(s, uid(req), rowId(req.params.evidenceId, 'LEDGER_EVIDENCE_NOT_FOUND'), text(req.body?.reason, 500) ?? ''));
+  }, storedOnly);
+
   // Periods
   route('get', '/periods', async (req, res, s, store) => res.json({ periods: (await store.read(s, uid(req), s.taxYear)).periods }));
   route('post', '/periods', async (req, res, s, store) => {

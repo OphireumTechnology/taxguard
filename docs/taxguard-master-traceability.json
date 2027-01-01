@@ -6026,7 +6026,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "80e93fb8a56b52b7500606cb29f0e76d3b0fc15be43a7f0bb203242ebd74a04d",
+      "sha256": "89f4d20236d9d7a97d1fcb57e3b31072b90d6ee20f7ccf4bd7edc7a21d87efdc",
       "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
@@ -9132,7 +9132,7 @@
     "src/server/ai/review/MaterialActionPreparation.ts": "e02db6d93c432fa573229d59ddf51b84f9b7cd9f99eb80151efce1b170aaa6a6",
     "src/server/assignment-authorization.ts": "ade1e21aac6746875b9b5e99b9ebd265a477612670af0666ec7cf11d50647f6b",
     "src/server/auth.ts": "3a31e49e14fb1675f9b2a10f5aa62eb13c0038e227187ca1836b6ebb733afacf",
-    "src/server/bookkeeperAccess.ts": "94d6f5e3e62e20fb4416b794f62b39a2cd0ee08e5abb359aa37aca9a059ffa60",
+    "src/server/bookkeeperAccess.ts": "a26eda5726cacfb2deb81fe07b49ba0979b4b9bf464dfeb3b27181db58c54532",
     "src/server/clientServiceProjection.ts": "f3db03bf4728ce3763843f15c9497158190dfdbd55eb2ba27ddc274f6b4afda3",
     "src/server/config/stagingConfiguration.ts": "9cf5520eb7de85b2a75ef5d21ee58f9698cbf5f9b4808b4cb320731f5be131cb",
     "src/server/config/stagingEnvironmentValidator.ts": "5af61ffab24479bc6de35ac9fe68d93eb9542e44f2544af5b30174454dfc37c0",
@@ -9141,7 +9141,7 @@
     "src/server/productionApp.ts": "7fe9272f5363b2cf42adbab32a63914a5be0268409bcc1214e473408a4eb1e52",
     "src/server/providerValidationTarget.ts": "48b4f073d12288883bb5eeff66bac202a3e9e322c41db947fac56d9afc65847b",
     "src/server/routes/bookkeeping.routes.ts": "b3f365cbdd524f6992b90d6cc0b9ed6a524873926920b86809db76e611d929b5",
-    "src/server/routes/ledgerDispatch.routes.ts": "701c35c220634a3f14cd78d32482f07a2d8afd15637dd747644b1844ffc3718a",
+    "src/server/routes/ledgerDispatch.routes.ts": "3f510366d357d2fe110b4d185a83344907eef23f45d0eac34387845848baa391",
     "src/server/routes/profile-amendment.routes.ts": "683d6fe4c0f618a89f0cf3ea36a53f1f35bb9c8b05f037f18ec02e5f33c63514",
     "src/server/routes/retiredLegacyRoutes.ts": "848153c049beb9ed5116d2942ba53d07d5036b0c50c0f71f6cb3e5843b4ad073",
     "src/server/securityEventRecorder.ts": "74a242fb3951141fc699f9dddfc4318f7ca5b80445979fc98858df3cf371d82b",

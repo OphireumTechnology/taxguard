@@ -140,6 +140,12 @@ export interface GeneralLedgerAccountItem {
 }
 export interface LedgerHistoryEvent { action: string; actorUid: string; actorRole: string | null; metadata: Record<string, unknown>; at: string }
 
+export interface LedgerEvidence {
+  taxYear: number; total: number; unsupported: number; unsupportedCents: number;
+  entries: Array<{ entryId: string; entryNumber: string; postingDate: string; description: string; totalCents: number; status: 'PREPARED' | 'POSTED'; supported: boolean;
+    evidence: Array<{ evidenceId: string; documentId: string; version: number; fileName: string | null; note: string | null; linkedBy: string; linkedAt: string; current: boolean; canRemove: boolean }> }>;
+  documents: Array<{ documentId: string; version: number; fileName: string | null; taxYear: number; category: string | null }>;
+}
 export interface LedgerWorkQueue {
   actorRole: string;
   uncategorized: Array<{ transactionId: string; accountId: string; transactionDate: string; description: string; amountCents: number; duplicateStatus: string }>;
@@ -253,6 +259,13 @@ class BookkeepingService {
   }
   getGeneralLedger(clientId: string, taxYear: number, accountId?: string) {
     return this.read<{ accounts: GeneralLedgerAccountItem[] }>('/general-ledger', { clientId, taxYear: String(taxYear), accountId });
+  }
+  getEvidence(clientId: string, taxYear: number) { return this.read<LedgerEvidence>('/evidence', { clientId, taxYear: String(taxYear) }); }
+  linkEvidence(clientId: string, taxYear: number, entryId: string, documentId: string, note: string) {
+    return this.mutate<{ evidenceId: string }>(`/journal-entries/${encodeURIComponent(entryId)}/evidence`, { clientId, taxYear, documentId, ...(note.trim() ? { note } : {}) });
+  }
+  removeEvidence(clientId: string, taxYear: number, evidenceId: string, reason: string) {
+    return this.mutate<{ removed: boolean }>(`/evidence/${encodeURIComponent(evidenceId)}/remove`, { clientId, taxYear, reason });
   }
   getWorkQueue(clientId: string, taxYear: number) {
     return this.read<LedgerWorkQueue>('/work-queue', { clientId, taxYear: String(taxYear) });
