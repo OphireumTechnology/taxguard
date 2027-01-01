@@ -12,6 +12,7 @@ import {
   type SyntheticStagingPermissionConfig,
   type WorkforceActor,
   type CaseDocumentChoice,
+  type PreparationFacts,
   type WorkforceCaseRecord,
   type WorkforceEnvironment,
   type WorkforceStaffRole,
@@ -233,6 +234,19 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
         )
       ).rows;
       return rows.length > 0;
+    });
+  }
+
+  /** Counts only. A table that a database does not have yet answers null, never 0: unknown is not "nothing open". */
+  async loadPreparationFacts(record: WorkforceCaseRecord): Promise<PreparationFacts> {
+    return this.db.transaction(async sql => {
+      const there = (await sql.query<{ points: boolean; runs: boolean }>(
+        `SELECT to_regclass('public.taxguard_case_exceptions') IS NOT NULL AS points, to_regclass('public.taxguard_tax_calc_runs') IS NOT NULL AS runs`, [])).rows[0];
+      const count = async (text: string) => Number((await sql.query<{ n: number }>(text, [record.tenant_id, record.tax_case_id])).rows[0].n);
+      return {
+        open_points: there?.points ? await count(`SELECT count(*)::int AS n FROM public.taxguard_case_exceptions WHERE tenant_id = $1 AND case_id = $2 AND status <> 'CLOSED'`) : null,
+        approved_calculations: there?.runs ? await count(`SELECT count(*)::int AS n FROM public.taxguard_tax_calc_runs WHERE tenant_id = $1 AND case_id = $2 AND status = 'REVIEW_APPROVED'`) : null,
+      };
     });
   }
 

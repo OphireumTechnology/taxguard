@@ -9,6 +9,10 @@ import { CaseStore } from '../server/taxguard/practice/caseStore';
 import { CaseFollowUpStore, type ExceptionInput } from '../server/taxguard/practice/caseFollowUpStore';
 import { createCasesRouter } from '../server/routes/cases.routes';
 import { TaxEngineStore } from '../server/taxguard/taxEngine/taxEngineStore';
+import { PgGovernanceDatabase } from '../server/ai/governance/SqlGovernanceStore';
+import { PgWorkforceEnvironment } from '../server/ai/workforce/productionWorkforceEnvironment';
+import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
+import { WorkforceDispatcher } from '../server/ai/workforce/WorkforceDispatcher';
 
 // Proposal 20270101120000: open points of a case. That they stop a return is tested where returns are tested
 // (taxReturnPreparation, taxReturnFinalAuthorization, taxReturnSignaturePackage). Synthetic data only.
@@ -115,6 +119,22 @@ describe('open points of a case', () => {
     as('ex-rev'); expect((await step('close', 1)).body.code).toBe('CASE_EXCEPTION_VERSION_CONFLICT'); expect((await step('close', 2)).status).toBe(200);
     expect((await call('POST', `/${caseOf.http}/exceptions/not-a-number/close`, { version: 1, note: 'Synthetic note' })).status).toBe(400);
     expect((await call('GET', `/${caseOf.http}/exceptions`)).body.items).toMatchObject([{ status: 'CLOSED', canClose: false, history: [{ action: 'ANSWERED', by: 'ex-prep' }, { action: 'CLOSED', by: 'ex-rev' }] }]);
+  });
+  it('A29 counts the open points itself: a typed zero does not help, and an old checklist cannot be acknowledged', async () => {
+    await openCase(T, 'agent', 2021);
+    const scope = { tenant_id: T, client_id: C, tax_case_id: caseOf.agent, tax_year: 2021 }, database = new PgGovernanceDatabase(db.pool); let n = 0;
+    await db.pool.query('UPDATE taxguard_cases SET active_stage = 10 WHERE tenant_id = $1 AND case_id = $2', [T, caseOf.agent]);
+    const agents = new WorkforceDispatcher(new PgWorkforceEnvironment(database, async uid => ({ uid, tenant_id: T })), new SqlWorkforceStore(database));
+    const run = async () => (await agents.executeAgent('ex-rev', { request_id: 'ex-run-' + ++n, idempotency_key: 'ex-run-key-' + n, agent_id: 'A29', scope, workflow_stage: 10, evidence_source_ids: [], payload: { open_blocking_exceptions: 0, approved_calculation_run: true } } as never)) as any;
+    const decide = (a: any, decision: string) => code(agents.recordHumanDecision('ex-prep', { request_id: 'ex-decide-' + ++n, scope, advisory_id: a.advisory_id, decision, rationale: 'Synthetic review of the checklist.', expected_evidence_fingerprint: a.evidence_fingerprint } as never));
+    const clear = await run(); expect(clear.structured_data).toMatchObject({ recorded_case_facts: { open_points: 0, approved_calculations: 0 }, checks: { open_blocking_exceptions: true, approved_calculation_run: false } });
+    const id = (await points.openException(T, caseOf.agent, 'ex-prep', 'ex-point-agent', point())).exceptionId, step = (who: string, action: string, version: number) => points.moveException(T, caseOf.agent, who, id, { action, version, note: 'Synthetic note for the record' });
+    expect(await decide(clear, 'ACKNOWLEDGE')).toBe('STALE_EVIDENCE_CONFLICT');
+    await step('ex-prep', 'answer', 1); // an answer that nobody checked is still open
+    const open = await run(); expect(open.structured_data).toMatchObject({ recorded_case_facts: { open_points: 1 }, checks: { open_blocking_exceptions: false } });
+    expect(await decide(open, 'ACKNOWLEDGE')).toBe('OK');
+    await step('ex-rev', 'close', 2); expect((await run()).structured_data.recorded_case_facts.open_points).toBe(0);
+    expect(await decide(clear, 'RETURN_FOR_CORRECTION')).toBe('OK');
   });
   it('stored points and texts cannot be changed, deleted or read around the server', async () => {
     for (const sql of [`UPDATE taxguard_case_exceptions SET summary = 'Changed text', version = version + 1`, `DELETE FROM taxguard_case_exceptions`, `UPDATE taxguard_case_exceptions SET status = 'CLOSED', version = version + 1, closed_by = 'x', closed_at = now() WHERE status = 'OPEN'`,

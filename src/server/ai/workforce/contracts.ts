@@ -84,6 +84,8 @@ export interface WorkforceActor {
   readonly session_revoked?: boolean;
 }
 
+export type PreparationFacts = { readonly open_points: number | null; readonly approved_calculations: number | null };
+
 export interface WorkforceCaseRecord extends AICaseScope {
   // Server-loaded projection only. Never hydrate from the job payload.
   readonly stageTwoManifest?: {
@@ -91,6 +93,8 @@ export interface WorkforceCaseRecord extends AICaseScope {
     requirements: readonly { requirementId: string; engagementId: string; taxYear: number;
       requirementLevel: string; status: string }[];
   };
+  /** Counted by the server for A29. null: this database keeps no such records yet. */
+  readonly preparationFacts?: PreparationFacts;
   readonly case_record_id: string;
   readonly engagement_id: string;
   readonly active_stage: number;
@@ -329,6 +333,8 @@ export interface WorkforceEnvironment {
   verifyActor(token: string): Promise<WorkforceActor | null>;
   /** The recorded document requests of the case. Without it, A09 can only compare what the caller names. */
   loadCollectionManifest?(record: WorkforceCaseRecord): Promise<NonNullable<WorkforceCaseRecord['stageTwoManifest']>>;
+  /** Open points and approved calculations on record. Without it, A29 can only compare what the preparer enters. */
+  loadPreparationFacts?(record: WorkforceCaseRecord): Promise<PreparationFacts>;
   /** The checked documents of the case that an agent may read. The caller must have checked the person's access before. */
   listCaseDocuments?(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;

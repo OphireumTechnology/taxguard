@@ -1384,8 +1384,8 @@ export function CalculationReview({ advisory }: { advisory: CreditAdvisory }) {
   </section>;
 }
 
-const ASSEMBLY_CHECKS: Record<string, string> = { required_forms_selected: 'All required forms are selected', verified_facts_complete: 'Facts are entered as verified', approved_calculation_run: 'The calculation is entered as approved',
-  form_mapping_complete: 'The forms are entered as filled from the facts', open_blocking_exceptions: 'No open point is entered', case_available: 'The case is open for work', selected_forms: 'At least one form is selected',
+const ASSEMBLY_CHECKS: Record<string, string> = { required_forms_selected: 'All required forms are selected', verified_facts_complete: 'Facts are entered as verified', approved_calculation_run: 'The calculation is approved',
+  form_mapping_complete: 'The forms are entered as filled from the facts', open_blocking_exceptions: 'The case has no open points', case_available: 'The case is open for work', selected_forms: 'At least one form is selected',
   mapping_dependencies: 'Every form and the forms it needs name a document', reported_evidence_links_complete: 'Documents and references belong together' };
 const ASSEMBLY_ISSUES: Record<string, string> = { FACT_SNAPSHOT_EVIDENCE_REQUIRED: 'No document for the facts', FACT_SNAPSHOT_INCOMPLETE: 'The facts are not complete', CALCULATION_APPROVAL_EVIDENCE_REQUIRED: 'No document for the approved calculation',
   CALCULATION_APPROVAL_NOT_REPORTED: 'The calculation is not entered as approved', CASE_APPROVAL_EVIDENCE_REQUIRED: 'No document for the approval of the case', CASE_APPROVAL_NOT_REPORTED: 'The case is not entered as approved',
@@ -1406,7 +1406,11 @@ function assemblyDetails(adv: CreditAdvisory) {
       d.assembly_readiness !== (open.length ? 'BLOCKED' : 'REPORTED_LINKS_MATCH') || evidence!.links_complete !== (issues.length === 0) ||
       (checks.reported_evidence_links_complete === true) !== (issues.length === 0 && rows.every(r => r.mapping_evidence_chain_complete)) ||
       (!open.length && missing.length > 0)) return null;
-  return { open, missing, issues, rows };
+  // Older answers and other databases have no count. A count that contradicts a finished check is refused.
+  const facts = (d.recorded_case_facts ?? null) as { open_points?: unknown; approved_calculations?: unknown } | null, number = (v: unknown) => v === null || (Number.isSafeInteger(v) && (v as number) >= 0);
+  if (facts && (!number(facts.open_points) || !number(facts.approved_calculations) || (facts.open_points && checks.open_blocking_exceptions === true) || (facts.approved_calculations === 0 && checks.approved_calculation_run === true))) return null;
+  const recorded = facts ? [typeof facts.open_points === 'number' ? `open points ${facts.open_points}` : '', typeof facts.approved_calculations === 'number' ? `approved calculations ${facts.approved_calculations}` : ''].filter(Boolean) : [];
+  return { open, missing, issues, rows, recorded };
 }
 
 export function AssemblyReview({ advisory }: { advisory: CreditAdvisory }) {
@@ -1414,10 +1418,11 @@ export function AssemblyReview({ advisory }: { advisory: CreditAdvisory }) {
   if (!data) return <p role="alert">This checklist is inconsistent. Rerun A29 before review.</p>;
   return <section aria-label="Return checklist">
     <ul>{Object.entries(ASSEMBLY_CHECKS).map(([key, label]) => <li key={key} className={data.open.includes(key) ? 'text-amber-300' : undefined}>{data.open.includes(key) ? 'Open' : 'Done'} · {label}</li>)}</ul>
+    {data.recorded.length > 0 && <p>On record for this case · {data.recorded.join(', ')}</p>}
     {data.issues.length > 0 && <><p className="text-amber-300">Why it is open:</p><ul className="text-amber-300">{data.issues.map(x => <li key={x}>{ASSEMBLY_ISSUES[x] ?? x}</li>)}</ul></>}
     {data.missing.length > 0 && <p className="text-amber-300">Forms not selected: {data.missing.join(', ')}.</p>}
     {data.rows.length > 0 && <p>Order of work · {data.rows.map(r => r.form_id + (r.root_blockers.includes(r.form_id) ? ' (no document)' : r.root_blockers.length ? ` (waits for ${r.root_blockers.join(', ')})` : '')).join(' → ')}</p>}
-    <p>These are entered statements. Approvals are decided and checked on the pages of the case. No return was written.</p>
+    <p>{data.recorded.length ? 'Everything else is' : 'These are'} entered statements. Approvals are decided and checked on the pages of the case. No return was written.</p>
   </section>;
 }
 

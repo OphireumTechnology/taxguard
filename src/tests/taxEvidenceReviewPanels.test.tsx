@@ -176,9 +176,9 @@ describe('A27 planning comparison', () => {
 
 const five = ['1', '2', '3', '4', '5'].map(c => ({ tenant_id: 't', client_id: 'c', tax_case_id: 'k', tax_year: 2025, source_id: 'doc-' + c, document_record_id: 'record-' + c, document_version: 1,
   source_hash: c.repeat(64), document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
-const advisoryOf = (agent_id: string, run: Handler, payload: Record<string, unknown>, change: Record<string, unknown>) => {
+const advisoryOf = (agent_id: string, run: Handler, payload: Record<string, unknown>, change: Record<string, unknown>, facts?: unknown) => {
   const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'k', tax_year: 2025 };
-  const { structured_data } = run({ scope, evidence: five, caseRecord: { status: 'ACTIVE' } } as unknown as Parameters<Handler>[0], payload);
+  const { structured_data } = run({ scope, evidence: five, caseRecord: { status: 'ACTIVE', preparationFacts: facts } } as unknown as Parameters<Handler>[0], payload);
   return { agent_id, scope, structured_data: { ...JSON.parse(JSON.stringify(structured_data)), ...change }, evidence_pins: five, human_review_required: true, authoritative_mutation: false, external_submission_allowed: false } as never;
 };
 
@@ -212,14 +212,20 @@ describe('A29 checklist of a return', () => {
     assembly_evidence: { tax_year: 2025, facts: { source_id: 'doc-1', snapshot_ref: 'input-5', complete: true }, calculation: { source_id: 'doc-2', snapshot_ref: 'input-5', calculation_ref: 'calc', approval_ref: 'ok-1', approved: true },
       case_approval: { source_id: 'doc-3', snapshot_ref: 'input-5', calculation_ref: 'calc', calculation_approval_ref: 'ok-1', approval_ref: 'ok-2', approved: true, open_blocking_exceptions: 0, required_forms: ['BASE', 'DETAIL'] },
       mappings: [map('BASE', 'doc-4', ['DETAIL']), map('DETAIL', 'doc-5', [])] } };
-  const show = (payload: Record<string, unknown> = {}, change: Record<string, unknown> = {}) => text(<AssemblyReview advisory={advisoryOf('A29', runA29ReturnPreparation, { ...full, ...payload }, change)} />);
+  const show = (payload: Record<string, unknown> = {}, change: Record<string, unknown> = {}, facts?: unknown) => text(<AssemblyReview advisory={advisoryOf('A29', runA29ReturnPreparation, { ...full, ...payload }, change, facts)} />);
   it('shows a complete checklist and the order of work, and writes no return', () => {
     const html = show(); expect(html).not.toContain('Open ·'); expect(html).toContain('DETAIL → BASE'); expect(html).toContain('No return was written.');
   });
   it('says what is open and why', () => {
     const html = show({ open_blocking_exceptions: 2, required_forms: ['BASE', 'EXTRA'], assembly_evidence: undefined, selected_forms: [{ form_id: 'BASE', depends_on: [] }] });
-    for (const part of ['Open · No open point is entered', 'Done · Facts are entered as verified', 'No document for the approval of the case', 'Forms not selected: EXTRA.', 'BASE (no document)']) expect(html).toContain(part);
+    for (const part of ['Open · The case has no open points', 'Done · Facts are entered as verified', 'No document for the approval of the case', 'Forms not selected: EXTRA.', 'BASE (no document)']) expect(html).toContain(part);
     expect(html).not.toMatch(/[A-Z]+_[A-Z]+/);
+  });
+  it('believes the record of the case more than the entries, and never reads "unknown" as zero', () => {
+    const html = show({}, {}, { open_points: 2, approved_calculations: 0 });
+    for (const part of ['On record for this case · open points 2, approved calculations 0', 'Open · The case has no open points', 'Open · The calculation is approved']) expect(html).toContain(part);
+    expect(show({}, {}, { open_points: 0, approved_calculations: 1 })).not.toContain('Open ·'); expect(show({}, {}, { open_points: null, approved_calculations: null })).not.toContain('On record');
+    for (const recorded_case_facts of [{ open_points: 1, approved_calculations: 1 }, { open_points: 0, approved_calculations: 0 }, { open_points: 'none', approved_calculations: 1 }]) expect(show({}, { recorded_case_facts })).toContain('Rerun A29 before review.');
   });
   it('refuses a contradicting or approving answer', () => {
     for (const change of [{ unmet_prerequisites: ['selected_forms'] }, { assembly_readiness: 'BLOCKED' }, { authoritative_approvals_verified: true }, { return_use: 'ALLOWED' }, { missing_forms: ['BASE'] }, { checks: { selected_forms: true } }])

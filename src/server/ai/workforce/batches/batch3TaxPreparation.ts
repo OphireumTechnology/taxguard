@@ -1563,13 +1563,15 @@ export function runA29ReturnPreparation(
   const omitted = [...requiredIds].filter(id => !forms.has(id));
   for (const id of omitted) missing.add(id);
   for (const id of assembly.case_approval?.required_forms ?? []) if (!forms.has(id)) missing.add(id);
+  // What the case has on record counts more than what the preparer enters.
+  const recorded = ctx.caseRecord?.preparationFacts ?? null;
   const checks = {
     required_forms_selected: requiredIds.size > 0 && omitted.length === 0 &&
       (assembly.case_approval?.required_forms ?? []).every(id => forms.has(id)),
     verified_facts_complete: reported.facts,
-    approved_calculation_run: reported.calculation,
+    approved_calculation_run: reported.calculation && recorded?.approved_calculations !== 0,
     form_mapping_complete: reported.mapping,
-    open_blocking_exceptions: count === 0,
+    open_blocking_exceptions: count === 0 && !recorded?.open_points,
     case_available: !!ctx.caseRecord && ['ACTIVE', 'IN_REVIEW', 'READY'].includes(ctx.caseRecord.status),
     selected_forms: forms.size > 0,
     mapping_dependencies: forms.size > 0 && [...resolved.values()].every(Boolean),
@@ -1591,6 +1593,7 @@ export function runA29ReturnPreparation(
     structured_data: { checks, unmet_prerequisites: unmet, checklist, missing_forms: [...missing],
       required_forms_checked: required !== undefined, omitted_required_forms: omitted,
       unmapped_forms: [...forms].filter(([, form]) => !form.source).map(([id]) => id),
+      recorded_case_facts: recorded ? { ...recorded } : null,
       assembly_evidence: assembly, assembly_readiness: unmet.length ? 'BLOCKED' : 'REPORTED_LINKS_MATCH',
       authoritative_approvals_verified: false, return_use: 'BLOCKED', return_written: false, filing_authorized: false },
   };
