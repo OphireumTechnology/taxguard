@@ -1,9 +1,9 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DiagnosticsReview, MappingReview, ReleaseReview, canApproveMapping } from '../components/workspace/ReturnEvidenceReviews';
+import { DiagnosticsReview, ExceptionsReview, MappingReview, ReleaseReview, RiskReview, canApproveMapping } from '../components/workspace/ReturnEvidenceReviews';
 import { runA30FormMapping, runA31ReturnDiagnostics } from '../server/ai/workforce/batches/batch3TaxPreparation';
-import { runA37FilingReadiness } from '../server/ai/workforce/batches/batch4ReviewRelease';
+import { runA32Exception, runA33RiskMateriality, runA37FilingReadiness } from '../server/ai/workforce/batches/batch4ReviewRelease';
 
 // The pages read what the real agents answer. Synthetic data only.
 const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'k', tax_year: 2025 };
@@ -57,6 +57,46 @@ describe('A31 check of the draft return', () => {
   it('refuses a contradicting answer and keeps an older one readable, never as complete', () => {
     for (const change of [{ diagnostic_count: 3 }, { blocking_codes: ['X'] }, { official_diagnostics_cleared: true }, { filing_authorized: true }, { reported_links_match: false }, { diagnostic_evidence: null }]) expect(show({}, change)).toContain('Rerun A31 before review.');
     expect(show({}, { reported_links_match: undefined, diagnostic_evidence: undefined, official_diagnostics_cleared: undefined })).toContain('This older check did not compare work papers.');
+  });
+});
+
+const counted = (open_points: number | null) => ({ caseRecord: { ...scope, preparationFacts: { open_points, approved_calculations: null } } });
+describe('A32 problems and who looks at them', () => {
+  const row = { code: 'DIAG_REPORT_W2_TOTAL_MISMATCH', severity: 'INFO', task_id: 'task-1', rule_version: 'v1', failure_ref: 'f-1', ...pin(0) };
+  const show = (exceptions: unknown[] = [row], open: number | null = 1, change = {}) => text(<ExceptionsReview advisory={advisory('A32', runA32Exception, { exceptions }, change, counted(open))} />);
+  it('names the problem and the person, and closes nothing', () => {
+    const html = show();
+    for (const part of ['Wages, withholding or the number of W-2 differ from the work papers · critical · goes to a CPA or EA', 'The case has 1 open point on record.', 'do not prove', 'closes nothing']) expect(html).toContain(part);
+    expect(html).not.toContain('Not entered'); expect(html).not.toMatch(/[A-Z]+_[A-Z]+|[a-z]+_[a-z]+/);
+  });
+  it('never shows a short or uncounted list as complete', () => {
+    expect(show([], 2)).toContain('The case has 2 open points on record, but this list has only 0.');
+    expect(show([], null)).toContain('could not be counted');
+    expect(show([{ code: 'LATE_REPLY', severity: 'low' }])).toContain('late reply · low · goes to the reviewer');
+    expect(show([{ code: 'LATE_REPLY', severity: 'low' }])).toContain('Not entered: task, version of the rule, reference of the failed check, document with version and checksum.');
+  });
+  it('refuses a contradicting answer and asks to repeat an older one', () => {
+    for (const change of [{ critical_count: 0 }, { assignment_written: true }, { official_exceptions_cleared: true }, { count_gap: 'FEWER_DRAFTS_THAN_RECORDED_OPEN_POINTS' }, { recorded_open_point_count: 3 }, { routed_exceptions: [] }]) expect(show([row], 1, change)).toContain('Rerun A32 before review.');
+    expect(show([row], 1, { recorded_open_point_count: undefined, count_gap: undefined })).toContain('This older list was not compared');
+  });
+});
+
+describe('A33 risk of the case', () => {
+  const signals = { gross_income_cents: 1_000_000, disputed_position_cents: 0, has_foreign_reporting: false, open_exceptions: 0 };
+  const evidence = { gross_income_cents: pin(0), disputed_position_cents: pin(1), has_foreign_reporting: pin(2) };
+  const show = (payload: Record<string, unknown> = {}, open: number | null = 0, change = {}) => text(<RiskReview advisory={advisory('A33', runA33RiskMateriality, { ...signals, risk_signal_evidence: evidence, ...payload }, change, counted(open))} />);
+  it('shows a provisional score that approves nothing', () => {
+    const html = show(); expect(html).toContain('Provisional score 0 of 100 · level material'); expect(html).toContain('A CPA or EA reviews every case'); expect(html).not.toMatch(/could not be counted|No document|[a-z]+_[a-z]+/);
+  });
+  it('shows the more careful level and every gap', () => {
+    const html = show({ disputed_position_cents: 100_000, open_exceptions: 1, risk_signal_evidence: undefined }, null);
+    for (const part of ['level high', 'The two calculations give different levels', 'could not be counted', 'No document named for: gross income, disputed amount, foreign reporting, open points by severity.']) expect(html).toContain(part);
+    expect(show({ gross_income_cents: undefined })).toContain('Not entered: gross income.');
+    const fewer = show({}, 2); expect(fewer).toContain('The case has 2 open points on record, but 0 were entered.'); expect(fewer).toContain('No score is given.');
+  });
+  it('refuses a contradicting answer and asks to repeat an older one', () => {
+    for (const change of [{ risk_score: 101 }, { risk_score: null }, { risk_tier: 'CRITICAL' }, { risk_tier: 'LOW' }, { auto_approval_permitted: true }, { approved_thresholds_verified: true }, { recorded_open_point_count: 4 }]) expect(show({}, 0, change)).toContain('Rerun A33 before review.');
+    expect(show({}, 0, { score_provisional: undefined })).toContain('This older score used only one of the two calculations.');
   });
 });
 

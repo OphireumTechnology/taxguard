@@ -26,6 +26,6 @@ it.each([['A35', runA35QualityControl], ['A36', runA36SignatureReadiness]])('%s 
 });
 it('A33 gives no score from fewer open points than the case has', () => {
   const run = (open: number | null, open_exceptions: number) => runA33RiskMateriality(context(open), { gross_income_cents: 1000, disputed_position_cents: 0, open_exceptions, has_foreign_reporting: false });
-  expect(run(2, 0)).toMatchObject({ status: 'EVIDENCE_REQUIRED', findings: [{ code: 'RISK_OPEN_POINTS_DIFFER' }] }); expect(run(2, 0).structured_data).not.toHaveProperty('risk_score');
-  for (const [open, entered] of [[2, 2], [2, 3], [0, 0], [null, 0]] as const) expect(run(open, entered).structured_data).toHaveProperty('risk_score');
+  expect(run(2, 0)).toMatchObject({ status: 'EVIDENCE_REQUIRED', findings: [{ code: 'RISK_OPEN_POINTS_DIFFER' }] }); expect(run(2, 0).structured_data).toMatchObject({ risk_score: null }); expect(run(2, 0).structured_data).not.toHaveProperty('risk_tier');
+  for (const [open, entered] of [[2, 2], [2, 3], [0, 0], [null, 0]] as const) expect(run(open, entered).structured_data.risk_score).toEqual(expect.any(Number));
 });

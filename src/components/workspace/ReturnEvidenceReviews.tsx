@@ -85,6 +85,70 @@ export function DiagnosticsReview({ advisory }: { advisory: Advisory }) {
   </section>;
 }
 
+const ROUTE_GAPS: Record<string, string> = { TASK_REFERENCE: 'task', RULE_VERSION: 'version of the rule', FAILURE_REFERENCE: 'reference of the failed check', CURRENT_EVIDENCE_PIN: 'document with version and checksum' };
+type Route = { code: string; severity: string; blocking: boolean; routed_to_role: string; next_step: string; missing_metadata?: string[] };
+const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+const points = (n: number) => `${n} open point${n === 1 ? '' : 's'}`;
+/** null: the answer contradicts itself. `old`: from before the server counted the open points of the case. */
+export function exceptionDetails(adv: Advisory) {
+  const d = adv.structured_data, rows = d?.routed_exceptions;
+  if (adv.agent_id !== 'A32' || !advisoryOnly(adv) || d.assignment_written !== false || !Array.isArray(rows) ||
+      !rows.every((r): r is Route => typeof r?.code === 'string' && typeof r.severity === 'string' && typeof r.next_step === 'string' && r.auto_resolved === false &&
+        r.blocking === ['HIGH', 'CRITICAL'].includes(r.severity) && r.routed_to_role === (r.severity === 'CRITICAL' ? 'CPA_EA' : 'REVIEWER')) ||
+      d.critical_count !== rows.filter(r => r.blocking).length) return null;
+  const old = d.recorded_open_point_count === undefined, recorded = d.recorded_open_point_count ?? null;
+  if (old) return { rows, recorded: null, old };
+  const gap = recorded === null ? 'RECORDED_COUNT_UNAVAILABLE' : whole(recorded) && rows.length < recorded ? 'FEWER_DRAFTS_THAN_RECORDED_OPEN_POINTS' : null;
+  if ((recorded !== null && !whole(recorded)) || d.count_gap !== gap || d.official_exceptions_cleared !== false || d.official_exception_coverage_verified !== false || !rows.every(r => list(r.missing_metadata))) return null;
+  return { rows, recorded: recorded as number | null, old };
+}
+export function ExceptionsReview({ advisory }: { advisory: Advisory }) {
+  const d = exceptionDetails(advisory);
+  if (!d) return <p role="alert">This list of problems is inconsistent. Rerun A32 before review.</p>;
+  return <section aria-label="Problems and who looks at them">
+    {d.rows.length > 0 && <ul>{d.rows.map((r, i) => <li key={i} className={r.blocking ? 'text-amber-300' : undefined}>{DIAGNOSTIC[r.code.toUpperCase()] ?? r.code.replaceAll('_', ' ').toLowerCase()} · {r.severity.toLowerCase()} · goes to {r.routed_to_role === 'CPA_EA' ? 'a CPA or EA' : 'the reviewer'} · {r.next_step}{r.missing_metadata?.length ? ` Not entered: ${r.missing_metadata.map(x => ROUTE_GAPS[x] ?? x).join(', ')}.` : ''}</li>)}</ul>}
+    {d.old ? <p className="text-amber-300">This older list was not compared with the open points of the case. Rerun A32.</p>
+      : d.recorded === null ? <p className="text-amber-300">The open points of the case could not be counted.</p>
+      : d.rows.length < d.recorded ? <p className="text-amber-300">The case has {points(d.recorded)} on record, but this list has only {d.rows.length}.</p>
+      : <p>The case has {points(d.recorded)} on record. Equal numbers do not prove that they are the same problems.</p>}
+    <p>This list assigns nothing and closes nothing. Open points are recorded and closed on the page of the case.</p>
+  </section>;
+}
+
+const TIERS = ['LOW', 'MATERIAL', 'HIGH', 'CRITICAL'], tierRank = (v: unknown) => TIERS.indexOf(v as string);
+const SIGNAL: Record<string, string> = { gross_income_cents: 'gross income', disputed_position_cents: 'disputed amount', has_foreign_reporting: 'foreign reporting', open_exceptions: 'number of open points', open_exceptions_by_severity: 'open points by severity' };
+/** null: the answer contradicts itself. The tier must be the more careful one of both calculations. */
+export function riskDetails(adv: Advisory) {
+  const d = adv.structured_data;
+  if (adv.agent_id !== 'A33' || !advisoryOnly(adv) || d.auto_approval_permitted !== false || d.human_review_required !== true) return null;
+  const old = d.score_provisional === undefined, missing = d.missing_inputs ?? [], unproven = d.missing_signal_evidence ?? [], score = d.risk_score ?? null;
+  if (!list(missing) || !list(unproven) || (score === null) !== (missing.length > 0) || (score !== null && !(whole(score) && score <= 100 && tierRank(d.risk_tier) > 0))) return null;
+  const recorded = d.recorded_open_point_count ?? null, entered = d.entered_open_point_count ?? null;
+  if (old) return { score: score as number | null, tier: score === null ? null : d.risk_tier as string, missing, unproven, recorded: null, entered: null, differ: false, old };
+  const r = (d.rationale ?? null) as Record<string, unknown> | null;
+  const gap = recorded === null ? 'RECORDED_COUNT_UNAVAILABLE' : whole(entered) && entered < (recorded as number) ? 'FEWER_ENTERED_THAN_RECORDED' : null;
+  if ((recorded !== null && !whole(recorded)) || (entered !== null && !whole(entered)) || d.count_gap !== gap || (gap === 'FEWER_ENTERED_THAN_RECORDED' && score !== null) ||
+      d.score_provisional !== true || d.risk_signals_verified !== false || d.approved_thresholds_verified !== false) return null;
+  if (score !== null && (!r || r.absolute_score !== score || tierRank(r.absolute_tier) < 1 || (r.relative_tier !== null && tierRank(r.relative_tier) < 0) ||
+      tierRank(d.risk_tier) !== Math.max(tierRank(r.absolute_tier), r.relative_tier === null ? 2 : tierRank(r.relative_tier)))) return null;
+  return { score: score as number | null, tier: score === null ? null : d.risk_tier as string, missing, unproven, recorded: recorded as number | null, entered: entered as number | null, differ: score !== null && r!.requires_reconciliation === true, old };
+}
+export function RiskReview({ advisory }: { advisory: Advisory }) {
+  const d = riskDetails(advisory);
+  if (!d) return <p role="alert">This risk score is inconsistent. Rerun A33 before review.</p>;
+  const fewer = d.recorded !== null && d.entered !== null && d.entered < d.recorded;
+  return <section aria-label="Risk of the case">
+    {d.score === null ? <p className="text-amber-300">No score is given.</p> : <p className={tierRank(d.tier) > 1 ? 'text-amber-300' : undefined}>Provisional score {d.score} of 100 · level {d.tier!.toLowerCase()}</p>}
+    {fewer ? <p className="text-amber-300">The case has {points(d.recorded!)} on record, but {d.entered} were entered.</p>
+      : d.missing.length > 0 && <p className="text-amber-300">Not entered: {d.missing.map(x => SIGNAL[x] ?? x).join(', ')}.</p>}
+    {d.old ? <p className="text-amber-300">This older score used only one of the two calculations. Rerun A33.</p>
+      : d.recorded === null && <p className="text-amber-300">The open points of the case could not be counted.</p>}
+    {d.differ && <p className="text-amber-300">The two calculations give different levels. The more careful one counts.</p>}
+    {d.unproven.length > 0 && <p className="text-amber-300">No document named for: {d.unproven.map(x => SIGNAL[x] ?? x).join(', ')}.</p>}
+    <p>The limits behind this score are not approved by a CPA. A CPA or EA reviews every case, whatever the score.</p>
+  </section>;
+}
+
 const CHECKS: Record<string, string> = { second_level_review_signed: 'The return is approved by a second person', zero_critical_diagnostics: 'No serious diagnostics', reconciliations_tied: 'The reconciliations agree', citations_verified: 'The sources of law are checked',
   zero_open_exceptions: 'The case has no open points', reviewed_snapshot_supplied: 'The reviewed return and its version are named', reviewed_version_matches: 'The named version is the current document', independent_review_assignment: 'Preparer and reviewer are two people',
   case_available: 'The case is open for work', qc_approved: 'Quality control has passed', taxpayer_identity_verified: 'The identity of the taxpayer is checked', final_return_locked: 'The final authorization is recorded', consent_current: 'The consent belongs to this version',

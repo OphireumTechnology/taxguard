@@ -135,6 +135,15 @@ describe('open points of a case', () => {
     await step('ex-prep', 'answer', 1); // an answer that nobody checked is still open
     const open = await run(); expect(open.structured_data).toMatchObject({ recorded_case_facts: { open_points: 1 }, checks: { open_blocking_exceptions: false } });
     expect(await decide(open, 'ACKNOWLEDGE')).toBe('OK');
+    // A32 and A33 get the same count from the records, whatever the person enters.
+    await db.pool.query('UPDATE taxguard_cases SET active_stage = 12 WHERE tenant_id = $1 AND case_id = $2', [T, caseOf.agent]);
+    const ask = async (agent_id: string, key: string, payload: unknown) => (await agents.executeAgent('ex-rev', { request_id: 'ex-run-' + ++n, idempotency_key: key, agent_id, scope, workflow_stage: 12, evidence_source_ids: [], payload } as never)) as any;
+    const risk = { gross_income_cents: 1000, disputed_position_cents: 0, has_foreign_reporting: false, open_exceptions: 0 };
+    const none = await ask('A32', 'ex-run-a32', { exceptions: [] }), low = await ask('A33', 'ex-run-a33', risk);
+    expect(none).toMatchObject({ status: 'EVIDENCE_REQUIRED', structured_data: { recorded_open_point_count: 1, count_gap: 'FEWER_DRAFTS_THAN_RECORDED_OPEN_POINTS', official_exceptions_cleared: false } });
+    expect(low).toMatchObject({ status: 'EVIDENCE_REQUIRED', structured_data: { recorded_open_point_count: 1, risk_score: null } });
+    expect((await ask('A32', 'ex-run-a32', { exceptions: [] })).advisory_id).toBe(none.advisory_id);
+    await db.pool.query('UPDATE taxguard_cases SET active_stage = 10 WHERE tenant_id = $1 AND case_id = $2', [T, caseOf.agent]);
     await step('ex-rev', 'close', 2); expect((await run()).structured_data.recorded_case_facts.open_points).toBe(0);
     expect(await decide(clear, 'RETURN_FOR_CORRECTION')).toBe('OK');
   });
