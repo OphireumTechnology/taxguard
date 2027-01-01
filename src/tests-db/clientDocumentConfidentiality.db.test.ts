@@ -10,7 +10,7 @@ beforeAll(async()=>{
  await db.pool.query("INSERT INTO taxguard_tenants(id,name) VALUES('c9','Synthetic C9'); INSERT INTO taxguard_clients(tenant_id,client_id,owner_uid,name) VALUES('c9','client','owner','Synthetic'),('c9','other','other-owner','Other'); INSERT INTO taxguard_members(tenant_id,uid,role,status,client_id) VALUES('c9','owner','client','active','client'),('c9','other-owner','client','active','other'),('c9','reviewer-private','practice_manager','active',NULL),('c9','unassigned','accountant','active',NULL);");
  const practice=new PracticeStore(pgRpc(db.pool));const eng=await practice.createEngagement(T,C,'reviewer-private','c9-engagement',{title:'Synthetic',type:'tax_preparation',taxYears:[2025]});
  await practice.setEngagementStatus(T,C,'reviewer-private',eng.engagementId,'active',1);
- store=new DocumentVaultStore(pgRpc(db.pool),{async put(){},async signedUrl(){return 'https://storage.invalid';}},
+ store=new DocumentVaultStore(pgRpc(db.pool),{async put(){},async read(){return Buffer.from('%PDF-1.4\nSynthetic only\n%%EOF');}},
   {name:'synthetic-c9',async scan(){return 'CLEAN';}});
  for(const decision of ['reject','request_replacement','approve','legacy']){
   const d=await store.upload(T,C,'owner',{engagementId:eng.engagementId,taxYear:2025,category:'income',fileName:decision+'.pdf',mimeType:'application/pdf',idempotencyKey:'c9-key-'+decision},Buffer.from('%PDF-1.4\nSynthetic only\n%%EOF'));
@@ -83,4 +83,26 @@ it('validates public reason and private note independently and keeps rejected va
  expect((await rpc.rpc('taxguard_doc_review_with_reason',args)).error).toBeNull();
  expect((await store.detail(T,C,'reviewer-private',uploaded.documentId)).versions[0]).toMatchObject({reviewNote:'x',clientReason:reason});
  expect((await store.detail(T,C,'owner',uploaded.documentId)).versions[0]).not.toHaveProperty('reviewNote');
+});
+it('gives the file only when PostgreSQL confirms the stored bytes, and keeps the audit entry of a refusal',async()=>{
+ await expect(store.download(T,C,'reviewer-private',ids.approve,1)).resolves.toMatchObject({bytes:Buffer.from('%PDF-1.4\nSynthetic only\n%%EOF')});
+ const changed=new DocumentVaultStore(pgRpc(db.pool),{async put(){},async read(){return Buffer.from('%PDF-1.4\nOther bytes\n%%EOF');}});
+ await expect(changed.download(T,C,'reviewer-private',ids.approve,1)).rejects.toMatchObject({code:'DOCUMENT_INTEGRITY_MISMATCH',status:422});
+ const kept=await db.pool.query("SELECT actor_uid, metadata->>'documentId' AS document FROM taxguard_audit_log WHERE tenant_id=$1 AND action='DOCUMENT_INTEGRITY_FAILED'",[T]);
+ expect(kept.rows).toEqual([{actor_uid:'reviewer-private',document:ids.approve}]);
+ // Staff without this engagement and a foreign client learn nothing about the file and leave no false warning.
+ for(const actor of ['unassigned','other-owner'])expect((await pgRpc(db.pool).rpc('taxguard_doc_confirm_bytes',{p_tenant:T,p_client:C,p_actor:actor,p_document_id:ids.approve,p_version:1,p_observed:'0'.repeat(64)})).error?.message).toBe('DOCUMENT_NOT_FOUND');
+ expect((await db.pool.query("SELECT 1 FROM taxguard_audit_log WHERE tenant_id=$1 AND action='DOCUMENT_INTEGRITY_FAILED'",[T])).rows).toHaveLength(1);
+});
+it('gives no file without a usable recorded checksum, to another practice, or when access ends while the file is read',async()=>{
+ const code=(p:Promise<unknown>)=>p.then(()=>'OK',(e:{code?:string})=>e.code),row=(await db.pool.query('SELECT hash FROM taxguard_documents WHERE tenant_id=$1 AND document_id=$2 AND version=1',[T,ids.approve])).rows[0];
+ const put=async(hash:string|null)=>{const c=await db.connect();try{await c.query("SET session_replication_role=replica");await c.query('UPDATE taxguard_documents SET hash=$3 WHERE tenant_id=$1 AND document_id=$2 AND version=1',[T,ids.approve,hash]);}finally{await c.end();}};
+ try{for(const bad of ['','not-a-checksum','0'.repeat(63)]){await put(bad);expect(await code(store.download(T,C,'reviewer-private',ids.approve,1)),bad).not.toBe('OK');}}finally{await put(row.hash);}
+ expect(await code(store.download(T,C,'reviewer-private',ids.approve,1))).toBe('OK');
+ await db.pool.query("INSERT INTO taxguard_tenants(id,name) VALUES('c9-foreign','Other practice'); INSERT INTO taxguard_members(tenant_id,uid,role,status) VALUES('c9-foreign','foreign-manager','practice_manager','active')");
+ for(const [tenant,actor] of [['c9-foreign','foreign-manager'],[T,'foreign-manager'],['c9-foreign','reviewer-private']]){const refused=await code(store.download(tenant,C,actor,ids.approve,1));
+  expect(refused,tenant+'/'+actor).toMatch(/^DOCUMENT_(NOT_FOUND|ACCESS_DENIED)$/);expect(await code(store.download(tenant,C,actor,'00000000-0000-4000-8000-000000000000',1))).toBe(refused);} // the same answer as for a document that does not exist
+ const status=(value:string)=>db.pool.query("UPDATE taxguard_members SET status=$2 WHERE tenant_id=$1 AND uid='reviewer-private'",[T,value]);
+ const slow=new DocumentVaultStore(pgRpc(db.pool),{async put(){},async read(){await status('suspended');return Buffer.from('%PDF-1.4\nSynthetic only\n%%EOF');}});
+ try{expect(await code(slow.download(T,C,'reviewer-private',ids.approve,1))).not.toBe('OK');}finally{await status('active');}
 });

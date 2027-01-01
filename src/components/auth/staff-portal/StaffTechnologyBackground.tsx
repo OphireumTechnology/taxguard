@@ -96,7 +96,7 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 72% 62% at 18% 22%, rgba(0, 194, 209, 0.10), transparent 58%), radial-gradient(ellipse 65% 58% at 82% 76%, rgba(212, 175, 55, 0.09), transparent 60%), linear-gradient(155deg, #061426 0%, #0B1F36 52%, #051120 100%)'
+            'radial-gradient(ellipse 72% 62% at 18% 22%, rgba(0, 194, 209, 0.10), transparent 58%), radial-gradient(ellipse 65% 58% at 82% 76%, rgba(212, 175, 55, 0.09), transparent 60%), linear-gradient(155deg, #06182B 0%, #0B1F36 52%, #051120 100%)'
         }}
       />
 
@@ -108,7 +108,7 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
       />
 
       {/* Top and bottom hairline metallic gold framing accents */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/40 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4A843]/40 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#00C2D1]/25 to-transparent" />
 
       {/* Lightweight SVG distributed-ledger-inspired node mesh and flowing data curves */}
@@ -126,9 +126,9 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
               <stop offset="100%" stopColor="#00C2D1" stopOpacity="0" />
             </linearGradient>
             <linearGradient id="staff-gold-stream" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#D4AF37" stopOpacity="0" />
-              <stop offset="50%" stopColor="#D4AF37" stopOpacity="0.42" />
-              <stop offset="100%" stopColor="#D4AF37" stopOpacity="0" />
+              <stop offset="0%" stopColor="#D4A843" stopOpacity="0" />
+              <stop offset="50%" stopColor="#D4A843" stopOpacity="0.42" />
+              <stop offset="100%" stopColor="#D4A843" stopOpacity="0" />
             </linearGradient>
             <radialGradient id="staff-node-cyan" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#00C2D1" stopOpacity="0.95" />
@@ -136,9 +136,9 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
               <stop offset="100%" stopColor="#00C2D1" stopOpacity="0" />
             </radialGradient>
             <radialGradient id="staff-node-gold" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.95" />
-              <stop offset="55%" stopColor="#D4AF37" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#D4AF37" stopOpacity="0" />
+              <stop offset="0%" stopColor="#D4A843" stopOpacity="0.95" />
+              <stop offset="55%" stopColor="#D4A843" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#D4A843" stopOpacity="0" />
             </radialGradient>
           </defs>
 
@@ -177,7 +177,7 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
                     strokeWidth="0.9"
                     strokeDasharray="6 10"
                   />
-                  <circle cx="0" cy="0" r="118" fill="none" stroke="#D4AF37" strokeWidth="0.7" />
+                  <circle cx="0" cy="0" r="118" fill="none" stroke="#D4A843" strokeWidth="0.7" />
                 </g>
               </g>
               <g transform="translate(1155 470)">
@@ -185,7 +185,7 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
                   <polygon
                     points="0,-128 111,-64 111,64 0,128 -111,64 -111,-64"
                     fill="none"
-                    stroke="#D4AF37"
+                    stroke="#D4A843"
                     strokeWidth="0.85"
                     strokeDasharray="5 11"
                   />
@@ -217,7 +217,7 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
                     y1={link.y1}
                     x2={link.x2}
                     y2={link.y2}
-                    stroke={link.accent === 'gold' ? '#D4AF37' : '#00C2D1'}
+                    stroke={link.accent === 'gold' ? '#D4A843' : '#00C2D1'}
                     strokeWidth="1.35"
                     strokeLinecap="round"
                     opacity="0.58"
@@ -248,8 +248,8 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
                   cx={node.cx}
                   cy={node.cy}
                   r={node.r}
-                  fill="#061426"
-                  stroke={node.accent === 'gold' ? '#D4AF37' : '#00C2D1'}
+                  fill="#06182B"
+                  stroke={node.accent === 'gold' ? '#D4A843' : '#00C2D1'}
                   strokeWidth="1.35"
                 />
               </g>
@@ -261,12 +261,12 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
             <g opacity="0.65">
               {[
                 { cx: 215, cy: 195, r: 1.8, fill: '#00C2D1', delay: '0s' },
-                { cx: 520, cy: 255, r: 1.5, fill: '#D4AF37', delay: '1.1s' },
+                { cx: 520, cy: 255, r: 1.5, fill: '#D4A843', delay: '1.1s' },
                 { cx: 695, cy: 170, r: 1.7, fill: '#00C2D1', delay: '2.2s' },
-                { cx: 830, cy: 485, r: 1.6, fill: '#D4AF37', delay: '0.6s' },
+                { cx: 830, cy: 485, r: 1.6, fill: '#D4A843', delay: '0.6s' },
                 { cx: 1170, cy: 295, r: 1.9, fill: '#00C2D1', delay: '1.7s' },
                 { cx: 410, cy: 645, r: 1.5, fill: '#00C2D1', delay: '2.8s' },
-                { cx: 920, cy: 710, r: 1.7, fill: '#D4AF37', delay: '1.4s' }
+                { cx: 920, cy: 710, r: 1.7, fill: '#D4A843', delay: '1.4s' }
               ].map((p, idx) => (
                 <circle
                   key={idx}
@@ -297,9 +297,9 @@ export const StaffTechnologyBackground: React.FC<StaffTechnologyBackgroundProps>
             <line x1="310" y1="425" x2="575" y2="380" stroke="rgba(0, 194, 209, 0.18)" />
           </g>
           <g>
-            <circle cx="220" cy="55" r="3" fill="#061426" stroke="#D4AF37" strokeWidth="1.25" />
-            <circle cx="460" cy="115" r="3" fill="#061426" stroke="#00C2D1" strokeWidth="1.25" />
-            <circle cx="310" cy="425" r="3" fill="#061426" stroke="#D4AF37" strokeWidth="1.25" />
+            <circle cx="220" cy="55" r="3" fill="#06182B" stroke="#D4A843" strokeWidth="1.25" />
+            <circle cx="460" cy="115" r="3" fill="#06182B" stroke="#00C2D1" strokeWidth="1.25" />
+            <circle cx="310" cy="425" r="3" fill="#06182B" stroke="#D4A843" strokeWidth="1.25" />
           </g>
         </svg>
       )}

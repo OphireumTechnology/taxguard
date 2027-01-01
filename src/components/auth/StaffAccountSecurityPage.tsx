@@ -35,9 +35,9 @@ export function StaffAccountSecurityPage() {
   }, [key]);
   useEffect(() => { if (currentUser && authLifecycleState === 'AUTHENTICATED') load(); }, [load, currentUser, authLifecycleState]);
 
-  if (!currentUser || authLifecycleState !== 'AUTHENTICATED') return <main className="p-6 text-slate-200"><p role="alert">Sign in to manage your account security.</p></main>;
-  if (['client', 'prospective_client'].includes(currentUser.role)) return <main className="p-6 text-slate-200"><p role="alert">This page is for practice staff accounts.</p></main>;
-  return <main aria-labelledby="account-security-heading" className="mx-auto max-w-4xl space-y-6 p-4 text-sm text-slate-200 sm:p-6">
+  if (!currentUser || authLifecycleState !== 'AUTHENTICATED') return <section className="p-6 text-slate-200"><p role="alert">Sign in to manage your account security.</p></section>;
+  if (['client', 'prospective_client'].includes(currentUser.role)) return <section className="p-6 text-slate-200"><p role="alert">This page is for practice staff accounts.</p></section>;
+  return <section aria-labelledby="account-security-heading" className="mx-auto max-w-4xl space-y-6 p-4 text-sm text-slate-200 sm:p-6">
     <header><h1 id="account-security-heading" className="text-2xl font-bold text-white">Account security</h1>
       <p className="mt-1 text-slate-400">{currentUser.name} · {currentUser.role.replace(/_/g, ' ')}. Staff accounts require an authenticator (MFA) for every session.</p></header>
     <StaffSessionsPanel user={currentUser} authStatus={authLifecycleState} />
@@ -51,5 +51,5 @@ export function StaffAccountSecurityPage() {
         <span>{securityEventLabel(e)}{e.byAdministrator ? ` · ${e.actorUid}` : ''}</span><time dateTime={e.at} className="text-slate-400">{new Date(e.at).toLocaleString()}</time></li>)}</ul>}
       <p className="text-slate-400">If you see activity you do not recognise, sign out other sessions and contact your administrator.</p>
     </section>
-  </main>;
+  </section>;
 }

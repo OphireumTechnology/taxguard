@@ -157,8 +157,23 @@ describe('AI Workforce Engine & PostgreSQL Durability', () => {
     const govRun = await executeWorkforceAgent(db, adminA, 'A56', {
       scope: scopeA,
       workflow_stage: 12,
+      payload: { active_kill_switches: 0, unapproved_model_attempts: 0, budget_breaches: 0 },
     });
     expect(govRun.advisory.batch_id).toBe('BATCH_6_ADMIN_GOVERNANCE');
+  });
+
+  it('lets a preparer draft an invoice and answers a refused or incomplete request with a clear error', async () => {
+    const draft = await executeWorkforceAgent(db, preparerA, 'A47', {
+      scope: scopeA, workflow_stage: 16, payload: { line_items: [{ description: 'Tax preparation', amount_cents: 45000 }] },
+    });
+    expect(draft.advisory.agent_id).toBe('A47');
+    await expect(executeWorkforceAgent(db, adminA, 'A56', { scope: scopeA, workflow_stage: 12 }))
+      .rejects.toMatchObject({ status: 400, code: 'GOVERNANCE_INVALID_INPUT' });
+    await expect(executeWorkforceAgent(db, reviewerA, 'A47', {
+      scope: scopeA, workflow_stage: 16, payload: { line_items: [{ description: 'Tax preparation', amount_cents: 45000 }] },
+    })).rejects.toMatchObject({ status: 403, code: 'BILLING_SCOPE_DENIED' });
+    const stored = await db.query('SELECT agent_id FROM taxguard_ai_workforce_advisories WHERE tenant_id = $1', [TENANT_A]);
+    expect(stored.rows).toEqual([{ agent_id: 'A47' }]);
   });
 
   it('rejects cross-tenant attempts with CRITICAL security event and blocks raw SSN payloads', async () => {
@@ -223,9 +238,21 @@ describe('AI Workforce Engine & PostgreSQL Durability', () => {
   });
 
   it('enforces maker-checker separation, fingerprint lock, and atomic decision persistence', async () => {
-    const { advisory } = await executeWorkforceAgent(db, preparerA, 'A18', {
+    // These only compare or check figures under unapproved rules: nobody can approve a tax position with them.
+    for (const agent of ['A18', 'A20', 'A21', 'A22', 'A23'] as const) {
+      const comparison = (await executeWorkforceAgent(db, preparerA, agent, { scope: scopeA, workflow_stage: 9 })).advisory;
+      await expect(
+        recordWorkforceDecision(db, reviewerA, comparison.advisory_id, {
+          expected_evidence_fingerprint: comparison.evidence_fingerprint,
+          decision: 'APPROVE_PROPOSAL',
+          rationale: 'Independent review completed against source workpapers.',
+        })
+      ).rejects.toBeInstanceOf(WorkforceError);
+    }
+
+    const { advisory } = await executeWorkforceAgent(db, preparerA, 'A12', {
       scope: scopeA,
-      workflow_stage: 9,
+      workflow_stage: 5,
     });
 
     // Self-approval by requester is blocked (maker-checker)
@@ -260,7 +287,7 @@ describe('AI Workforce Engine & PostgreSQL Durability', () => {
       request_id: 'dreq_synth_001',
       expected_evidence_fingerprint: advisory.evidence_fingerprint,
       decision: 'APPROVE_PROPOSAL',
-      rationale: 'Verified federal gross income and authority citations against case workpapers.',
+      rationale: 'Verified the proposed accounts against case workpapers.',
     });
     expect(decided.status).toBe('APPROVED_PROPOSAL');
     expect(decided.decided_by).toBe(reviewerA.userId);

@@ -180,4 +180,20 @@ describe('WP 23.8 & External Boundaries: AI Workforce (A00-A60), Fail-Closed A39
     const filingJson = await filingRes.json();
     expect(filingJson.providerConfigured).toBe(false);
   });
+
+  it('binds replays to input and keeps acknowledgments distinct from final review', async () => {
+    const request = { tenantId: DEFAULT_TENANT_ID, agentId: 'A00', requestId: 'synthetic-scope',
+      scope: { client_id: 'CLIENT-1001', tax_case_id: 'case_2025_CLIENT-1001', tax_year: 2025 },
+      workflowStage: 2, payload: {}, actorUid: 'usr-staff-01', actorRole: 'accountant' };
+    const run = await aiEngine.executeAgent(request);
+    expect((await aiEngine.executeAgent(request)).replayed).toBe(true);
+    await expect(aiEngine.executeAgent({ ...request, payload: { count: 2 } })).rejects.toMatchObject({ code: 'AI_REQUEST_CONFLICT' });
+    const decision = { tenantId: DEFAULT_TENANT_ID, executionId: run.executionId, actorUid: 'usr-staff-01',
+      actorRole: 'accountant', reasonCode: 'SYNTHETIC', actionState: 'ACKNOWLEDGE' as const, outcome: 'ADVISORY_ALLOWED' as const };
+    expect((await aiEngine.recordHumanDecision(decision)).status).toBe('ACKNOWLEDGED');
+    await expect(aiEngine.recordHumanDecision({ ...decision, actionState: 'APPROVE_PROPOSAL' })).rejects.toMatchObject({ status: 403 });
+    const approval = { ...decision, actionState: 'APPROVE_PROPOSAL' as const, actorRole: 'reviewer', actorUid: 'usr-reviewer-01' };
+    expect((await aiEngine.recordHumanDecision(approval)).status).toBe('APPROVED');
+    await expect(aiEngine.recordHumanDecision(approval)).rejects.toMatchObject({ code: 'CONCURRENT_DECISION_CONFLICT' });
+  });
 });

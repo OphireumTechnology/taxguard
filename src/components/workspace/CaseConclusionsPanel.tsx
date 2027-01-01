@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CONCLUSION_TYPES, conclusionBadge, evidenceText, staleReason, taxEngineMessage, taxEngineService, type ConclusionInput, type ConclusionLinkType,
   type ConclusionReadiness, type ConclusionTrace, type TaxConclusion } from '../../services/taxEngineService';
+import { LoadFailure } from '../common/LoadFailure';
 
 /**
  * Tax conclusions for the selected case (proposal 20261019100000): governed determinations prepared by the case's
@@ -20,6 +21,7 @@ function linksOf(d: Draft): ConclusionInput['links'] {
 export function CaseConclusionsPanel({ caseId }: { caseId: string }) {
   const [items, setItems] = useState<{ status: 'loading' | 'ready' | 'error'; list: TaxConclusion[]; message?: string }>({ status: 'loading', list: [] });
   const [readiness, setReadiness] = useState<ConclusionReadiness | null>(null);
+  const [readinessFailed, setReadinessFailed] = useState(false);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [revising, setRevising] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -36,7 +38,8 @@ export function CaseConclusionsPanel({ caseId }: { caseId: string }) {
     return Promise.all([
       taxEngineService.caseConclusions(caseId).then(list => { if (current.current === key) setItems({ status: 'ready', list }); })
         .catch(e => { if (current.current === key) setItems({ status: 'error', list: [], message: taxEngineMessage(e) }); }),
-      taxEngineService.conclusionReadiness(caseId).then(r => { if (current.current === key) setReadiness(r); }).catch(() => { if (current.current === key) setReadiness(null); }),
+      taxEngineService.conclusionReadiness(caseId).then(r => { if (current.current === key) { setReadiness(r); setReadinessFailed(false); } })
+        .catch(() => { if (current.current === key) { setReadiness(null); setReadinessFailed(true); } }),
     ]);
   }, [caseId]);
   useEffect(() => { load(); }, [load]);
@@ -76,6 +79,7 @@ export function CaseConclusionsPanel({ caseId }: { caseId: string }) {
     <h4 id="case-conclusions-heading" ref={heading} tabIndex={-1}>Tax conclusions</h4>
     <p>Each conclusion cites verified evidence and, where used, its calculation run, approved research and workpaper. The reviewer can trace it back to the original document. Return use: BLOCKED.</p>
     {/* Live regions stay mounted so that changes to their text are announced. */}
+    {readinessFailed && <LoadFailure what="The readiness of the conclusions" retry={() => { void load(); }} />}
     <div role="status" aria-label="Conclusion readiness">{readiness && <p>{readiness.ready ? 'All current conclusions are approved and current.'
       : readiness.conclusions === 0 ? 'No conclusions are recorded yet.'
       : `Finalization blocked: ${readiness.blockers.map(b => `version ${b.version} ${b.reasons.map(r => r === 'STALE' ? 'stale' : 'not approved').join(' and ')}`).join('; ')}.`}</p>}</div>
@@ -92,7 +96,7 @@ export function CaseConclusionsPanel({ caseId }: { caseId: string }) {
       <label>Research memo ids (optional)<input value={draft.research} onChange={e => set({ research: e.target.value })} /></label>
       <label>Workpaper ids (optional)<input value={draft.workpaper} onChange={e => set({ workpaper: e.target.value })} /></label>
       <p id="case-conclusion-save-hint">A statement of at least 10 characters and at least one verified evidence reference are required.</p>
-      <button disabled={busy || !canSave} aria-describedby="case-conclusion-save-hint">{revising ? 'Record new version' : 'Propose conclusion'}</button>
+      <button type="submit" disabled={busy || !canSave} aria-describedby="case-conclusion-save-hint">{revising ? 'Record new version' : 'Propose conclusion'}</button>
       {revising && <button type="button" disabled={busy} onClick={() => { setRevising(null); setDraft(EMPTY); }}>Cancel revision</button>}
     </form>
     {items.status === 'loading' && items.list.length === 0 && <p role="status">Loading conclusions…</p>}

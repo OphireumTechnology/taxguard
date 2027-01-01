@@ -63,29 +63,19 @@ async function main() {
     })
   ) passed++;
 
-  // 3. Readiness Endpoint
-  total++;
-  if (
-    await runCheck('/api/readiness endpoint', async () => {
-      const res = await fetch(`${targetBaseUrl}/api/readiness`);
-      const data = await res.json();
-      if (!data.status) throw new Error('Missing status in readiness response');
-      return `State: ${data.status} (DB: ${data.dependencies?.database || 'N/A'}, Schema: ${data.dependencies?.schema || 'N/A'})`;
-    })
-  ) passed++;
-
-  // 4. Provider Readiness Endpoint
-  total++;
-  if (
-    await runCheck('/api/provider-readiness endpoint', async () => {
-      const res = await fetch(`${targetBaseUrl}/api/provider-readiness`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (!Array.isArray(data.providers)) throw new Error('Providers list missing or not an array');
-      const providerCount = data.providers.length;
-      return `${providerCount} provider boundaries reported truthfully`;
-    })
-  ) passed++;
+  // 3 and 4. Operational details are for signed-in administrators only: an answer without a session is a leak.
+  for (const path of ['/api/readiness', '/api/provider-readiness']) {
+    total++;
+    if (
+      await runCheck(`${path} is closed without a session`, async () => {
+        const res = await fetch(`${targetBaseUrl}${path}`);
+        const data = await res.json();
+        if (res.status !== 401 || data.code !== 'AUTH_REQUIRED') throw new Error(`Expected HTTP 401 AUTH_REQUIRED, received ${res.status}`);
+        if (data.dependencies || data.providers) throw new Error('Operational details in a refusal');
+        return `HTTP ${res.status} (Access rejected as expected)`;
+      })
+    ) passed++;
+  }
 
   // 5. Protected Endpoint Rejection (IDOR / Auth Defense)
   total++;

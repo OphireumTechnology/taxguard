@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pgRpc, startDatabase, type TestDatabase } from './harness';
 import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { CaseStore } from '../server/taxguard/practice/caseStore';
+import { CaseFollowUpStore } from '../server/taxguard/practice/caseFollowUpStore';
 import { createTaxEngineRouter } from '../server/routes/taxEngine.routes';
 import { TaxEngineStore } from '../server/taxguard/taxEngine/taxEngineStore';
 import { syntheticRuleSet, SYNTHETIC_SOURCE_ID } from '../server/taxguard/taxEngine/syntheticFixtures';
@@ -66,6 +67,15 @@ const designate = (uid: string, fn: string, version: number, ref: string, by = '
   db.pool.query(`INSERT INTO taxguard_tax_function_designations(tenant_id, person_uid, function_code, policy_version, designation_reference, designated_by)
     VALUES ($1, $2, $3, $4, $5, $6)`, [T, uid, fn, version, ref, by]);
 const facts = () => { as('rp-rev'); return call('GET', `/cases/${caseId}/returns/stage-facts`).then(r => r.body); };
+
+/** An open point of the case (proposal 20270101120000) stops this step; it is then answered and closed by another person. */
+const stopsWhilePointIsOpen = async (key: string, attempt: () => Promise<{ body: any }>) => {
+  const points = new CaseFollowUpStore(pgRpc(db.pool)), { exceptionId } = await points.openException(T, caseId, 'rp-prep', key, { kind: 'CONTRADICTION', summary: 'Synthetic contradiction between two documents' });
+  expect((await attempt()).body.code).toBe('CASE_EXCEPTIONS_OPEN');
+  await points.moveException(T, caseId, 'rp-prep', exceptionId, { action: 'answer', version: 1, note: 'Synthetic answer with its reason' });
+  expect((await attempt()).body.code).toBe('CASE_EXCEPTIONS_OPEN'); // an answer alone is not enough
+  await points.moveException(T, caseId, 'rp-rev', exceptionId, { action: 'close', version: 2, note: 'Synthetic answer checked' });
+};
 
 beforeAll(async () => {
   db = await startDatabase();
@@ -274,6 +284,7 @@ describe('a draft return is assembled only from current form mappings', () => {
     // Block 69: approval also needs the version's independent calculation verification.
     expect((await act(return1, 'approve', 'rp-rev')).body).toEqual({ code: 'TAX_RETURN_VERIFICATION_REQUIRED', detail: 'NONE' });
     as('rp-rev'); expect((await call('POST', `/returns/${return1}/verify`)).body).toMatchObject({ result: 'VERIFIED', findings: [] });
+    await stopsWhilePointIsOpen('rp-open-point-1', () => act(return1, 'approve', 'rp-rev'));
     expect((await act(return1, 'approve', 'rp-rev')).body).toMatchObject({ status: 'APPROVED', reviewedBy: 'rp-rev', stale: [],
       approvalBasis: { function: 'RETURN_DRAFT_REVIEW', policyVersion: 1, jurisdiction: 'US', caseReviewer: true, approverUid: 'rp-rev' } });
     await expect(db.pool.query(`UPDATE taxguard_tax_return_versions SET approval_basis = '{}'::jsonb WHERE tenant_id = $1 AND return_version_id = $2`, [T, return1]))

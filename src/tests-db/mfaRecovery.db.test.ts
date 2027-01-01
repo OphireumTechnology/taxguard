@@ -38,8 +38,39 @@ describe('reset job claiming under concurrency', () => {
       conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', 'worker-new', 60) AS r`),
       conns[1].query(`SELECT taxguard_mfa_job_report('tenantA', $1, $2, $3, '{"kind":"reset_verified","remainingFactors":0,"removedFactorHashes":[]}'::jsonb) AS r`, [uuid(1), old.lease_owner, old.fence])]);
     expect(staleReport.status).toBe('rejected'); // the old lease had expired before either statement ran
+    expect(String((staleReport as PromiseRejectedResult).reason?.message)).toContain('MFA_JOB_FENCE_LOST');
     expect(reclaim.status).toBe('fulfilled');
+    // The refused report may have held the row at that moment. The claim then skips it, and the next poll takes it.
+    if ((reclaim as PromiseFulfilledResult<pg.QueryResult>).value.rows[0].r === null) await conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', 'worker-new', 60)`);
     const row = (await db.pool.query(`SELECT status, fence, lease_owner FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(1)])).rows[0];
     expect([row.status, Number(row.fence), row.lease_owner]).toEqual(['leased', 2, 'worker-new']);
+  });
+  // From 917fb86e (Antigravity): whichever statement wins, the fence rises by exactly one and the old lease is refused.
+  it('keeps the fence strict over repeated races for an expired lease', async () => {
+    for (let round = 0; round < 5; round++) {
+      await db.pool.query(`UPDATE taxguard_mfa_reset_jobs SET lease_expires_at = now() - interval '1 second' WHERE job_id = $1`, [uuid(1)]);
+      const old = (await db.pool.query(`SELECT lease_owner, fence FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(1)])).rows[0];
+      const claim = () => conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', $1, 60) AS r`, ['worker-r' + round]);
+      const [reclaim, stale] = await Promise.allSettled([claim(),
+        conns[1].query(`SELECT taxguard_mfa_job_report('tenantA', $1, $2, $3, '{"kind":"reset_verified","remainingFactors":0,"removedFactorHashes":[]}'::jsonb) AS r`, [uuid(1), old.lease_owner, old.fence])]);
+      expect(String((stale as PromiseRejectedResult).reason?.message)).toContain('MFA_JOB_FENCE_LOST');
+      const won = (reclaim as PromiseFulfilledResult<pg.QueryResult>).value.rows[0].r ?? (await claim()).rows[0].r;
+      expect(won).toMatchObject({ jobId: uuid(1), fence: Number(old.fence) + 1 });
+      const row = (await db.pool.query(`SELECT status, fence, lease_owner FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(1)])).rows[0];
+      expect([row.status, Number(row.fence), row.lease_owner]).toEqual(['leased', Number(old.fence) + 1, 'worker-r' + round]);
+    }
+  });
+  it('skips an expired job that another statement holds, changes nothing, and takes it on the next poll', async () => {
+    const state = async () => { const r = (await db.pool.query(`SELECT fence, lease_owner FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(2)])).rows[0]; return [Number(r.fence), r.lease_owner]; };
+    const claim = async () => (await conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', 'worker-next', 60) AS r`)).rows[0].r;
+    await db.pool.query(`UPDATE taxguard_mfa_reset_jobs SET lease_expires_at = now() - interval '1 second' WHERE job_id = $1`, [uuid(2)]);
+    const before = await state();
+    await conns[1].query('BEGIN');
+    await conns[1].query(`SELECT 1 FROM taxguard_mfa_reset_jobs WHERE job_id=$1 FOR UPDATE`, [uuid(2)]);
+    expect(await claim()).toBeNull();
+    await conns[1].query('ROLLBACK');
+    expect(await state()).toEqual(before);
+    expect(await claim()).toMatchObject({ jobId: uuid(2), fence: 2 });
+    expect(await state()).toEqual([2, 'worker-next']);
   });
 });

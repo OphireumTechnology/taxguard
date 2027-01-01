@@ -36,7 +36,7 @@ export const ProfileSecurityView: React.FC<ProfileSecurityViewProps> = ({
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#0B2748]">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-[#C99A3D]">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-[#D4A843]">
             Identity Safeguards &bull; FTC / GLBA / IRS PUB 4557
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white tracking-tight mt-0.5">
@@ -54,7 +54,7 @@ export const ProfileSecurityView: React.FC<ProfileSecurityViewProps> = ({
       </div>
 
       {/* Profile & Security Sub-Navigation */}
-      <div className="flex items-center gap-1 bg-[#07172B] border border-[#1E3A5F] p-1 rounded-xl text-xs overflow-x-auto">
+      <div className="flex items-center gap-1 bg-[#071A2E] border border-[#1E3A5F] p-1 rounded-xl text-xs overflow-x-auto">
         {[
           { key: 'taxpayer_profile', label: 'Taxpayer Profile', icon: UserCheck },
           { key: 'business_entity', label: 'Business Entities', icon: Building2 },
@@ -76,7 +76,7 @@ export const ProfileSecurityView: React.FC<ProfileSecurityViewProps> = ({
               aria-current={isActive ? 'page' : undefined}
               className={`px-3 py-1.5 rounded-lg font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#C99A3D] text-[#06172C] shadow-sm'
+                  ? 'bg-[#D4A843] text-[#06182B] shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-[#0A1F38]'
               }`}
             >

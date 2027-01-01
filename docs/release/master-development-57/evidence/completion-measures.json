@@ -1,0 +1,51 @@
+[
+ {
+  "measure": "1 Implementation",
+  "met": 198,
+  "of": 230,
+  "percent": 86.1,
+  "rule": "All of the requirement is built"
+ },
+ {
+  "measure": "2 Backend and database integration",
+  "met": 62,
+  "of": 174,
+  "percent": 35.6,
+  "rule": "Names server or database code, is built, and names a test on a real local database"
+ },
+ {
+  "measure": "3 Frontend integration",
+  "met": 24,
+  "of": 46,
+  "percent": 52.2,
+  "rule": "Names a page, is built, and names a browser test"
+ },
+ {
+  "measure": "4 Security validation",
+  "met": 13,
+  "of": 14,
+  "percent": 92.9,
+  "rule": "Security requirement, verified on this computer. Our own check, not an independent one"
+ },
+ {
+  "measure": "5 End-to-end verification",
+  "met": 21,
+  "of": 230,
+  "percent": 9.1,
+  "rule": "Names a browser test and is verified on this computer"
+ },
+ {
+  "measure": "6 Hosted acceptance",
+  "met": 0,
+  "of": 230,
+  "percent": 0.0,
+  "rule": "Accepted on a hosted system. None was approved"
+ },
+ {
+  "measure": "7 Production commissioning",
+  "met": 0,
+  "of": 230,
+  "percent": 0.0,
+  "rule": "Released by the owner. None was released"
+ }
+]

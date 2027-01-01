@@ -55,7 +55,7 @@ export const RecentDocuments: React.FC<RecentDocumentsProps> = ({
       <div className="space-y-3.5">
         <div className="flex items-center justify-between border-b border-[#183458] pb-3">
           <div className="space-y-0.5">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
               Document Vault
             </span>
             <h3 className="font-serif text-base font-bold text-white">Recent Documents</h3>
@@ -63,7 +63,7 @@ export const RecentDocuments: React.FC<RecentDocumentsProps> = ({
           <button
             type="button"
             onClick={onViewAll}
-            className="text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] flex items-center gap-1"
+            className="text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] flex items-center gap-1"
           >
             <span>View all</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -75,10 +75,10 @@ export const RecentDocuments: React.FC<RecentDocumentsProps> = ({
           {displayDocs.map((doc) => (
             <div
               key={doc.id}
-              className="p-3 rounded-xl bg-[#06172C] border border-[#183458] flex items-center justify-between gap-3 hover:border-[#1E3A5F] transition-colors"
+              className="p-3 rounded-xl bg-[#06182B] border border-[#183458] flex items-center justify-between gap-3 hover:border-[#1E3A5F] transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-[#0D2340] border border-[#183458] flex items-center justify-center text-[#C6A15B] flex-shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-[#0D2340] border border-[#183458] flex items-center justify-center text-[#D4A843] flex-shrink-0">
                   <FileText className="w-3.5 h-3.5" />
                 </div>
                 <div className="min-w-0">
@@ -103,7 +103,7 @@ export const RecentDocuments: React.FC<RecentDocumentsProps> = ({
         <button
           type="button"
           onClick={onViewAll}
-          className="w-full text-center text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] py-1"
+          className="w-full text-center text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] py-1"
         >
           View Document Center &rarr;
         </button>

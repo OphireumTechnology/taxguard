@@ -1,0 +1,20 @@
+file,commit_or_batch,requirement_or_defect,change_summary,verification
+src/server/security/userRequestLimit.ts,bfb741fa,R20,Wire per-user rate limiter to defaultSharedRateLimiter when TAXGUARD_RATE_LIMIT_STORE=database with local fallback,userRequestLimit.test.ts 5/5 PASS
+src/server/security/sharedRateLimitDefault.ts,bfb741fa,R20,Add setDefaultSharedRateLimiter hook for multi-instance and outage tests,userRequestLimit.test.ts 5/5 PASS
+src/tests/userRequestLimit.test.ts,bfb741fa,R20,Add multi-instance shared limiter and outage fallback tests,5/5 PASS
+src/tests-db/r12Stage10Concurrency.db.test.ts,bfb741fa,R12/AG-D020/AG-D022,Add real multi-connection embedded PG concurrency tests,3/3 PASS
+src/components/layout/PortalLayout.tsx,bfb741fa,R25,Remove unsubstantiated IRS Circular 230 Compliant label,BUILD=0 / WHITELABEL=0
+src/components/portal/modals/UploadModal.tsx,bfb741fa,R25,Remove unsubstantiated IRS Circular 230 Compliant label,BUILD=0 / WHITELABEL=0
+docs/release/antigravity-04-1/44-mr53-pr-reconciliation.md,bfb741fa,CI-51988192013,Remove trailing whitespace on line 6,DIFFCHECK_COMMIT=0
+src/components/documents/StaffDocumentReviewPanel.tsx,MR54-batch,AG-D024,Add canRecordFact prop and truthful role-scoped explanation when false,28-r12-facts-stage10.e2e.test.ts 2/2 PASS
+src/components/workspace/PracticeManagerDashboard.tsx,MR54-batch,AG-D024,Pass canRecordFact={false} matching practiceManagerAccess.ts 403 policy,28-r12-facts-stage10.e2e.test.ts 2/2 PASS
+src/services/vaultService.ts,MR54-batch,AG-D025,Remap unmounted 404/501 (incl API_ROUTE_NOT_FOUND) on recordFactFromExtraction to FACT_PROMOTION_UNAVAILABLE,vaultServiceFactPromotion.test.ts 2/2 PASS + E2E28=0
+src/components/admin/AuditCenterPanel.tsx,MR54-batch,R23,Add 15s AbortController read timeout with cleanup and retryable error text,auditCenterPanelTimeout.test.ts 2/2 PASS
+src/components/portal/StageOneIdentityWizard.tsx,MR54-batch,R25,Remove unsubstantiated Circular 230 and Section 7216 compliant claim (PRODUCTION_FRONTEND),TYPECHECK=0 / BUILD=0
+src/components/portal/dashboard/ClientWelcomePanel.tsx,MR54-batch,R25,Replace IRS Authorized e-File Provider claim with gated status wording,TYPECHECK=0 / BUILD=0
+src/components/portal/dashboard/SecurityReliabilityPanel.tsx,MR54-batch,R25,Replace IRS Authorized e-File claim with gated status wording,TYPECHECK=0 / BUILD=0
+src/components/portal/views/TaxReturnView.tsx,MR54-batch,R25,Mark e-file transmitter as Pending Authorization,TYPECHECK=0 / BUILD=0
+src/components/portal/views/DocumentsView.tsx,MR54-batch,R25,Remove unsubstantiated Circular 230 and FTC Safeguards compliance claim,TYPECHECK=0 / BUILD=0
+src/tests/auditCenterPanelTimeout.test.ts,MR54-batch,R23,Unit tests for timeout bound message and listener cleanup,2/2 PASS
+src/tests/vaultServiceFactPromotion.test.ts,MR54-batch,AG-D025,Unit tests for durable vault 404 remapping and domain error preservation,2/2 PASS
+src/tests-e2e/28-r12-facts-stage10.e2e.test.ts,MR54-batch,AG-D024/AG-D025,Real Edge E2E verifying manager denial and truthful accountant alert on server.ts durable vault,2/2 PASS (E2E28=0)

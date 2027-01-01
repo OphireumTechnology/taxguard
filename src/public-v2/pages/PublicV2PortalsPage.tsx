@@ -92,7 +92,7 @@ export const PublicV2PortalsPage: React.FC<PublicV2PortalsPageProps> = ({
           <div key={idx} className="border border-black p-6 sm:p-8 space-y-4 bg-white flex flex-col justify-between">
             <div className="space-y-3">
               <div className="flex items-center justify-between border-b border-neutral-200 pb-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider bg-neutral-100 px-2 py-0.5 border border-neutral-300 font-semibold text-black">
+                <span className="text-xs font-mono uppercase tracking-wider bg-neutral-100 px-2 py-0.5 border border-neutral-300 font-semibold text-black">
                   {portal.badge}
                 </span>
                 <span className="text-xs font-mono text-neutral-500">Portal 0{idx + 1}</span>

@@ -8,16 +8,25 @@ export function getSessionSigningSecret(): string {
   if (configured && configured.trim().length >= 16) {
     return configured.trim();
   }
+  if (process.env.NODE_ENV === 'production') {
+    throw Object.assign(new Error('SESSION_SIGNING_SECRET is required in production.'), { code: 'SESSION_SIGNING_SECRET_REQUIRED' });
+  }
   return EPHEMERAL_SIGNING_SECRET;
 }
 
+export const MAX_PASSWORD_LENGTH = 1024;
+
 export function hashPassword(password: string): string {
+  if (typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) {
+    throw Object.assign(new Error('Password exceeds maximum allowed length.'), { code: 'PASSWORD_TOO_LONG', status: 400 });
+  }
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
   return `scrypt:${salt}:${derived}`;
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
+  if (!password || typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) return false;
   if (!storedHash || !storedHash.startsWith('scrypt:')) return false;
   const parts = storedHash.split(':');
   if (parts.length !== 3) return false;
@@ -133,6 +142,7 @@ export function checkRateLimit(
   windowMs = 60_000,
 ): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
   const now = Date.now();
+  if (rateBucket.size > 10_000) for (const [k, v] of rateBucket) if (v.resetAt <= now) rateBucket.delete(k);
   const current = rateBucket.get(key);
   if (!current || current.resetAt <= now) {
     rateBucket.set(key, { count: 1, resetAt: now + windowMs });

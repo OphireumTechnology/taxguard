@@ -31,15 +31,15 @@ export const PublicHeroImage: React.FC<PublicHeroImageProps> = ({
   }[aspectRatio];
 
   const overlayClasses = {
-    default: 'bg-gradient-to-t from-[#06172C] via-[#06172C]/30 to-transparent',
-    subtle: 'bg-gradient-to-t from-[#06172C]/70 via-transparent to-transparent',
-    editorial: 'bg-gradient-to-r from-[#06172C]/90 via-[#06172C]/40 to-transparent',
+    default: 'bg-gradient-to-t from-[#06182B] via-[#06182B]/30 to-transparent',
+    subtle: 'bg-gradient-to-t from-[#06182B]/70 via-transparent to-transparent',
+    editorial: 'bg-gradient-to-r from-[#06182B]/90 via-[#06182B]/40 to-transparent',
     none: 'hidden',
   }[gradientOverlay];
 
   return (
     <div
-      className={`relative w-full ${aspectClasses} rounded-2xl sm:rounded-3xl overflow-hidden border border-[#C6A15B]/30 bg-[#06172C] shadow-2xl ${className}`}
+      className={`relative w-full ${aspectClasses} rounded-2xl sm:rounded-3xl overflow-hidden border border-[#D4A843]/30 bg-[#06182B] shadow-2xl ${className}`}
     >
       <picture className="w-full h-full block">
         {srcWebp && <source srcSet={srcWebp} type="image/webp" />}
@@ -63,7 +63,7 @@ export const PublicHeroImage: React.FC<PublicHeroImageProps> = ({
 
       {/* Subtle outer inner-ring */}
       <div
-        className="absolute inset-0 ring-1 ring-inset ring-[#C6A15B]/20 rounded-2xl sm:rounded-3xl pointer-events-none"
+        className="absolute inset-0 ring-1 ring-inset ring-[#D4A843]/20 rounded-2xl sm:rounded-3xl pointer-events-none"
         aria-hidden="true"
       />
 
@@ -71,13 +71,13 @@ export const PublicHeroImage: React.FC<PublicHeroImageProps> = ({
       {(badgeText || locationText) && (
         <div className="absolute bottom-3 sm:bottom-4 left-4 right-4 flex items-center justify-between gap-3 text-xs text-white z-10">
           {locationText && (
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#06172C]/85 border border-[#1E3A5F] text-slate-200 text-[11px] font-medium backdrop-blur-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#C6A15B]" />
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#06182B]/85 border border-[#1E3A5F] text-slate-200 text-[11px] font-medium backdrop-blur-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D4A843]" />
               <span>{locationText}</span>
             </div>
           )}
           {badgeText && (
-            <span className="text-[10px] sm:text-[11px] text-[#E2BD67] font-semibold tracking-wider uppercase bg-[#06172C]/90 px-3 py-1 rounded-full border border-[#C6A15B]/40 shadow-sm backdrop-blur-sm">
+            <span className="text-xs text-[#E2BD67] font-semibold tracking-wider uppercase bg-[#06182B]/90 px-3 py-1 rounded-full border border-[#D4A843]/40 shadow-sm backdrop-blur-sm">
               {badgeText}
             </span>
           )}

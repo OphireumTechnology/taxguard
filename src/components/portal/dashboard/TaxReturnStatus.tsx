@@ -28,7 +28,7 @@ export const TaxReturnStatus: React.FC<TaxReturnStatusProps> = ({
       {/* Top Title & Status Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#183458] pb-4">
         <div className="space-y-1">
-          <div className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+          <div className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
             Primary Tax Engagement
           </div>
           <h2 className="font-serif text-lg sm:text-xl font-bold text-white">
@@ -55,7 +55,7 @@ export const TaxReturnStatus: React.FC<TaxReturnStatusProps> = ({
           <div className="absolute top-4 left-4 right-4 h-0.5 bg-[#183458] -z-0" />
           {/* Active Fill Track Line */}
           <div 
-            className="absolute top-4 left-4 h-0.5 bg-gradient-to-r from-emerald-400 to-[#C6A15B] -z-0 transition-all duration-500"
+            className="absolute top-4 left-4 h-0.5 bg-gradient-to-r from-emerald-400 to-[#D4A843] -z-0 transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-500"
             style={{ width: `calc(${progressPercent}% - 32px)` }}
           />
 
@@ -70,18 +70,18 @@ export const TaxReturnStatus: React.FC<TaxReturnStatusProps> = ({
                 <div key={step.id} className="flex flex-col items-center text-center">
                   {/* Circle Indicator */}
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                       isCompleted
-                        ? 'bg-emerald-500 text-[#06172C] font-bold ring-4 ring-[#0A1F38]'
+                        ? 'bg-emerald-500 text-[#06182B] font-bold ring-4 ring-[#0A1F38]'
                         : isActive
-                        ? 'bg-[#C6A15B] text-[#06172C] font-bold ring-4 ring-[#C6A15B]/20 shadow-md'
-                        : 'bg-[#06172C] border-2 border-[#183458] text-slate-500 ring-4 ring-[#0A1F38]'
+                        ? 'bg-[#D4A843] text-[#06182B] font-bold ring-4 ring-[#D4A843]/20 shadow-md'
+                        : 'bg-[#06182B] border-2 border-[#183458] text-slate-500 ring-4 ring-[#0A1F38]'
                     }`}
                   >
                     {isCompleted ? (
                       <Check className="w-4 h-4 stroke-[3]" />
                     ) : isActive ? (
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#06172C]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#06182B]" />
                     ) : (
                       <span className="w-2 h-2 rounded-full bg-[#183458]" />
                     )}
@@ -94,13 +94,13 @@ export const TaxReturnStatus: React.FC<TaxReturnStatusProps> = ({
                         isCompleted
                           ? 'text-slate-200'
                           : isActive
-                          ? 'text-[#C6A15B] font-bold'
+                          ? 'text-[#D4A843] font-bold'
                           : 'text-slate-500'
                       }`}
                     >
                       {step.label}
                     </span>
-                    <span className="text-[9px] uppercase tracking-wider block text-slate-400">
+                    <span className="text-xs uppercase tracking-wider block text-slate-400">
                       {isCompleted ? 'Done' : isActive ? 'In Progress' : 'Pending'}
                     </span>
                   </div>
@@ -123,7 +123,7 @@ export const TaxReturnStatus: React.FC<TaxReturnStatusProps> = ({
           <button
             type="button"
             onClick={onViewDetails}
-            className="text-xs text-[#C6A15B] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 hover:underline self-end sm:self-auto"
+            className="text-xs text-[#D4A843] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 hover:underline self-end sm:self-auto"
           >
             <span>View Return Milestones</span>
             <ChevronRight className="w-3.5 h-3.5" />

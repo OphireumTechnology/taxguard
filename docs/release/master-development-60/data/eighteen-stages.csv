@@ -1,0 +1,19 @@
+stage,name,works,software,missing_in_software,waits_for,agents,released
+1,Onboard,"Questionnaire, staff review, permanent status, and corrections to an approved profile",Complete,Nothing known,"Approved migrations, hosted sign-in (R2, R6)",A00 A01 A02 A03 A43 A44 A45 A46,no
+2,Collect,"Upload, quarantine, checksum, requests, reminders",Complete,Nothing known,Real virus check and storage (R6),A00 A01 A02 A03 A04 A43 A44 A45 A46 A47,no
+3,Validate,"Review of files, proposed values, accepted values, agents A05 to A11",Complete,A provider reads the text; today only a stand-in,Text recognition provider (R6),A00 A04 A05 A06 A07 A08 A09 A10 A11 A43 A45 A46,no
+4,Record,"Journal, bank import, and one verified document version linked to an entry",Complete,No separate case record; the ledger is the record,Switch to the stored ledger (R2),A00 A06 A07 A08 A09 A11 A12 A43 A45,no
+5,Reconcile,Reconciliation with differences and history,Complete,No separate record per case,As stage 4,A00 A11 A12 A13 A14 A45,no
+6,Review,"Work papers of the case and of book-to-tax, both approved by another person; a list of what waits",Complete,Nothing known,D13 (R2),A00 A12 A13 A14 A15 A16 A45,no
+7,Report,"Stored reports with an unchangeable copy, a file to download, and the seal of the case file",Complete,Nothing known,D13 (R2),A00 A15 A16 A17 A45,no
+8,Plan,A plan with scenarios from an approved calculation; another person approves it; it is shown as out of date when its basis changes,Complete,Nothing known,"Policy for advice (R11), approved rules (R7)",A00 A16 A17 A18 A19 A20 A21 A22 A23 A24 A25 A45,no
+9,Prepare taxes,"Rules with approval, calculation, conclusions, form lines, draft return",Partial,Real rules and forms. The machinery is tested with invented rules only,"CPA (R7 for 2025, R30 for 2026)",A00 A17 A18 A19 A20 A21 A22 A23 A24 A25 A26 A27 A45,no
+10,Approve,"Verification, quality control, final authorization",Partial,Nothing known; closed because stage 9 is closed,"Policies for approval, R3",A00 A17 A18 A19 A20 A21 A22 A23 A24 A25 A26 A27 A28 A29 A30 A45 A46,no
+11,Sign,Package for signature is prepared,Partial,Signing itself,Signature provider (R6),A00 A26 A27 A28 A29 A30 A31 A32 A45,no
+12,File,Refuses,Closed on purpose,Transmission,IRS authorization and transmitter (R4),A00 A28 A31 A32 A33 A34 A45,no
+13,Government feedback,Letters are recorded by staff,Partial,Electronic answers,As stage 12,A00 A32 A33 A34 A45,no
+14,Resolve,Letters with dates and state,Partial,Sending an answer,R4,A00 A33 A34 A35 A45,no
+15,Monitor,Dates of letters and deadlines,Partial,Response times,Policy (R11),A00 A35 A36 A43 A44 A45 A46 A47 A48,no
+16,Archive,"Seal of the case file, stored files compared again",Partial,Archiving and deletion,"Storage policy, legal hold (R11)",A00 A36 A37 A45 A46 A49,no
+17,Renew,Next year as a draft; carried items decided by a second person,Partial,Consent of the client in this step,"Consent policy (R11), R4",A00 A37 A38 A40 A45 A46 A50,no
+18,Repeat,Next year is opened once,Partial,"Nothing is taken over automatically, on purpose",R4,A00 A40 A41 A42 A43 A44 A45 A47 A48 A49 A50,no

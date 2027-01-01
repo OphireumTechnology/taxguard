@@ -48,7 +48,7 @@ describe('deploy-pages.yml', () => {
     const deployJob = section(deploy, '  deploy:', '  verify:');
     expect(deployJob).toContain('needs: [resolve, build]');
     expect(deployJob).toContain('name: github-pages');
-    expect(deployJob).toContain('uses: actions/deploy-pages@v4');
+    expect(deployJob).toContain('uses: actions/deploy-pages@v5');
     expect(deploy).not.toContain('PAGES_AUTO_DEPLOY');
     expect(deploy).not.toContain('needs.resolve.outputs.deploy');
     expect(deploy).not.toContain('workflow_run:');

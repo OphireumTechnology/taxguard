@@ -219,9 +219,17 @@
       "replacementRoutes": [
         "GET /api/tax-engine/cases/:caseId/diagnostics",
         "POST /api/tax-engine/cases/:caseId/diagnostics/run",
-        "POST /api/tax-engine/diagnostics/:diagnosticId/acknowledge"
+        "POST /api/tax-engine/diagnostics/:diagnosticId/acknowledge",
+        "GET /api/cases/:caseId/exceptions",
+        "POST /api/cases/:caseId/exceptions",
+        "POST /api/cases/:caseId/exceptions/:exceptionId/answer",
+        "POST /api/cases/:caseId/exceptions/:exceptionId/return",
+        "POST /api/cases/:caseId/exceptions/:exceptionId/close",
+        "GET /api/cases/:caseId/notices",
+        "POST /api/cases/:caseId/notices",
+        "POST /api/cases/:caseId/notices/:noticeId/status"
       ],
-      "gap": "Blocking findings are durable diagnostics with acknowledgement. Free-form exceptions and Stage 14 notice resolutions have no durable route.",
+      "gap": "Blocking findings are durable diagnostics, free-form exceptions are open points of the case, and letters from tax offices have an outcome that a second person closes. The evidence package of a resolution and its state machine are not repeated: a letter names one document, and nothing is sent to an office.",
       "reason": "Exceptions and their resolutions on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/resolutions/:id",
@@ -237,11 +245,16 @@
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
       "coverage": "PARTIAL",
       "replacementRoutes": [
+        "GET /api/tax-engine/cases/:caseId/workpapers",
+        "POST /api/tax-engine/cases/:caseId/workpapers",
+        "POST /api/tax-engine/workpapers/:workpaperId/revise",
+        "POST /api/tax-engine/workpapers/:workpaperId/submit",
+        "POST /api/tax-engine/workpapers/:workpaperId/:decision(approve|return)",
         "GET /api/book-to-tax/clients/:clientId/:taxYear/:family",
         "POST /api/book-to-tax/clients/:clientId/:taxYear/:family/workpapers",
         "POST /api/book-to-tax/clients/:clientId/workpapers/:workpaperId/:decision(approve|reject)"
       ],
-      "gap": "Workpapers are book-to-tax workpapers with independent review. General case workpapers have no durable route.",
+      "gap": "Case workpapers and book-to-tax workpapers are durable, each with independent review. They stay closed in production until proposal 20261228090000 is approved and applied. There is no route that reads one workpaper alone; the list of the case holds every version.",
       "reason": "Case workpapers on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/workpapers",
@@ -295,8 +308,13 @@
       "id": "case-authority-filing-feedback",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
-      "coverage": "NONE",
-      "gap": "IRS transmission, acknowledgements and government feedback need an authorized transmitter and providers (Stages 12, 13 and 16); production filing is not activated.",
+      "coverage": "PARTIAL",
+      "replacementRoutes": [
+        "GET /api/cases/:caseId/notices",
+        "POST /api/cases/:caseId/notices",
+        "POST /api/cases/:caseId/notices/:noticeId/status"
+      ],
+      "gap": "Letters from tax offices are recorded by staff. Transmission, acknowledgements and electronic feedback need an authorized transmitter and providers; production filing is not activated.",
       "reason": "Filing, submission, acknowledgement and government feedback on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/feedback/:id",
@@ -311,8 +329,11 @@
       "id": "case-authority-monitoring",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
-      "coverage": "NONE",
-      "gap": "Stage 15 monitoring needs verified status, deadline and SLA providers and an SLA policy. Deadline escalation (Block 85) covers recorded deadlines only.",
+      "coverage": "PARTIAL",
+      "replacementRoutes": [
+        "GET /api/cases/:caseId/notices"
+      ],
+      "gap": "Letters with their due dates are watched, and practice deadlines cover other dates. Status and SLA monitoring need verified providers and an SLA policy.",
       "reason": "Stage 15 monitoring records on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/monitoring",
@@ -324,8 +345,14 @@
       "id": "case-authority-planning",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
-      "coverage": "NONE",
-      "gap": "Stage 08 planning needs reviewed facts, authoritative rules and an approved advisory policy.",
+      "coverage": "PARTIAL",
+      "replacementRoutes": [
+        "GET /api/tax-engine/cases/:caseId/plans",
+        "POST /api/tax-engine/cases/:caseId/plans",
+        "POST /api/tax-engine/plans/:planId/withdraw",
+        "POST /api/tax-engine/plans/:planId/:decision(approve|return)"
+      ],
+      "gap": "Internal planning is durable, with independent review. It stays closed in production until proposal 20261231090000 is approved and applied. Advice to a client has no route: it needs an approved advisory policy, and real figures need confirmed rules.",
       "reason": "Stage 08 tax planning on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/planning",
@@ -337,8 +364,15 @@
       "id": "case-authority-renewal-repeat",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
-      "coverage": "NONE",
-      "gap": "Stages 17 and 18 need scoped engagement and consent renewal and an annual rollover contract. Adding a tax year to an engagement is the only durable action.",
+      "coverage": "PARTIAL",
+      "replacementRoutes": [
+        "GET /api/cases/:caseId/renewal",
+        "POST /api/cases/:caseId/renewal",
+        "POST /api/cases/:caseId/renewal/items",
+        "POST /api/cases/:caseId/renewal/items/:itemId/decision",
+        "POST /api/cases/"
+      ],
+      "gap": "The renewal opens next year once as a draft engagement; carried items stay proposals until a second person decides. New terms and consent follow the usual engagement steps; a consent policy of the owner is still open.",
       "reason": "Stage 17 renewals, carry-forward and Stage 18 repeat on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/renewals/:id",
@@ -352,8 +386,13 @@
       "id": "case-authority-archive-reports",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
-      "coverage": "NONE",
-      "gap": "Archiving needs the owner's retention policy. Report generation and artifact retrieval have no durable route.",
+      "coverage": "PARTIAL",
+      "replacementRoutes": [
+        "GET /api/cases/:caseId/file-seals",
+        "POST /api/cases/:caseId/file-seals",
+        "GET /api/cases/:caseId/file-seals/:sealId/check"
+      ],
+      "gap": "The seal lists the files of a case with checksums and shows later changes; GET and POST /api/cases/:caseId/file-bytes compare the stored files themselves. Archiving and deletion need the owner's retention policy. Report generation and artifact retrieval have no durable route.",
       "reason": "Archive manifests, artifacts and reports on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/archive/manifest/:id",
@@ -391,7 +430,7 @@
       "gap": "The durable Stage 01 router covers the client questionnaire, submission and review. Equivalence with the legacy provisioning flow was not reviewed route by route.",
       "reason": "Legacy Stage 01 onboarding on the process-local provisioner. The durable Stage 01 router is the stage-one cutover route.",
       "routes": [
-          "POST /api/case-authority/client-onboarding/provision",
+        "POST /api/case-authority/client-onboarding/provision",
         "POST /api/case-authority/client-onboarding/stage-1"
       ]
     },
@@ -554,9 +593,10 @@
       "code": "DURABLE_OPERATIONS_STORE_REQUIRED",
       "coverage": "PARTIAL",
       "replacementRoutes": [
-        "POST /api/practice/clients/:clientId/engagements/:engagementId/tax-years"
+        "POST /api/practice/clients/:clientId/engagements/:engagementId/tax-years",
+        "POST /api/cases/:caseId/renewal"
       ],
-      "gap": "Adding a tax year to an engagement is the durable action. Nothing is carried forward automatically.",
+      "gap": "Adding a tax year and opening the next year of a case are the durable actions. Nothing is carried forward automatically.",
       "reason": "Annual rollover. The in-memory route returns a fixed description of what would carry forward and records nothing.",
       "routes": [
         "POST /api/operations/rollover"
@@ -581,8 +621,11 @@
       "id": "operations-retention-archive",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_OPERATIONS_STORE_REQUIRED",
-      "coverage": "NONE",
-      "gap": "Retention periods and legal holds are owner policy and have no durable store. Archive verification compares a payload and a hash that the caller supplies; no archive manifest store exists, so nothing authoritative is verified.",
+      "coverage": "PARTIAL",
+      "replacementRoutes": [
+        "GET /api/cases/:caseId/file-seals/:sealId/check"
+      ],
+      "gap": "Verification compares the recorded checksums with a seal of the server, not with a hash the caller supplies. Retention periods and legal holds are owner policy and have no durable store.",
       "reason": "Retention policies, legal holds and archive manifest verification held in in-memory services.",
       "routes": [
         "GET /api/operations/retention/policies",
@@ -638,20 +681,26 @@
       "routes": [
         "GET /api/bookkeeping/bookkeeper-dashboard",
         "GET /api/bookkeeping/chart-of-accounts",
+        "GET /api/bookkeeping/evidence",
         "GET /api/bookkeeping/financial-statements",
         "GET /api/bookkeeping/general-ledger",
         "GET /api/bookkeeping/history",
         "GET /api/bookkeeping/journal-entries",
         "GET /api/bookkeeping/periods",
         "GET /api/bookkeeping/reconciliations",
+        "GET /api/bookkeeping/reports",
+        "GET /api/bookkeeping/reports/:id",
+        "GET /api/bookkeeping/reports/:id/file",
         "GET /api/bookkeeping/transactions",
         "GET /api/bookkeeping/trial-balance",
         "GET /api/bookkeeping/work-queue",
         "POST /api/bookkeeping/chart-of-accounts",
         "POST /api/bookkeeping/chart-of-accounts/:id/status",
         "POST /api/bookkeeping/chart-of-accounts/standard",
+        "POST /api/bookkeeping/evidence/:evidenceId/remove",
         "POST /api/bookkeeping/journal-entries",
         "POST /api/bookkeeping/journal-entries/:id/approve",
+        "POST /api/bookkeeping/journal-entries/:id/evidence",
         "POST /api/bookkeeping/journal-entries/:id/reject",
         "POST /api/bookkeeping/journal-entries/:id/request-correction",
         "POST /api/bookkeeping/journal-entries/:id/reverse",
@@ -661,6 +710,7 @@
         "POST /api/bookkeeping/reconciliations/:id/clear",
         "POST /api/bookkeeping/reconciliations/:id/finalize",
         "POST /api/bookkeeping/reconciliations/start",
+        "POST /api/bookkeeping/reports",
         "POST /api/bookkeeping/transactions/:id/categorize",
         "POST /api/bookkeeping/transactions/ingest"
       ]
@@ -673,9 +723,11 @@
       "coverage": "PARTIAL",
       "replacementRoutes": [
         "GET /api/book-to-tax/clients/:clientId/:taxYear/:family",
-        "POST /api/book-to-tax/clients/:clientId/:taxYear/:family/mapping-sets"
+        "POST /api/book-to-tax/clients/:clientId/:taxYear/:family/mapping-sets",
+        "GET /api/bookkeeping/evidence",
+        "POST /api/bookkeeping/journal-entries/:id/evidence"
       ],
-      "gap": "The book-to-tax router covers book-to-tax mapping. Document matching has no durable route. Accounting-provider sync write authorization has a durable store (proposal 20261203000000, owner review pending) but no commissioned provider, and stays refused here.",
+      "gap": "The book-to-tax router covers book-to-tax mapping. Documents are linked to the ledger entry of a bank transaction, not to the bank line itself. Accounting-provider sync write authorization has a durable store (proposal 20261203000000, owner review pending) but no commissioned provider, and stays refused here.",
       "reason": "Book-to-tax and document matching exist only on the in-memory engine; with the durable ledger selected they refuse with DURABLE_FEATURE_NOT_AVAILABLE. Accounting-provider sync (status, read-only sync, write authorization, execution, cancellation, reconciliation) is refused by the same gate until its proposal is applied and a provider is approved. Book-to-tax has the book-to-tax cutover router.",
       "routes": [
         "GET /api/bookkeeping/book-to-tax",
@@ -696,14 +748,23 @@
       "id": "profile-amendments",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_PROFILE_PROVIDER_REQUIRED",
-      "coverage": "NONE",
-      "gap": "Only ordinary contact fields are durable. Amendments are for sensitive identity fields (legal name, SSN, TIN, EIN, ITIN, date of birth, taxpayer type, entity classification, authorized representative); approving them depends on an identity verification policy (which fields need which evidence) that is not approved.",
+      "coverage": "PARTIAL",
+      "gap": "Stored changes cover the legal name, the address, the representative of an entity and the identification number (type and last four digits only). Date of birth and taxpayer type are not offered: the first is stored nowhere, the second needs an owner decision. A name, representative or number needs a verified identity document; the owner has still to confirm which document proves which change.",
       "reason": "Profile amendments and the authoritative profile view use the process-local amendment engine; only ordinary contact fields are durable.",
       "routes": [
         "GET /api/profile/amendments",
         "GET /api/profile/authoritative",
         "POST /api/profile/amendments",
         "POST /api/profile/amendments/:id/review"
+      ],
+      "replacementRoutes": [
+        "GET /api/stage-one/me",
+        "GET /api/stage-one/me/changes",
+        "POST /api/stage-one/me/changes",
+        "POST /api/stage-one/me/changes/:changeId/withdraw",
+        "GET /api/stage-one/changes",
+        "POST /api/stage-one/changes/:changeId/decision",
+        "GET /api/stage-one/clients/:clientId/changes"
       ]
     },
     {
@@ -909,6 +970,10 @@
         "POST /api/ai-workforce/agents/:agentId/execute",
         "POST /api/ai-workforce/a10/jobs",
         "POST /api/ai-workforce/a10/jobs/:jobId/process",
+        "POST /api/ai-workforce/a11/preview",
+        "POST /api/ai-workforce/a11/snapshots",
+        "POST /api/ai-workforce/case-documents",
+        "GET /api/ai-workforce/practice-results",
         "GET /api/ai-workforce/cases/:caseId/advisories",
         "POST /api/ai-workforce/advisories/:advisoryId/decisions"
       ]

@@ -1,3 +1,4 @@
+import { suppliedBlockingReasons } from './stageBlockingReasons';
 import {
   StageGateDecision
 } from './stageGate.types';
@@ -30,8 +31,8 @@ export function evaluateStageOneServerGate(
     snapshot.tinValid !== undefined
       ? snapshot.tinValid === true
       : dossier
-        ? Boolean(dossier.tinLast4 && dossier.tinLast4 !== '0000' && String(dossier.tinLast4).length === 4)
-        : true;
+        ? Boolean(dossier.tinLast4 && String(dossier.tinLast4) !== '0000' && /^[0-9]{4}$/.test(String(dossier.tinLast4)))
+        : false;
 
   const identityComplete =
     snapshot.identityComplete !== undefined
@@ -52,28 +53,28 @@ export function evaluateStageOneServerGate(
       ? snapshot.addressComplete === true
       : dossier
         ? Boolean(dossier.residentialOrPrincipalAddress?.street && dossier.residentialOrPrincipalAddress?.city && dossier.residentialOrPrincipalAddress?.zip)
-        : true;
+        : false;
 
   const representativeComplete =
     snapshot.representativeComplete !== undefined
       ? snapshot.representativeComplete === true
       : dossier
         ? Boolean(dossier.taxpayerType === 'individual' || dossier.filingStatus || (dossier.authorizedRep?.fullName && dossier.authorizedRep?.title))
-        : true;
+        : false;
 
   const supportingDocumentsComplete =
     snapshot.supportingDocumentsComplete !== undefined
       ? snapshot.supportingDocumentsComplete === true
       : dossier
         ? Boolean(dossier.supportingDocs && Array.isArray(dossier.supportingDocs) && dossier.supportingDocs.some((d: any) => d.verified === true))
-        : true;
+        : false;
 
   const duplicateResolutionComplete =
     snapshot.duplicateResolutionComplete !== undefined
       ? snapshot.duplicateResolutionComplete === true
       : dossier
         ? Boolean(dossier.duplicateCheck?.status === 'CLEARED' || dossier.duplicateCheck?.reviewDecision === 'override_approved')
-        : true;
+        : false;
 
   const consentComplete =
     snapshot.consentComplete !== undefined
@@ -100,9 +101,7 @@ export function evaluateStageOneServerGate(
     existingHardExitGatePassed: hardExitGatePassed
   };
 
-  const blockingReasons = [
-    ...(snapshot.blockingReasons || [])
-  ];
+  const blockingReasons = suppliedBlockingReasons(1, snapshot.blockingReasons);
 
   if (!checks.identityComplete) blockingReasons.push('Stage 01 requirement failed: identityComplete');
   if (!checks.taxProfileComplete) blockingReasons.push('Stage 01 requirement failed: taxProfileComplete');

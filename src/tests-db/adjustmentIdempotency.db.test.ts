@@ -113,3 +113,17 @@ it('refuses retries after access revocation and exposes no client-role SQL entry
     ['taxguard_b2t_prepare_adjustment(text,text,text,text,jsonb)'])).rows[0];
   expect(privileges).toEqual({ anon: false, authenticated: false, service: true });
 });
+
+it('takes a reviewed document as evidence only while the checksum of its upload is usable', async () => {
+  const good = 'c'.repeat(64), prepare = (id: string, key: string) => store().prepareAdjustment('adj-a', 'client-a', 'admin-a', key, { ...body, evidenceDocumentId: id });
+  await db.pool.query(`INSERT INTO taxguard_engagements(engagement_id, tenant_id, client_id, title, type, status, created_by) VALUES ('adj-eng', 'adj-a', 'client-a', 'Synthetic', 'tax_preparation', 'active', 'admin-a')`);
+  for (const [id, hash] of [['adj-doc-good', good], ['adj-doc-lost', ''], ['adj-doc-damaged', 'c'.repeat(63)], ['adj-doc-other', 'not a checksum']])
+    await db.pool.query(`INSERT INTO taxguard_documents(document_id, tenant_id, client_id, engagement_id, tax_year, version, hash, mime_type, status, quarantine_status, created_by)
+      VALUES ($1, 'adj-a', 'client-a', 'adj-eng', 2025, 1, $2, 'application/pdf', 'VERIFIED', 'CLEAN', 'owner-a')`, [id, hash]);
+  for (const id of ['adj-doc-lost', 'adj-doc-damaged', 'adj-doc-other']) await expect(prepare(id, 'adjustment-' + id), id).rejects.toMatchObject({ code: 'EVIDENCE_DOCUMENT_CHECKSUM_MISSING' });
+  const kept = await prepare('adj-doc-good', 'adjustment-doc-good'); expect(kept.replayed).toBe(false);
+  expect((await db.pool.query(`SELECT count(*)::int n FROM taxguard_b2t_adjustments WHERE evidence_document_id LIKE 'adj-doc-%'`)).rows[0].n).toBe(1);
+  // A repeated request returns what was recorded, also when the checksum is lost later.
+  await db.pool.query(`UPDATE taxguard_documents SET hash = 'lost' WHERE document_id = 'adj-doc-good'`); expect(await prepare('adj-doc-good', 'adjustment-doc-good')).toEqual({ adjustmentId: kept.adjustmentId, replayed: true });
+  await expect(prepare('adj-doc-good', 'adjustment-doc-new')).rejects.toMatchObject({ code: 'EVIDENCE_DOCUMENT_CHECKSUM_MISSING' });
+});

@@ -1,3 +1,13 @@
+import { practiceReport, practiceRoles } from '../practiceReport';
+import { providerAssessment } from '../providerAssessment';
+import { healthAssessment } from '../healthAssessment';
+import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
+import { governanceReview } from '../governanceReview';
+import { assessAccess } from '../accessReview';
+import { securityTriage } from '../securityTriage';
+import { inspectPrivacy } from '../privacyInspection';
+import { assessControls } from '../complianceControls';
+import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
 /**
  * TaxGuard AI Workforce — Batch 6: Admin, Security, Compliance & Governance (A51–A60)
  *
@@ -5,175 +15,143 @@
  * Never mutates RBAC permissions, security policies, or kill-switch states autonomously.
  */
 
-import type { SpecializedAgentContext, SpecializedAgentFinding, SpecializedAgentOutput } from '../types';
+import type { SpecializedAgentContext, SpecializedAgentOutput } from '../types';
 
 export function runA51AuditTrail(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const totalEvents = Math.max(0, Math.trunc(Number(ctx.payload.audit_event_count ?? 0)));
-  const gaps = Math.max(0, Math.trunc(Number(ctx.payload.correlation_gaps ?? 0)));
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('AUDIT_SCOPE_DENIED');
+  const report = inspectAudit(ctx.payload, ctx.tenantId);
+  const severity = report.issue_count ? 'HIGH' : 'LOW';
+  const summary = `Reported events: ${report.total_events}. Compliance review items: ${report.issue_count}.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: gaps > 0 ? 'HIGH' : 'LOW',
-    summary: `Audit-trail continuity scan: ${totalEvents} event(s) inspected, ${gaps} correlation gap(s) identified.`,
-    findings: [{ code: gaps > 0 ? 'A51_AUDIT_CORRELATION_GAP' : 'A51_AUDIT_CONTINUOUS', severity: gaps > 0 ? 'HIGH' : 'LOW', message: `Analyzed ${totalEvents} append-only audit records.`, metrics: { totalEvents, gaps } }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: report.issue_count ? 'A51_AUDIT_CORRELATION_GAP' : 'A51_AUDIT_SAMPLE_REVIEW',
+      severity, message: summary, metrics: { totalEvents: report.total_events, gaps: report.missing_correlation } }],
     authorityCitations: ['SOC 2 CC7.2 Audit Trail Integrity'],
-    structuredResult: { totalEvents, correlationGaps: gaps },
+    structuredResult: { ...report, totalEvents: report.total_events, correlationGaps: report.missing_correlation },
   };
 }
 
 export function runA52Compliance(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const mcViolations = Math.max(0, Math.trunc(Number(ctx.payload.maker_checker_violations ?? 0)));
-  const skippedGates = Math.max(0, Math.trunc(Number(ctx.payload.skipped_stage_gates ?? 0)));
-  const unreviewedDisclosures = Math.max(0, Math.trunc(Number(ctx.payload.unreviewed_disclosures ?? 0)));
-  const totalIssues = mcViolations + skippedGates + unreviewedDisclosures;
-
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('COMPLIANCE_SCOPE_DENIED');
+  const result = assessControls(ctx.payload, {
+    tenant_id: ctx.tenantId, client_id: ctx.clientId, tax_case_id: ctx.taxCaseId, tax_year: ctx.taxYear,
+  });
+  const flagged = result.violations > 0 || result.count_mismatch;
+  const severity = flagged ? 'CRITICAL' : 'MATERIAL';
+  const summary = `Decisions inspected: ${result.decisions_inspected}. Deviations reported or detected: ${result.violations}. Verify against approved policy.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: totalIssues > 0 ? 'CRITICAL' : 'LOW',
-    summary: `Circular 230 / workflow compliance check: ${totalIssues} policy anomaly(ies) detected.`,
-    findings: [{ code: totalIssues > 0 ? 'A52_COMPLIANCE_ANOMALIES' : 'A52_COMPLIANCE_CLEAR', severity: totalIssues > 0 ? 'CRITICAL' : 'LOW', message: `Maker-checker: ${mcViolations}, Skipped gates: ${skippedGates}, Unreviewed disclosures: ${unreviewedDisclosures}.` }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: flagged ? 'A52_COMPLIANCE_ANOMALIES' : 'A52_COMPLIANCE_REVIEW', severity, message: summary }],
     authorityCitations: ['Treasury Circular 230', 'IRC §7216'],
-    structuredResult: { mcViolations, skippedGates, unreviewedDisclosures },
+    structuredResult: { ...result, mcViolations: result.maker_checker_violations,
+      skippedGates: result.skipped_stage_gates, unreviewedDisclosures: result.unreviewed_disclosures },
   };
 }
 
 export function runA53Privacy(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const unmaskedFields: string[] = Array.isArray(ctx.payload.unmasked_pii_field_names) ? ctx.payload.unmasked_pii_field_names.map(String) : [];
-  const unencryptedExports = Math.max(0, Math.trunc(Number(ctx.payload.unencrypted_export_attempts ?? 0)));
-  const critical = unmaskedFields.length > 0 || unencryptedExports > 0;
-
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('PRIVACY_SCOPE_DENIED');
+  const result = inspectPrivacy(ctx.payload, ctx.tenantId);
+  const severity = result.critical ? 'CRITICAL' : 'MATERIAL';
+  const summary = `Privacy review: ${result.flagged_samples} of ${result.inspected} samples flagged, ${result.flagged_field_count} field references, ${result.unencrypted_export_attempts} unencrypted exports.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: critical ? 'CRITICAL' : 'LOW',
-    summary: `Privacy boundary monitor: ${unmaskedFields.length} unmasked field reference(s), ${unencryptedExports} unencrypted export attempt(s). No raw PII logged.`,
-    findings: [{ code: critical ? 'A53_PRIVACY_BOUNDARY_ALERT' : 'A53_PRIVACY_BOUNDARY_INTACT', severity: critical ? 'CRITICAL' : 'LOW', message: critical ? 'Immediate compliance officer review required.' : 'Zero raw PII exposures detected.' }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: result.critical ? 'A53_PRIVACY_BOUNDARY_ALERT' : 'A53_PRIVACY_SAMPLE_REVIEW', severity, message: summary }],
     authorityCitations: ['IRC §7216 Taxpayer Privacy', 'IRS Publication 4557'],
-    structuredResult: { unmaskedFieldCount: unmaskedFields.length, unencryptedExports, rawPiiLogged: false },
+    structuredResult: { ...result, unmaskedFieldCount: result.flagged_field_count,
+      unencryptedExports: result.unencrypted_export_attempts, rawPiiLogged: false },
   };
 }
 
 export function runA54Security(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const crossTenantProbes = Math.max(0, Math.trunc(Number(ctx.payload.cross_tenant_probes_24h ?? 0)));
-  const promptInjections = Math.max(0, Math.trunc(Number(ctx.payload.prompt_injections_24h ?? 0)));
-  const authDenials = Math.max(0, Math.trunc(Number(ctx.payload.auth_denials_24h ?? 0)));
-  const severity = crossTenantProbes > 0 || promptInjections > 0 ? 'CRITICAL' : authDenials > 10 ? 'HIGH' : 'LOW';
-
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('SECURITY_SCOPE_DENIED');
+  const { severity, summary, data } = securityTriage(ctx.payload, ctx.tenantId);
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: severity,
-    summary: `24h security telemetry: ${crossTenantProbes} cross-tenant probe(s), ${promptInjections} prompt-injection attempt(s), ${authDenials} auth denial(s).`,
-    findings: [{ code: 'A54_SECURITY_POSTURE_REPORT', severity, message: `Evaluated 24h security events for tenant ${ctx.tenantId}.` }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: 'A54_SECURITY_POSTURE_REPORT', severity, message: summary }],
     authorityCitations: ['NIST SP 800-53 SI-4 System Monitoring'],
-    structuredResult: { crossTenantProbes, promptInjections, authDenials },
+    structuredResult: { ...data, crossTenantProbes: data.cross_tenant_attempts_24h,
+      promptInjections: data.prompt_injection_events_24h, authDenials: data.failed_auth_events_24h },
   };
 }
 
 export function runA55AccessControl(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const expiredCreds = Math.max(0, Math.trunc(Number(ctx.payload.expired_credentials ?? 0)));
-  const orphaned = Math.max(0, Math.trunc(Number(ctx.payload.orphaned_assignments ?? 0)));
-  const noMfa = Math.max(0, Math.trunc(Number(ctx.payload.staff_without_mfa ?? 0)));
-  const issues = expiredCreds + orphaned + noMfa;
-
+  if (!['admin', 'super_admin'].includes(ctx.actorRole)) throw new Error('ACCESS_SCOPE_DENIED');
+  const { severity, summary, data } = assessAccess(ctx.payload, ctx.tenantId);
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: noMfa > 0 ? 'CRITICAL' : issues > 0 ? 'HIGH' : 'LOW',
-    summary: `RBAC/RLS hygiene review: ${noMfa} staff without MFA, ${orphaned} orphaned assignment(s), ${expiredCreds} expired credential(s). Permissions never mutated by AI.`,
-    findings: [{ code: issues > 0 ? 'A55_ACCESS_HYGIENE_FINDINGS' : 'A55_ACCESS_HYGIENE_CLEAN', severity: noMfa > 0 ? 'CRITICAL' : issues > 0 ? 'HIGH' : 'LOW', message: `MFA gaps: ${noMfa}, orphaned assignments: ${orphaned}.` }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: severity === 'MATERIAL' ? 'A55_ACCESS_REVIEW_REQUIRED' : 'A55_ACCESS_HYGIENE_FINDINGS',
+      severity, message: summary }],
     authorityCitations: ['TaxGuard Staff AAL2 Policy (Migration 20261012000000)'],
-    structuredResult: { expiredCreds, orphaned, staffWithoutMfa: noMfa, permissionsMutated: false },
+    structuredResult: { ...data, expiredCreds: data.expired_staff_credentials,
+      orphaned: data.inactive_staff_with_active_cases, staffWithoutMfa: data.staff_without_mfa, permissionsMutated: false },
   };
 }
 
 export function runA56AiGovernance(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const activeKillSwitches = Math.max(0, Math.trunc(Number(ctx.payload.active_kill_switches ?? 0)));
-  const unapprovedModels = Math.max(0, Math.trunc(Number(ctx.payload.unapproved_model_attempts ?? 0)));
-  const budgetBreaches = Math.max(0, Math.trunc(Number(ctx.payload.budget_breaches ?? 0)));
-
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('GOVERNANCE_SCOPE_DENIED');
+  const { data, severity, summary } = governanceReview(ctx.payload, ctx.tenantId);
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: unapprovedModels > 0 ? 'CRITICAL' : activeKillSwitches > 0 || budgetBreaches > 0 ? 'HIGH' : 'LOW',
-    summary: `AI governance review: ${activeKillSwitches} active kill switch(es), ${unapprovedModels} unapproved model attempt(s), ${budgetBreaches} budget breach(es).`,
-    findings: [{ code: 'A56_AI_GOVERNANCE_STATUS', severity: unapprovedModels > 0 ? 'CRITICAL' : 'MATERIAL', message: 'Model/prompt/kill-switch governance metrics evaluated.' }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: 'A56_AI_GOVERNANCE_STATUS', severity, message: summary }],
     authorityCitations: ['NIST AI RMF 1.0 Govern & Map'],
-    structuredResult: { activeKillSwitches, unapprovedModels, budgetBreaches },
+    structuredResult: { ...data, activeKillSwitches: data.active_kill_switches,
+      unapprovedModels: data.unapproved_model_attempts, budgetBreaches: data.budget_breaches },
   };
 }
 
 export function runA57HallucinationVerification(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const claims: Array<{ text: string; evidence_source_ids?: string[]; authority_citations?: string[] }> = Array.isArray(ctx.payload.claims)
-    ? ctx.payload.claims
-    : [];
-  const unsupported = claims.filter(
-    (c) => (!Array.isArray(c.evidence_source_ids) || c.evidence_source_ids.length === 0) && (!Array.isArray(c.authority_citations) || c.authority_citations.length === 0)
-  );
-  const findings: SpecializedAgentFinding[] = [
-    {
-      code: unsupported.length > 0 ? 'A57_UNSUPPORTED_CLAIMS_FLAGGED' : 'A57_ALL_CLAIMS_GROUNDED',
-      severity: unsupported.length > 0 ? 'CRITICAL' : 'LOW',
-      message: unsupported.length > 0 ? `${unsupported.length} of ${claims.length} AI claim(s) lack both evidence IDs and authority citations.` : `All ${claims.length} claim(s) grounded in evidence or authority.`,
-      metrics: { totalClaims: claims.length, unsupportedCount: unsupported.length },
-    },
-  ];
+  if (!ctx.tenantId?.trim() || !CLAIM_ROLES.some(role => role === ctx.actorRole)) throw new Error('CLAIM_SCOPE_DENIED');
+  // This context has no server-authorized evidence. Never trust payload documents.
+  const report = checkClaimReferences(ctx.payload.claims);
+  const totalClaims = report.claim_results.length;
+  const unsupportedCount = report.unsupported_claims.length;
+  const summary = `${unsupportedCount} of ${totalClaims} claims require evidence or authority review.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: unsupported.length > 0 ? 'CRITICAL' : 'LOW',
-    summary: `Hallucination verification challenge: ${unsupported.length}/${claims.length} claim(s) unsupported.`,
-    findings,
+    status: 'REVIEW_REQUIRED', riskLevel: 'CRITICAL', summary,
+    findings: [{ code: 'A57_UNSUPPORTED_CLAIMS_FLAGGED', severity: 'CRITICAL', message: summary,
+      metrics: { totalClaims, unsupportedCount } }],
     authorityCitations: ['TaxGuard Evidence-to-Conclusion Grounding Standard'],
-    structuredResult: { totalClaims: claims.length, unsupportedCount: unsupported.length },
+    structuredResult: { ...report, totalClaims, unsupportedCount },
   };
 }
 
 export function runA58SystemHealth(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const dbReady = ctx.payload.database_ready !== false;
-  const authReady = ctx.payload.auth_ready !== false;
-  const failedJobs = Math.max(0, Math.trunc(Number(ctx.payload.failed_jobs_count ?? 0)));
-  const http5xx = Math.max(0, Math.trunc(Number(ctx.payload.http_5xx_count_1h ?? 0)));
-  const unhealthy = !dbReady || !authReady || http5xx > 5;
-
+  if (!ctx.tenantId?.trim() || !['admin','super_admin'].includes(ctx.actorRole)) throw new Error('HEALTH_SCOPE_DENIED');
+  const { dbReady, authReady, failedJobs, http5xx, critical, degraded, summary, trend } = healthAssessment(ctx.payload);
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: unhealthy ? 'CRITICAL' : failedJobs > 0 ? 'HIGH' : 'LOW',
-    summary: `System health: DB=${dbReady ? 'UP' : 'DOWN'}, Auth=${authReady ? 'UP' : 'DOWN'}, failed jobs=${failedJobs}, 1h 5xx=${http5xx}.`,
-    findings: [{ code: unhealthy ? 'A58_SYSTEM_DEGRADED' : 'A58_SYSTEM_HEALTHY', severity: unhealthy ? 'CRITICAL' : 'LOW', message: `Database=${dbReady}, Auth=${authReady}, FailedJobs=${failedJobs}.` }],
+    riskLevel: critical ? 'CRITICAL' : degraded ? 'HIGH' : 'LOW',
+    summary,
+    findings: [{ code: degraded ? 'A58_SYSTEM_DEGRADED' : 'A58_SYSTEM_HEALTHY', severity: critical ? 'CRITICAL' : degraded ? 'HIGH' : 'LOW', message: summary }],
     authorityCitations: ['TaxGuard Operational Reliability SLO'],
-    structuredResult: { dbReady, authReady, failedJobs, http5xx },
+    structuredResult: { dbReady, authReady, failedJobs, http5xx, ...trend },
   };
 }
 
 export function runA59ProviderIntegration(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const statuses = (ctx.payload.provider_statuses && typeof ctx.payload.provider_statuses === 'object' ? ctx.payload.provider_statuses : {}) as Record<string, string>;
-  const entries = Object.entries(statuses).map(([provider, status]) => ({ provider, status }));
-  const unconfigured = entries.filter((e) => e.status !== 'active' && e.status !== 'configured');
-
+  if (!ctx.tenantId?.trim() || !['admin', 'super_admin'].includes(ctx.actorRole)) throw new Error('PROVIDER_SCOPE_DENIED');
+  const { remediation, missing, operational, unavailable, invalid, review, summary } = providerAssessment(ctx.payload, ctx.tenantId);
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: unconfigured.length > 0 ? 'MATERIAL' : 'LOW',
-    summary: `Provider readiness audit: ${entries.length - unconfigured.length}/${entries.length} provider(s) active/configured. Zero secrets inspected or logged.`,
-    findings: [{ code: 'A59_PROVIDER_READINESS', severity: unconfigured.length > 0 ? 'MATERIAL' : 'LOW', message: `Unconfigured/disabled providers: ${unconfigured.map((u) => u.provider).join(', ') || 'none'}.` }],
+    riskLevel: review ? 'MATERIAL' : 'LOW',
+    summary,
+    findings: [{ code: 'A59_PROVIDER_READINESS', severity: review ? 'MATERIAL' : 'LOW', message: summary }],
     authorityCitations: ['TaxGuard Provider Commissioning Matrix'],
-    structuredResult: { providersChecked: entries.length, unconfiguredProviders: unconfigured.map((u) => u.provider) },
+    structuredResult: { remediation, missing_required: missing, providersChecked: operational.length + unavailable.length, unconfiguredProviders: unavailable, invalidCount: invalid },
   };
 }
 
 export function runA60PracticeIntelligence(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const byStage = (ctx.payload.cases_by_stage && typeof ctx.payload.cases_by_stage === 'object' ? ctx.payload.cases_by_stage : {}) as Record<string, number>;
-  let bottleneckStage = 'NONE';
-  let maxCount = 0;
-  let totalCases = 0;
-  for (const [stage, count] of Object.entries(byStage)) {
-    const n = Math.max(0, Math.trunc(Number(count || 0)));
-    totalCases += n;
-    if (n > maxCount) {
-      maxCount = n;
-      bottleneckStage = stage;
-    }
-  }
+  if (!ctx.tenantId?.trim() || !practiceRoles.some(role => role === ctx.actorRole)) throw new Error('PRACTICE_SCOPE_DENIED');
+  const report = practiceReport(ctx.payload, ctx.tenantId);
+  if (!report) throw new Error('INVALID_PRACTICE_METRICS');
+  const { high, summary, totalCases, maxCount, bottleneckStage, groups, period } = report;
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: maxCount >= 20 ? 'HIGH' : 'LOW',
-    summary: `Practice workload intelligence across ${totalCases} active case(s): primary bottleneck at ${bottleneckStage} (${maxCount} case(s)).`,
-    findings: [{ code: 'A60_BOTTLENECK_ANALYTICS', severity: maxCount >= 20 ? 'HIGH' : 'LOW', message: `Highest concentration at ${bottleneckStage} (${maxCount}/${totalCases}).`, metrics: { totalCases, maxCount } }],
+    riskLevel: high ? 'HIGH' : 'LOW',
+    summary,
+    findings: [{ code: 'A60_BOTTLENECK_ANALYTICS', severity: high ? 'HIGH' : 'LOW', message: summary, metrics: { totalCases, maxCount } }],
     authorityCitations: ['TaxGuard Practice Capacity & Workload Policy'],
-    structuredResult: { totalCases, bottleneckStage, bottleneckCount: maxCount },
+    structuredResult: { totalCases, bottleneckStage: bottleneckStage ?? 'NONE', bottleneckCount: maxCount, groups, period },
   };
 }

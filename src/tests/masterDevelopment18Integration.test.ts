@@ -355,9 +355,10 @@ describe('Master Development 18.0 — Phase 10: Real Database-Backed Schema Prob
     expect(await nullProbe('taxguard_onb_get')).toBe(false);
 
     // Invalid RPC names fail closed
+    let profileChanges = true;
     const mockClient = {
       rpc: vi.fn(async (name: string) => {
-        if (name === 'taxguard_onb_get') return { data: null, error: { code: 'P0001', message: 'tenant required' } };
+        if (name === 'taxguard_onb_get' || (profileChanges && name === 'taxguard_profile_change_queue')) return { data: null, error: { code: 'P0001', message: 'tenant required' } };
         if (name === 'taxguard_doc_list') return { data: [], error: null };
         if (name === 'taxguard_bill_list') return { data: null, error: { code: '42501', message: 'permission denied' } };
         return { data: null, error: { code: '42883', message: 'function does not exist' } };
@@ -376,6 +377,9 @@ describe('Master Development 18.0 — Phase 10: Real Database-Backed Schema Prob
     const billing = report.routes.find((r) => r.key === 'billing');
     expect(stageOne?.schemaVerified).toBe(true);
     expect(billing?.schemaVerified).toBe(false);
+    // A database that has only the older of the two proposals does not open the address.
+    profileChanges = false;
+    expect((await probeAllCutoverRoutes(probe)).routes.find((r) => r.key === 'stage-one')?.schemaVerified).toBe(false);
   });
 
   it('initializes practice store handles cleanly without connecting to protected projects outside production', async () => {

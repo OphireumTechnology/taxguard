@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { appointmentErrorText, appointmentsService, CATEGORY_LABEL, formatAppointmentTime, MODE_LABEL, newAppointmentKey, STATUS_LABEL, zonedLocalToIso,
   type Appointment, type AppointmentCategory, type AppointmentMode } from '../../services/appointmentsService';
 import { ConsultationRoomPanel } from './ConsultationRoomPanel';
+import { Alert, Badge, LoadingIndicator } from '../ui';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 type Mode = { kind: 'client'; clientId: string } | { kind: 'staff' } | { kind: 'practice' };
 type Load<T> = { status: 'loading' | 'ready' | 'error' | 'off'; data: T | null; error?: string };
@@ -28,22 +30,27 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
   const keyFor = (purpose: string) => { let k = keys.current.get(purpose); if (!k) { k = newAppointmentKey(); keys.current.set(purpose, k); } return k; };
   const resetKey = (purpose: string) => keys.current.delete(purpose);
   const mounted = useRef(true);
+  const latestList = useLatest(), latestDetail = useLatest();
+  const shown = useRef<string | null>(null); shown.current = openId;
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const load = useCallback((signal?: AbortSignal) => {
+    const wanted = latestList();
     setItems(previous => ({ status: 'loading', data: previous.data }));
     const promise = mode.kind === 'client' ? appointmentsService.listForClient(mode.clientId, signal)
       : appointmentsService.schedule(new Date(from).toISOString(), new Date(from + 14 * DAY).toISOString(), mode.kind === 'practice' && staffFilter.trim() ? staffFilter.trim() : undefined, signal);
-    promise.then(data => { if (mounted.current) setItems({ status: 'ready', data }); })
-      .catch(error => { if (!mounted.current || signal?.aborted) return;
+    promise.then(data => { if (mounted.current && wanted()) setItems({ status: 'ready', data }); })
+      .catch(error => { if (!mounted.current || signal?.aborted || !wanted()) return;
         setItems({ status: (error?.status === 503 || error?.status === 403) && mode.kind !== 'client' ? 'off' : 'error', data: null, error: appointmentErrorText(error) }); });
   }, [mode.kind, (mode as { clientId?: string }).clientId, from, staffFilter]);
+  const reload = useNewest(load);
   useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, [load]);
   const clientOf = (a: Appointment) => mode.kind === 'client' ? mode.clientId : a.clientId;
   const openDetail = useCallback((a: Appointment) => {
+    const wanted = latestDetail(); // the details of another appointment, of perhaps another client, are never shown here
     setOpenId(a.appointmentId); setDetail(null);
-    appointmentsService.get(clientOf(a), a.appointmentId).then(d => { if (mounted.current) setDetail(d); })
-      .catch(error => { if (mounted.current) setNotice({ error: true, text: appointmentErrorText(error) }); });
+    appointmentsService.get(clientOf(a), a.appointmentId).then(d => { if (mounted.current && wanted()) setDetail(d); })
+      .catch(error => { if (mounted.current && wanted()) setNotice({ error: true, text: appointmentErrorText(error) }); });
   }, [mode]);
 
   const run = async (purpose: string, action: (key: string) => Promise<Appointment>, success: string) => {
@@ -54,10 +61,14 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
       if (!mounted.current) return;
       resetKey(purpose);
       setNotice({ error: false, text: success });
-      load();
-      if (openId === result.appointmentId) openDetail(result);
-    } catch (error) { if (mounted.current) setNotice({ error: true, text: appointmentErrorText(error) }); }
-    finally { if (mounted.current) setBusy(false); }
+      reload();
+      if (shown.current === result.appointmentId) openDetail(result);
+    } catch (error) {
+      if (!mounted.current) return;
+      // An attempt whose answer was lost was saved with other values: show it, and let the next entry be a new one.
+      if ((error as { code?: string })?.code === 'IDEMPOTENCY_KEY_REUSED') { resetKey(purpose); reload(); }
+      setNotice({ error: true, text: appointmentErrorText(error) });
+    } finally { if (mounted.current) setBusy(false); }
   };
 
   if (items.status === 'off') return null;
@@ -68,7 +79,7 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
   const heading = mode.kind === 'client' ? 'My appointments' : mode.kind === 'staff' ? 'My appointment schedule' : 'Practice appointment calendar';
   const row = (a: Appointment) => <li key={a.appointmentId} className="space-y-1">
     <button type="button" className="w-full text-left" aria-expanded={openId === a.appointmentId} onClick={() => openId === a.appointmentId ? setOpenId(null) : openDetail(a)}>
-      <strong>{a.title}</strong> · {STATUS_LABEL[a.status]} · {CATEGORY_LABEL[a.category]} · {MODE_LABEL[a.mode]}
+      <strong>{a.title}</strong> · <Badge tone={a.status === 'CONFIRMED' ? 'success' : a.status === 'REQUESTED' ? 'warning' : a.status === 'CANCELLED' ? 'error' : 'neutral'}>{STATUS_LABEL[a.status]}</Badge> · {CATEGORY_LABEL[a.category]} · {MODE_LABEL[a.mode]}
       {!isClient && <> · client {a.clientName || a.clientId}{mode.kind === 'practice' ? ` · staff ${a.staffUid ?? 'unassigned'}` : ''}</>}
       <br /><small>{formatAppointmentTime(a, viewerZone)}</small>
     </button>
@@ -87,9 +98,9 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
     </header>
     <p>Times are shown in each appointment's own time zone{viewerZone ? `; your device uses ${viewerZone}` : ''}.{!isClient && ` Showing ${new Date(from).toLocaleDateString()} – ${new Date(from + 14 * DAY).toLocaleDateString()}.`}</p>
     {mode.kind === 'practice' && <label>Filter by staff UID (blank for everyone)<input value={staffFilter} maxLength={128} onChange={e => setStaffFilter(e.target.value)} /></label>}
-    {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-    {items.status === 'loading' && !items.data && <p role="status">Loading appointments…</p>}
-    {items.status === 'error' && <p role="alert">{items.error} <button type="button" onClick={() => load()}>Retry</button></p>}
+    {notice && <Alert tone={notice.error ? 'error' : 'success'}>{notice.text}</Alert>}
+    {items.status === 'loading' && !items.data && <LoadingIndicator label="Loading appointments…" />}
+    {items.status === 'error' && <Alert tone="error">{items.error} <button type="button" className="ml-2 underline font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]" onClick={() => load()}>Retry</button></Alert>}
     {items.status === 'ready' && list.length === 0 && <p>No appointments{isClient ? ' yet' : ' in this period'}.</p>}
     {upcoming.length > 0 && <><h3 className="font-bold">Upcoming</h3><ul aria-label="Upcoming appointments" className="space-y-2">{upcoming.map(row)}</ul></>}
     {rest.length > 0 && <><h3 className="font-bold">{isClient ? 'History' : 'Other appointments in this period'}</h3><ul aria-label="Appointment history" className="space-y-2">{rest.map(row)}</ul></>}
@@ -129,7 +140,7 @@ function AppointmentDetail({ appointment: a, loaded, isClient, busy, clientId, o
     </div>}
     {open && (!isClient || !started) && <form aria-label="Cancel appointment" onSubmit={e => { e.preventDefault(); act('cancel', 'Appointment cancelled.'); }}>
       <label>Cancellation reason (required)<input value={reason} minLength={5} maxLength={500} required onChange={e => { setReason(e.target.value); onInputChange('cancel'); }} /></label>
-      <button disabled={busy || reason.trim().length < 5}>Cancel appointment</button>
+      <button type="submit" disabled={busy || reason.trim().length < 5}>Cancel appointment</button>
     </form>}
     {open && !isClient && <form aria-label="Reschedule appointment" onSubmit={e => { e.preventDefault();
       const startsAt = zonedLocalToIso(move.local, move.timezone);
@@ -141,7 +152,7 @@ function AppointmentDetail({ appointment: a, loaded, isClient, busy, clientId, o
       <label>Time zone<input value={move.timezone} required onChange={e => { setMove({ ...move, timezone: e.target.value }); onInputChange('reschedule'); }} /></label>
       <label>Responsible staff UID (blank keeps the current one)<input value={move.staffUid} maxLength={128} onChange={e => { setMove({ ...move, staffUid: e.target.value }); onInputChange('reschedule'); }} /></label>
       {move.local && !zonedLocalToIso(move.local, move.timezone) && <p role="alert">That local time does not exist in this time zone (or the zone is invalid).</p>}
-      <button disabled={busy}>Reschedule</button>
+      <button type="submit" disabled={busy}>Reschedule</button>
     </form>}
     {open && !isClient && <form aria-label="Edit appointment details" onSubmit={e => { e.preventDefault();
       onAction('update', key => appointmentsService.update(clientId, a.appointmentId, a.version, { agenda: edit.agenda || null, internalNote: edit.internalNote || null,
@@ -150,7 +161,7 @@ function AppointmentDetail({ appointment: a, loaded, isClient, busy, clientId, o
       <label>Internal note (staff only)<textarea maxLength={2000} value={edit.internalNote} onChange={e => { setEdit({ ...edit, internalNote: e.target.value }); onInputChange('update'); }} /></label>
       {a.mode === 'IN_PERSON' ? <label>Location<input maxLength={300} value={edit.location} onChange={e => { setEdit({ ...edit, location: e.target.value }); onInputChange('update'); }} /></label>
         : <label>Meeting link (https)<input type="url" maxLength={500} value={edit.meetingUrl} onChange={e => { setEdit({ ...edit, meetingUrl: e.target.value }); onInputChange('update'); }} /></label>}
-      <button disabled={busy}>Save details</button>
+      <button type="submit" disabled={busy}>Save details</button>
     </form>}
   </div>;
 }
@@ -193,6 +204,6 @@ function AppointmentForm({ isClient, fixedClientId, defaultStaff, busy, onSubmit
       <label className="block">Internal note (staff only)<textarea maxLength={2000} value={f.internalNote} onChange={e => set({ internalNote: e.target.value })} /></label>
       <label><input type="checkbox" checked={f.confirm} onChange={e => set({ confirm: e.target.checked })} /> Confirm now (needs a responsible staff member)</label>
     </>}
-    <button disabled={busy}>{busy ? 'Saving…' : isClient ? 'Request appointment' : 'Book appointment'}</button>
+    <button type="submit" disabled={busy}>{busy ? 'Saving…' : isClient ? 'Request appointment' : 'Book appointment'}</button>
   </form>;
 }

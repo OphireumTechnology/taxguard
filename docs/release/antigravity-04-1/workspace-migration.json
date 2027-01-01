@@ -1,0 +1,112 @@
+{
+  "generatedAt": "2026-12-26T15:35:25.036Z",
+  "policy": "Drive D: Exclusive TaxGuard Storage & Execution Policy",
+  "authorizedRoot": "D:\\TaxGuard",
+  "activeRepository": "D:\\TaxGuard\\Repository\\taxguard-antigravity-04",
+  "preservedOriginalCopyOnC": "C:\\Users\\USER\\.gemini\\antigravity\\scratch\\taxguard",
+  "originalCopyDeleted": false,
+  "requiredDirectories": [
+    {
+      "directory": "D:\\TaxGuard\\Repository",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Worktrees",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Dependencies",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Cache",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Temp",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Tools",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Testing",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Databases",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Logs",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Reports",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Backups",
+      "exists": true
+    },
+    {
+      "directory": "D:\\TaxGuard\\Artifacts",
+      "exists": true
+    }
+  ],
+  "robocopyStats": {
+    "dirs": 1539,
+    "files": 21949,
+    "bytesMB": 779.53,
+    "failed": 0,
+    "exitCode": 1
+  },
+  "gitIntegrity": {
+    "fsckNoDanglingExit": 0,
+    "lsRemoteExit": 0,
+    "diffCheckExit": 0,
+    "branchesPreserved": [
+      "antigravity/audit-repair-mr46",
+      "antigravity/independent-audit-integration-03",
+      "antigravity/independent-completion-04",
+      "antigravity/master-development-4.1",
+      "main"
+    ]
+  },
+  "environmentScript": "D:\\TaxGuard\\Tools\\antigravity-env.ps1",
+  "paths": {
+    "TEMP": "D:\\TaxGuard\\Temp",
+    "TMP": "D:\\TaxGuard\\Temp",
+    "NPM_CONFIG_CACHE": "D:\\TaxGuard\\Cache\\npm",
+    "PLAYWRIGHT_BROWSERS_PATH": "D:\\TaxGuard\\Cache\\Playwright",
+    "PIP_CACHE_DIR": "D:\\TaxGuard\\Cache\\pip",
+    "UV_CACHE_DIR": "D:\\TaxGuard\\Cache\\uv",
+    "DOCKER_CONFIG": "D:\\TaxGuard\\Cache\\docker",
+    "TAXGUARD_DATABASES_DIR": "D:\\TaxGuard\\Databases",
+    "TAXGUARD_ARTIFACTS_DIR": "D:\\TaxGuard\\Artifacts",
+    "TAXGUARD_REPORTS_DIR": "D:\\TaxGuard\\Reports\\antigravity-04-1",
+    "TAXGUARD_LOGS_DIR": "D:\\TaxGuard\\Logs\\antigravity-04-1",
+    "TAXGUARD_BACKUP_DIR": "D:\\TaxGuard\\Backups",
+    "E2E_ARTIFACTS_DIR": "D:\\TaxGuard\\Testing\\e2e"
+  },
+  "diskSpace": {
+    "C": {
+      "usedGB": 117.35,
+      "freeGB": 0.85,
+      "totalGB": 118.2
+    },
+    "D": {
+      "usedGB": 242.56,
+      "freeGB": 222.5,
+      "totalGB": 465.06
+    }
+  },
+  "restrictions": [
+    "System-level Node.js, Git, Edge, Chrome, and npm global prefix remain on Drive C: (authorized system applications).",
+    "SUPABASE_CLI is not installed; no global install performed.",
+    "SUPABASE_HOME triggers recovery-invocation-guard.ts fail-closed refusal during staging:recovery:local; unset for local rehearsal.",
+    "Docker Desktop reports /var/lib/docker inside WSL (D:\\TaxGuard\\WSL\\Ubuntu exists); global Docker settings untouched.",
+    "Original Drive C: repository preserved pending explicit owner authorization to delete."
+  ]
+}

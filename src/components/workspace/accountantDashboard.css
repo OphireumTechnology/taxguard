@@ -18,7 +18,7 @@
 
 /* Welcome */
 .tg-acct-welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.tg-acct-welcome h1{margin:2px 0;font-size:24px;font-weight:700;font-family:Georgia,serif}
+.tg-acct-welcome h1{margin:2px 0;font-size:24px;font-weight:700;font-family:var(--tg-font-display)}
 .tg-acct-eyebrow{margin:0;color:var(--acct-gold);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .tg-acct-button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:8px 14px;border-radius:8px;border:1px solid var(--acct-blue);background:var(--acct-blue-strong);color:#fff;font-weight:600}
 .tg-acct-button:hover:not(:disabled){background:var(--acct-blue)}
@@ -33,7 +33,7 @@
 .tg-acct-kpi:hover:not(:disabled){border-color:var(--acct-blue);background:var(--acct-hover)}
 .tg-acct-kpi[aria-pressed=true]{border-color:var(--acct-blue);box-shadow:inset 0 0 0 1px var(--acct-blue)}
 .tg-acct-kpi-label{font-size:12px;font-weight:600;color:var(--acct-text-2)}
-.tg-acct-kpi strong{font-size:30px;line-height:1;font-weight:700}
+.tg-acct-kpi strong{font-size:30px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 .tg-acct-kpi small{font-size:11px;color:var(--acct-text-2);line-height:1.35}
 .tg-acct-kpi--muted{border-top-color:#5B6E84}
 .tg-acct-kpi--muted strong{color:#8FA2B8}

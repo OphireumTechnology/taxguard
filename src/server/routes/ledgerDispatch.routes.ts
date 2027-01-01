@@ -14,6 +14,7 @@ import { globalBookkeepingEngine } from '../taxguard/bookkeeping/bookkeeping.eng
 import { selectLedger } from '../taxguard/bookkeeping/ledgerBackend';
 import { generateStandardChartOfAccounts } from '../taxguard/bookkeeping/defaultAccounts';
 import { generalLedger } from '../taxguard/bookkeeping/ledgerReports';
+import { ledgerReportFile } from '../taxguard/bookkeeping/ledgerReportFile';
 import { ReportAmountError } from '../taxguard/bookkeeping/reportMoney';
 import { LedgerStoreError, toCents, type LedgerScope, type SqlLedgerStore } from '../taxguard/bookkeeping/sqlLedgerStore';
 import type { JournalEntry } from '../taxguard/bookkeeping/types';
@@ -165,6 +166,24 @@ export function registerLedgerDispatch(router: Router) {
     return res.status(entry.replayed ? 200 : 201).json({ entry });
   });
 
+  // Documents that support an entry. They are stored rows; the in-memory ledger has none.
+  const storedOnly = (_req: AuthenticatedRequest, res: Response) => res.status(503).json({ code: 'LEDGER_EVIDENCE_REQUIRES_DURABLE_STORE' });
+  const rowId = (value: unknown, code: string) => {
+    if (typeof value !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) throw new LedgerStoreError(code, 404);
+    return value;
+  };
+  route('get', '/evidence', async (req, res, s, store) => { requireStaff(req); return res.json(await store.evidence(s, uid(req), s.taxYear)); }, storedOnly);
+  route('post', '/journal-entries/:id/evidence', async (req, res, s, store) => {
+    requireStaff(req);
+    const documentId = text(req.body?.documentId);
+    if (!documentId) throw new LedgerStoreError('LEDGER_INPUT_INVALID', 400);
+    return res.json(await store.linkEvidence(s, uid(req), rowId(req.params.id, 'ENTRY_NOT_FOUND'), documentId, text(req.body?.note, 500)));
+  }, storedOnly);
+  route('post', '/evidence/:evidenceId/remove', async (req, res, s, store) => {
+    requireStaff(req);
+    return res.json(await store.removeEvidence(s, uid(req), rowId(req.params.evidenceId, 'LEDGER_EVIDENCE_NOT_FOUND'), text(req.body?.reason, 500) ?? ''));
+  }, storedOnly);
+
   // Periods
   route('get', '/periods', async (req, res, s, store) => res.json({ periods: (await store.read(s, uid(req), s.taxYear)).periods }));
   route('post', '/periods', async (req, res, s, store) => {
@@ -231,6 +250,25 @@ export function registerLedgerDispatch(router: Router) {
         description: e.description, status: e.status, lines: e.lines.map(l => ({ accountId: l.accountId, debitCents: toCents(l.debit || 0), creditCents: toCents(l.credit || 0) })) }));
       return res.json({ accounts: generalLedger(accounts, entries, text(req.query.accountId, 160)) });
     });
+  // Stored report versions. Only the durable store keeps them; memory mode says so instead of pretending.
+  const needsDurable = (_req: AuthenticatedRequest, res: Response) => res.status(503).json({ code: 'LEDGER_REPORT_HISTORY_REQUIRES_DURABLE_STORE' });
+  route('get', '/reports', async (req, res, s, store) => { requireStaff(req); return res.json({ reports: await store.listReports(s, uid(req), s.taxYear) }); }, needsDurable);
+  route('post', '/reports', async (req, res, s, store) => {
+    requireStaff(req);
+    const note = req.body?.note;
+    if (note !== undefined && (typeof note !== 'string' || note.trim().length > 500)) throw new LedgerStoreError('LEDGER_INPUT_INVALID', 400);
+    const report = await store.saveReport(s, uid(req), s.taxYear, { asOf: reportCutoff(req.body?.asOf), note, idempotencyKey: idempotencyKey(req) });
+    return res.status(report.replayed ? 200 : 201).json({ report });
+  }, needsDurable);
+  const savedReport = async (req: AuthenticatedRequest, s: LedgerScope & { taxYear: number }, store: SqlLedgerStore) => {
+    requireStaff(req);
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(req.params.id)) throw new LedgerStoreError('LEDGER_REPORT_NOT_FOUND', 404);
+    const report = await store.getReport(s, uid(req), req.params.id);
+    if (report.taxYear !== s.taxYear) throw new LedgerStoreError('LEDGER_REPORT_NOT_FOUND', 404);
+    return report;
+  };
+  route('get', '/reports/:id', async (req, res, s, store) => res.json({ report: await savedReport(req, s, store) }), needsDurable);
+  route('get', '/reports/:id/file', async (req, res, s, store) => res.json({ file: ledgerReportFile(s.clientId, await savedReport(req, s, store)) }), needsDurable);
   route('get', '/history', async (req, res, s, store) => {
     requireStaff(req);
     const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
