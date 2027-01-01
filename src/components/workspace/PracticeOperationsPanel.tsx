@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { PracticeRequestError, practiceService, type DeadlineEscalations, type EscalationLevelName, type PracticeSearch, type StaffNotifications,
   type Workload } from '../../services/practiceService';
 
+import { useLatest } from '../../utils/useLatest';
+
 export const LEVEL_LABELS: Record<EscalationLevelName, string> = { NORMAL: 'Normal', APPROACHING: 'Approaching', DUE_SOON: 'Due soon', OVERDUE: 'Overdue', CRITICAL: 'Critical' };
 export const ENTITY_LABELS: Record<PracticeSearch['matches'][number]['entityType'], string> = { client: 'Client', case: 'Case', task: 'Task', document_request: 'Document request' };
 
@@ -35,6 +37,7 @@ export function PracticeOperationsPanel() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Load<PracticeSearch> | null>(null);
   const [notice, setNotice] = useState('');
+  const latestSearch = useLatest();
 
   useEffect(() => {
     let live = true;
@@ -54,9 +57,11 @@ export function PracticeOperationsPanel() {
   };
   const search = async (event: React.FormEvent) => {
     event.preventDefault();
+    const wanted = latestSearch();
     if (query.trim().length < 2) { setResults({ status: 'error' }); return; }
     setResults({ status: 'loading' });
-    try { setResults({ status: 'ready', data: await practiceService.search(query.trim()) }); } catch { setResults({ status: 'error' }); }
+    try { const data = await practiceService.search(query.trim()); if (wanted()) setResults({ status: 'ready', data }); }
+    catch { if (wanted()) setResults({ status: 'error' }); }
   };
   const w = workload.data, d = deadlines.data, n = notes.data;
   const tiles: Array<[string, number, string]> = w ? [

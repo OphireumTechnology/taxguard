@@ -8,7 +8,7 @@ export const TermsOfServicePage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10 text-slate-100">
       <div className="border-b border-[#1E3A5F] pb-6 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D2340] border border-[#C6A15B]/40 text-[#C6A15B] text-xs font-semibold">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D2340] border border-[#D4A843]/40 text-[#D4A843] text-xs font-semibold">
           <FileText className="w-3.5 h-3.5" />
           <span>Client Engagement & Website Terms</span>
         </div>
@@ -43,7 +43,7 @@ export const TermsOfServicePage: React.FC = () => {
 
         <section className="space-y-3">
           <h2 className="font-serif text-xl font-bold text-white">3. Disclaimers Concerning Outcomes & Refund Guarantees</h2>
-          <div className="p-4 rounded-xl bg-[#0D2340] border border-[#C6A15B]/40 text-slate-200 space-y-2">
+          <div className="p-4 rounded-xl bg-[#0D2340] border border-[#D4A843]/40 text-slate-200 space-y-2">
             <strong>No Guarantee of Specific Tax Refund:</strong>
             <p className="text-xs text-slate-300 leading-relaxed">
               Federal and state tax outcomes are strictly dictated by applicable statutes, tax brackets, and client-provided facts. DESTRIA TAX SERVICES, LLC makes no representation or guarantee that a client will receive a refund, nor that liabilities will be eliminated.

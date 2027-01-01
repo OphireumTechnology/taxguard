@@ -20,7 +20,7 @@ export const QuickStats: React.FC<QuickStatsProps> = ({
       <div className="p-5 rounded-2xl bg-[#0A1F38] border border-[#183458] flex flex-col justify-between space-y-3 transition-colors hover:border-[#1E3A5F]">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
               Action Required
             </span>
             <div className="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
@@ -38,7 +38,7 @@ export const QuickStats: React.FC<QuickStatsProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('required_documents')}
-          className="text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] flex items-center gap-1 self-start pt-1"
+          className="text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] flex items-center gap-1 self-start pt-1"
         >
           <span>Review checklist</span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -49,7 +49,7 @@ export const QuickStats: React.FC<QuickStatsProps> = ({
       <div className="p-5 rounded-2xl bg-[#0A1F38] border border-[#183458] flex flex-col justify-between space-y-3 transition-colors hover:border-[#1E3A5F]">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
               Deliverables
             </span>
             <div className="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
@@ -67,7 +67,7 @@ export const QuickStats: React.FC<QuickStatsProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('reports')}
-          className="text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] flex items-center gap-1 self-start pt-1"
+          className="text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] flex items-center gap-1 self-start pt-1"
         >
           <span>View deliverables</span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -78,7 +78,7 @@ export const QuickStats: React.FC<QuickStatsProps> = ({
       <div className="p-5 rounded-2xl bg-[#0A1F38] border border-[#183458] flex flex-col justify-between space-y-3 transition-colors hover:border-[#1E3A5F]">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
               Billing
             </span>
             <div className="w-6 h-6 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
@@ -96,7 +96,7 @@ export const QuickStats: React.FC<QuickStatsProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('billing')}
-          className="text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] flex items-center gap-1 self-start pt-1"
+          className="text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] flex items-center gap-1 self-start pt-1"
         >
           <span>View invoices</span>
           <ChevronRight className="w-3.5 h-3.5" />

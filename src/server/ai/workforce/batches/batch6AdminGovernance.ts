@@ -1,5 +1,16 @@
-import type { Json } from '../../../../ai/types';
+import { validA10Principal } from '../../../../shared/a10ReviewHistory';
+import { practiceReport, practiceRoles } from '../practiceReport';
+import { providerAssessment } from '../providerAssessment';
+import { healthAssessment } from '../healthAssessment';
+import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
+import { governanceReview } from '../governanceReview';
+import { assessAccess } from '../accessReview';
+import { securityTriage } from '../securityTriage';
+import { inspectPrivacy } from '../privacyInspection';
+import { assessControls } from '../complianceControls';
+import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
 import {
+  WorkforceError,
   type WorkforceAgentContext,
   type WorkforceAgentSpec,
   type WorkforceDomainHandlerResult,
@@ -7,39 +18,32 @@ import {
 
 const SRC = 'src/server/ai/workforce/batches/batch6AdminGovernance.ts';
 
-function intOr(v: unknown, fallback = 0): number {
-  return typeof v === 'number' && Number.isSafeInteger(v) ? v : fallback;
-}
 
-function strArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : [];
-}
+
 
 /** A51: Audit Trail Agent — inspects tenant audit event sequences for missing correlation IDs or gaps. */
 export function runA51AuditTrail(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const totalEvents = intOr(payload.audit_event_count, 0);
-  const missingCorrelation = intOr(payload.events_missing_correlation, 0);
-  const unlinkedDecisions = intOr(payload.unlinked_decision_count, 0);
-  const anomalies = missingCorrelation + unlinkedDecisions;
-
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('AUDIT_SCOPE_DENIED', 403);
+  let report: ReturnType<typeof inspectAudit>;
+  try { report = inspectAudit(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'AUDIT_SCOPE_DENIED')
+      throw new WorkforceError('AUDIT_SCOPE_DENIED', 403);
+    throw new WorkforceError('AUDIT_INVALID_INPUT', 400);
+  }
+  const summary = `Reported events: ${report.total_events}. Compliance review items: ${report.issue_count}.`;
   return {
-    status: anomalies > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Audit trail inspection over ${totalEvents} event(s): ${anomalies} integrity anomaly(ies) detected.`,
-    findings: [
-      {
-        code: anomalies > 0 ? 'AUDIT_TRAIL_INTEGRITY_ANOMALY' : 'AUDIT_TRAIL_CONTINUOUS',
-        severity: anomalies > 0 ? 'HIGH' : 'INFO',
-        summary: anomalies > 0
-          ? `Missing correlation IDs: ${missingCorrelation}; unlinked decisions: ${unlinkedDecisions}.`
-          : `All ${totalEvents} tenant audit events are correlated and linked.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Compliance officer reviews audit log continuity; historical audit rows are never rewritten.',
-      },
-    ],
-    structured_data: { total_events: totalEvents, missing_correlation: missingCorrelation, unlinked_decisions: unlinkedDecisions },
+    status: 'REVIEW_REQUIRED', summary, structured_data: report,
+    findings: [{
+      code: report.issue_count ? 'AUDIT_TRAIL_INTEGRITY_ANOMALY' : 'AUDIT_SAMPLE_REVIEW',
+      severity: report.issue_count ? 'HIGH' : 'INFO', summary, evidence_source_ids: [],
+      recommended_human_action: 'Compare event references and expected sequence with the authoritative audit log.',
+    }],
   };
 }
 
@@ -48,25 +52,28 @@ export function runA52Compliance(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const selfReviews = intOr(payload.maker_checker_violations, 0);
-  const skippedGates = intOr(payload.skipped_stage_gates, 0);
-  const unreviewedDisclosures = intOr(payload.unreviewed_disclosures, 0);
-  const violations = selfReviews + skippedGates + unreviewedDisclosures;
-
+  const { actor, scope, caseRecord } = ctx;
+  if (actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === actor.role) ||
+      (payload.control_decisions !== undefined && (!caseRecord || caseRecord.tenant_id !== scope.tenant_id ||
+        caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+        caseRecord.tax_year !== scope.tax_year))) throw new WorkforceError('COMPLIANCE_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof assessControls>;
+  try { result = assessControls(payload, scope); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'COMPLIANCE_SCOPE_DENIED')
+      throw new WorkforceError('COMPLIANCE_SCOPE_DENIED', 403);
+    throw new WorkforceError('COMPLIANCE_INVALID_INPUT', 400);
+  }
+  const flagged = result.violations > 0 || result.count_mismatch;
+  const summary = `Decisions inspected: ${result.decisions_inspected}. Deviations reported or detected: ${result.violations}. Verify against approved policy.`;
   return {
-    status: violations > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Compliance policy check: ${violations} policy deviation(s) detected across tenant workflow records.`,
-    findings: [
-      {
-        code: violations > 0 ? 'WORKFLOW_POLICY_DEVIATIONS' : 'WORKFLOW_POLICY_COMPLIANT_ADVISORY',
-        severity: violations > 0 ? 'CRITICAL' : 'INFO',
-        summary: `Maker-checker violations: ${selfReviews}, skipped stage gates: ${skippedGates}, unreviewed disclosures: ${unreviewedDisclosures}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['Circular 230 §10.36 (Procedures to Ensure Compliance)'],
-        recommended_human_action: 'Compliance officer investigates deviations and documents corrective governance actions.',
-      },
-    ],
-    structured_data: { violations, maker_checker_violations: selfReviews, skipped_stage_gates: skippedGates },
+    status: 'REVIEW_REQUIRED', summary, structured_data: result,
+    findings: [{ code: flagged ? 'WORKFLOW_POLICY_DEVIATIONS' : 'COMPLIANCE_REVIEW_REQUIRED',
+      severity: flagged ? 'CRITICAL' : 'WARNING', summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify source records and policy version before acting on remediation drafts.',
+    }],
     authority_citations: ['Circular 230 §10.36'],
   };
 }
@@ -76,26 +83,23 @@ export function runA53Privacy(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const flaggedFields = strArray(payload.unmasked_pii_field_names);
-  const nonEncryptedChannels = intOr(payload.unencrypted_export_attempts, 0);
-  const totalIssues = flaggedFields.length + nonEncryptedChannels;
-
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('PRIVACY_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof inspectPrivacy>;
+  try { result = inspectPrivacy(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'PRIVACY_SCOPE_DENIED')
+      throw new WorkforceError('PRIVACY_SCOPE_DENIED', 403);
+    throw new WorkforceError('PRIVACY_INVALID_INPUT', 400);
+  }
+  const summary = `Privacy review: ${result.flagged_samples} of ${result.inspected} samples flagged, ${result.flagged_field_count} field references, ${result.unencrypted_export_attempts} unencrypted exports.`;
   return {
-    status: totalIssues > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Privacy boundary inspection: ${totalIssues} sensitive-data handling finding(s) (no raw PII logged).`,
-    findings: [
-      {
-        code: totalIssues > 0 ? 'PRIVACY_BOUNDARY_ALERT' : 'PRIVACY_BOUNDARY_CLEAN_ADVISORY',
-        severity: totalIssues > 0 ? 'CRITICAL' : 'INFO',
-        summary: totalIssues > 0
-          ? `Flagged metadata field names: ${flaggedFields.join(', ') || 'none'}; unencrypted export attempts: ${nonEncryptedChannels}.`
-          : 'No unmasked PII metadata fields or unauthorized export attempts detected.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §7216', 'FTC Safeguards Rule (16 CFR Part 314)'],
-        recommended_human_action: 'Security/privacy administrator reviews DLP controls and revokes any non-compliant export path.',
-      },
-    ],
-    structured_data: { flagged_field_count: flaggedFields.length, unencrypted_export_attempts: nonEncryptedChannels, raw_pii_logged: false },
+    status: 'REVIEW_REQUIRED', summary, structured_data: result,
+    findings: [{ code: result.critical ? 'PRIVACY_BOUNDARY_ALERT' : 'PRIVACY_SAMPLE_REVIEW',
+      severity: result.critical ? 'CRITICAL' : 'WARNING', summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify policy and source events in the restricted privacy workspace.',
+    }],
     authority_citations: ['IRC §7216', '16 CFR Part 314'],
   };
 }
@@ -105,31 +109,24 @@ export function runA54Security(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const crossTenantAttempts = intOr(payload.cross_tenant_attempts_24h, 0);
-  const failedLogins = intOr(payload.failed_auth_events_24h, 0);
-  const promptInjectionFlags = intOr(payload.prompt_injection_events_24h, 0);
-  const critical = crossTenantAttempts > 0 || promptInjectionFlags > 0 || failedLogins >= 25;
-
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('SECURITY_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof securityTriage>;
+  try { result = securityTriage(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'SECURITY_SCOPE_DENIED')
+      throw new WorkforceError('SECURITY_SCOPE_DENIED', 403);
+    throw new WorkforceError('SECURITY_INVALID_TELEMETRY', 400);
+  }
+  const { data, summary, severity } = result;
   return {
-    status: critical ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Security telemetry (24h): ${crossTenantAttempts} cross-tenant probe(s), ${promptInjectionFlags} prompt-injection flag(s), ${failedLogins} auth failure(s).`,
-    findings: [
-      {
-        code: critical ? 'SECURITY_ANOMALY_ESCALATION' : 'SECURITY_POSTURE_NOMINAL_ADVISORY',
-        severity: critical ? 'CRITICAL' : 'INFO',
-        summary: critical
-          ? 'Elevated security anomaly counters require immediate security administrator review.'
-          : 'No critical security anomalies detected in the 24h window.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Security administrator inspects Security Events log and evaluates session revocation or kill switch.',
-      },
-    ],
-    structured_data: {
-      cross_tenant_attempts_24h: crossTenantAttempts,
-      failed_auth_events_24h: failedLogins,
-      prompt_injection_events_24h: promptInjectionFlags,
-      automated_lockout_executed: false,
-    },
+    status: 'REVIEW_REQUIRED', summary, structured_data: data,
+    findings: [{ code: severity === 'CRITICAL' || severity === 'HIGH' ? 'SECURITY_ANOMALY_ESCALATION' : 'SECURITY_SAMPLE_REVIEW',
+      severity: severity === 'LOW' ? 'INFO' : severity === 'MATERIAL' ? 'WARNING' : severity,
+      summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify source events and coverage before taking any account action.',
+    }],
   };
 }
 
@@ -138,29 +135,23 @@ export function runA55AccessControl(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const expiredCredentials = intOr(payload.expired_staff_credentials, 0);
-  const orphanedAssignments = intOr(payload.inactive_staff_with_active_cases, 0);
-  const mfaUnenrolled = intOr(payload.staff_without_mfa, 0);
-  const total = expiredCredentials + orphanedAssignments + mfaUnenrolled;
-
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !['admin', 'super_admin'].includes(ctx.actor.role)) throw new WorkforceError('ACCESS_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof assessAccess>;
+  try { result = assessAccess(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'ACCESS_SCOPE_DENIED')
+      throw new WorkforceError('ACCESS_SCOPE_DENIED', 403);
+    throw new WorkforceError('ACCESS_INVALID_INPUT', 400);
+  }
+  const { data, summary, severity } = result;
   return {
-    status: total > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `RBAC/RLS review: ${total} access hygiene finding(s) (${expiredCredentials} expired credentials, ${orphanedAssignments} orphaned case assignments, ${mfaUnenrolled} MFA gaps).`,
-    findings: [
-      {
-        code: total > 0 ? 'ACCESS_CONTROL_ANOMALIES_FOUND' : 'ACCESS_CONTROL_VERIFIED_ADVISORY',
-        severity: mfaUnenrolled > 0 || orphanedAssignments > 0 ? 'CRITICAL' : total > 0 ? 'HIGH' : 'INFO',
-        summary: `Identified ${total} RBAC/RLS remediation item(s). Agent never modifies permissions autonomously.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Administrator updates staff roles/assignments via Staff Access Management.',
-      },
-    ],
-    structured_data: {
-      expired_staff_credentials: expiredCredentials,
-      inactive_staff_with_active_cases: orphanedAssignments,
-      staff_without_mfa: mfaUnenrolled,
-      permissions_mutated: false,
-    },
+    status: 'REVIEW_REQUIRED', summary, structured_data: data,
+    findings: [{ code: severity === 'MATERIAL' ? 'ACCESS_REVIEW_REQUIRED' : 'ACCESS_CONTROL_ANOMALIES_FOUND',
+      severity: severity === 'MATERIAL' ? 'WARNING' : severity, summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify the role policy and flagged staff records before approving changes.',
+    }],
   };
 }
 
@@ -169,29 +160,23 @@ export function runA56AiGovernance(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const activeKillSwitches = intOr(payload.active_kill_switches, 0);
-  const unapprovedModelAttempts = intOr(payload.unapproved_model_attempts, 0);
-  const budgetBreaches = intOr(payload.budget_breaches, 0);
-  const issues = unapprovedModelAttempts + budgetBreaches;
-
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('GOVERNANCE_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof governanceReview>;
+  try { result = governanceReview(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'GOVERNANCE_SCOPE_DENIED')
+      throw new WorkforceError('GOVERNANCE_SCOPE_DENIED', 403);
+    throw new WorkforceError('GOVERNANCE_INVALID_INPUT', 400);
+  }
+  const { data, summary, severity } = result;
   return {
-    status: issues > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `AI governance audit: ${activeKillSwitches} active kill switch(es), ${unapprovedModelAttempts} unapproved model attempt(s), ${budgetBreaches} budget breach(es).`,
-    findings: [
-      {
-        code: issues > 0 ? 'AI_GOVERNANCE_POLICY_BREACH' : 'AI_GOVERNANCE_BOUNDARIES_INTACT',
-        severity: issues > 0 ? 'HIGH' : 'INFO',
-        summary: `Monitored AI gateway & registry boundaries; no agent commissioning state changed.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Governance administrator reviews AI Control Center and Kill Switch status.',
-      },
-    ],
-    structured_data: {
-      active_kill_switches: activeKillSwitches,
-      unapproved_model_attempts: unapprovedModelAttempts,
-      budget_breaches: budgetBreaches,
-      commissioning_changed: false,
-    },
+    status: 'REVIEW_REQUIRED', summary, structured_data: data,
+    findings: [{ code: severity === 'MATERIAL' ? 'AI_GOVERNANCE_REVIEW' : 'AI_GOVERNANCE_ALERT',
+      severity: severity === 'MATERIAL' ? 'WARNING' : severity, summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify registry versions, usage and stop controls before approving any changes.',
+    }],
   };
 }
 
@@ -200,38 +185,25 @@ export function runA57HallucinationVerification(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const claims = Array.isArray(payload.claims) ? payload.claims : [];
-  const unsupported: Json[] = [];
-  let supportedCount = 0;
-
-  for (const claim of claims) {
-    if (!claim || typeof claim !== 'object') continue;
-    const c = claim as Record<string, unknown>;
-    const claimId = typeof c.claim_id === 'string' ? c.claim_id : 'unknown';
-    const evIds = strArray(c.evidence_source_ids);
-    const citations = strArray(c.authority_citations);
-    if (evIds.length === 0 && citations.length === 0) {
-      unsupported.push({ claim_id: claimId, reason: 'NO_EVIDENCE_OR_AUTHORITY_CITATION' });
-    } else {
-      supportedCount++;
-    }
-  }
-
+  const { actor, scope, caseRecord } = ctx;
+  if (actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || !actor.tenant_id || actor.tenant_id !== scope.tenant_id ||
+      !CLAIM_ROLES.some(role => role === actor.role)) throw new WorkforceError('CLAIM_SCOPE_DENIED', 403);
+  const matches = (row: Pick<typeof scope, 'tenant_id' | 'client_id' | 'tax_case_id' | 'tax_year'>) => row.tenant_id === scope.tenant_id && row.client_id === scope.client_id &&
+    row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
+  if (caseRecord && !matches(caseRecord)) throw new WorkforceError('CLAIM_SCOPE_DENIED', 403);
+  let report: ReturnType<typeof checkClaimReferences>;
+  try { report = checkClaimReferences(payload.claims, caseRecord ? ctx.evidence.filter(matches) : []); }
+  catch { throw new WorkforceError('INVALID_CLAIMS', 400); }
+  const missing = report.unsupported_claims.length;
+  const summary = `${missing} of ${report.claim_results.length} claims have unresolved references. Review every conclusion.`;
   return {
-    status: unsupported.length > 0 ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: `Verification challenge inspected ${claims.length} AI claim(s): ${supportedCount} backed by evidence/authority, ${unsupported.length} unsupported claim(s) flagged.`,
-    findings: [
-      {
-        code: unsupported.length > 0 ? 'UNSUPPORTED_AI_CLAIMS_FLAGGED' : 'AI_CLAIMS_GROUNDED_ADVISORY',
-        severity: unsupported.length > 0 ? 'HIGH' : 'INFO',
-        summary: unsupported.length > 0
-          ? `Flagged ${unsupported.length} unsupported conclusion(s) lacking evidence or primary authority.`
-          : `All ${supportedCount} claim(s) reference evidence or primary authority.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Human reviewer must reject or substantiate every flagged claim before use.',
-      },
-    ],
-    structured_data: { supported_count: supportedCount, unsupported_claims: unsupported },
+    status: missing ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED', summary, structured_data: report,
+    findings: [{ code: missing ? 'UNSUPPORTED_AI_CLAIMS_FLAGGED' : 'CLAIM_REVIEW_REQUIRED',
+      severity: missing ? 'HIGH' : 'INFO', summary,
+      evidence_source_ids: [...new Set(report.claim_results.flatMap(r => r.matched.map(m => m.source_id)))],
+      recommended_human_action: 'Check each conclusion against the cited version and primary authority before use.',
+    }],
   };
 }
 
@@ -240,27 +212,21 @@ export function runA58SystemHealth(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const dbReady = payload.database_ready === true;
-  const authReady = payload.auth_ready === true;
-  const failedJobs = intOr(payload.failed_jobs_count, 0);
-  const error5xx = intOr(payload.http_5xx_count_1h, 0);
-  const degraded = !dbReady || !authReady || failedJobs > 0 || error5xx > 0;
-
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !['admin','super_admin'].includes(ctx.actor.role)) throw new WorkforceError('HEALTH_SCOPE_DENIED', 403);
+  const { dbReady, authReady, failedJobs, http5xx, critical, degraded, summary, trend } = healthAssessment(payload);
   return {
     status: degraded ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: degraded
-      ? `System health DEGRADED: db=${dbReady}, auth=${authReady}, failed_jobs=${failedJobs}, 5xx_1h=${error5xx}.`
-      : 'System health probes nominal across database, auth, and worker queue.',
-    findings: [
-      {
-        code: degraded ? 'SYSTEM_HEALTH_DEGRADED' : 'SYSTEM_HEALTH_NOMINAL',
-        severity: !dbReady || !authReady ? 'CRITICAL' : degraded ? 'WARNING' : 'INFO',
-        summary: `Database ready: ${dbReady}; Auth ready: ${authReady}; Failed jobs: ${failedJobs}; 5xx (1h): ${error5xx}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Operations administrator investigates degraded probes or failed worker jobs.',
-      },
-    ],
-    structured_data: { database_ready: dbReady, auth_ready: authReady, failed_jobs: failedJobs, http_5xx_1h: error5xx },
+    summary,
+    findings: [{
+      code: degraded ? 'SYSTEM_HEALTH_DEGRADED' : 'SYSTEM_HEALTH_NOMINAL',
+      severity: critical ? 'CRITICAL' : degraded ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: degraded ? 'Check worker readiness, queue progress, missing probes and errors.' : 'Continue monitoring.',
+    }],
+    structured_data: { database_ready: dbReady, auth_ready: authReady, failed_jobs: failedJobs, http_5xx_1h: http5xx, ...trend },
   };
 }
 
@@ -269,31 +235,28 @@ export function runA59ProviderIntegration(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const providers = Array.isArray(payload.providers) ? payload.providers : [];
-  const unavailable: string[] = [];
-  const configured: string[] = [];
-
-  for (const p of providers) {
-    if (!p || typeof p !== 'object') continue;
-    const rec = p as Record<string, unknown>;
-    const name = typeof rec.name === 'string' ? rec.name : 'UNKNOWN';
-    if (rec.operational === true) configured.push(name);
-    else unavailable.push(name);
-  }
-
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !['admin', 'super_admin'].includes(ctx.actor.role)) throw new WorkforceError('PROVIDER_SCOPE_DENIED', 403);
+  const { remediation, missing, operational, unavailable, invalid, review, summary } = (() => {
+    try { return providerAssessment(payload, ctx.actor.tenant_id); }
+    catch (error) {
+      if (error instanceof Error && error.message === 'PROVIDER_SCOPE_DENIED')
+        throw new WorkforceError('PROVIDER_SCOPE_DENIED', 403);
+      throw new WorkforceError('INVALID_PROVIDER_INVENTORY', 400);
+    }
+  })();
   return {
-    status: unavailable.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Provider connectivity status: ${configured.length} operational, ${unavailable.length} unavailable/unconfigured (${unavailable.join(', ') || 'none'}).`,
-    findings: [
-      {
-        code: unavailable.length > 0 ? 'PROVIDERS_UNAVAILABLE_OR_UNCONFIGURED' : 'PROVIDERS_OPERATIONAL',
-        severity: unavailable.length > 0 ? 'WARNING' : 'INFO',
-        summary: `Operational: ${configured.join(', ') || 'none'}; Unavailable: ${unavailable.join(', ') || 'none'}. No credentials exposed.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Administrator configures approved providers via server environment controls.',
-      },
-    ],
-    structured_data: { operational_providers: configured, unavailable_providers: unavailable, credentials_exposed: false },
+    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: review ? 'PROVIDERS_UNAVAILABLE_OR_UNCONFIGURED' : 'PROVIDERS_OPERATIONAL',
+      severity: review ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: review ? 'Verify approved inventory and repeat provider probes.' : 'Continue monitoring.',
+    }],
+    structured_data: { remediation, missing_required: missing, operational_providers: operational, unavailable_providers: unavailable, invalid_count: invalid, credentials_exposed: false },
   };
 }
 
@@ -302,39 +265,27 @@ export function runA60PracticeIntelligence(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const stageCounts = (payload.cases_by_stage && typeof payload.cases_by_stage === 'object'
-    ? payload.cases_by_stage
-    : {}) as Record<string, unknown>;
-  let totalCases = 0;
-  let bottleneckStage: string | null = null;
-  let maxStageCount = 0;
-
-  for (const [stage, count] of Object.entries(stageCounts)) {
-    const n = intOr(count, 0);
-    totalCases += n;
-    if (n > maxStageCount) {
-      maxStageCount = n;
-      bottleneckStage = stage;
-    }
-  }
-
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !practiceRoles.some(role => role === ctx.actor.role)) throw new WorkforceError('PRACTICE_SCOPE_DENIED', 403);
+  const report = practiceReport(payload, ctx.scope.tenant_id);
+  if (!report) throw new WorkforceError('INVALID_PRACTICE_METRICS', 400);
+  const { high, summary, action, totalCases, maxCount, bottleneckStage, groups, period } = report;
   return {
-    status: 'ADVISORY',
-    summary: `Practice workload analytics across ${totalCases} active case(s): primary bottleneck stage ${bottleneckStage ?? 'none'} (${maxStageCount} case(s)).`,
-    findings: [
-      {
-        code: 'PRACTICE_WORKLOAD_SUMMARIZED',
-        severity: 'INFO',
-        summary: `Computed exact tenant workload distribution from recorded case counts; zero synthetic/estimated metrics.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Practice manager reviews staffing allocation and reassignment queue.',
-      },
-    ],
-    structured_data: { total_cases: totalCases, bottleneck_stage: bottleneckStage, bottleneck_case_count: maxStageCount },
+    status: high ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: 'PRACTICE_WORKLOAD_SUMMARIZED',
+      severity: high ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: action,
+    }],
+    structured_data: { total_cases: totalCases, bottleneck_stage: bottleneckStage, bottleneck_case_count: maxCount, groups, period },
   };
 }
 
-const ADMIN_GOV_ROLES = ['admin', 'super_admin', 'compliance', 'practice_manager', 'senior_reviewer'] as const;
+const ADMIN_GOV_ROLES = practiceRoles;
 
 export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze([
   {
@@ -342,7 +293,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Audit Trail Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['compliance', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'audit_event_count', 'events_missing_correlation', 'unlinked_decision_count'],
+    authorized_inputs: ['scope', 'audit_event_count', 'events_missing_correlation', 'unlinked_decision_count', 'correlation_gaps', 'audit_events', 'expected_sequence'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'HIGH',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA51AuditTrail',
@@ -353,7 +304,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Compliance Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['compliance', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'maker_checker_violations', 'skipped_stage_gates', 'unreviewed_disclosures'],
+    authorized_inputs: ['scope', 'maker_checker_violations', 'skipped_stage_gates', 'unreviewed_disclosures', 'policy_version', 'required_gates', 'control_decisions'],
     authorized_tools: ['database.read', 'workflow.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'HIGH',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA52Compliance',
@@ -364,7 +315,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Privacy Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['compliance', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'unmasked_pii_field_names', 'unencrypted_export_attempts'],
+    authorized_inputs: ['scope', 'unmasked_pii_field_names', 'unencrypted_export_attempts', 'handling_policy', 'privacy_events'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'CRITICAL',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA53Privacy',
@@ -375,7 +326,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Security Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['admin', 'super_admin', 'compliance'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'cross_tenant_attempts_24h', 'failed_auth_events_24h', 'prompt_injection_events_24h'],
+    authorized_inputs: ['scope', 'cross_tenant_attempts_24h', 'failed_auth_events_24h', 'prompt_injection_events_24h', 'cross_tenant_probes_24h', 'prompt_injections_24h', 'auth_denials_24h', 'security_events'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'CRITICAL',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA54Security',
@@ -386,7 +337,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Access-Control Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'expired_staff_credentials', 'inactive_staff_with_active_cases', 'staff_without_mfa'],
+    authorized_inputs: ['scope', 'expired_staff_credentials', 'inactive_staff_with_active_cases', 'staff_without_mfa', 'expired_credentials', 'orphaned_assignments', 'staff_inventory', 'role_policy'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'CRITICAL',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA55AccessControl',
@@ -397,7 +348,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'AI Governance Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['admin', 'super_admin', 'compliance'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'active_kill_switches', 'unapproved_model_attempts', 'budget_breaches'],
+    authorized_inputs: ['scope', 'active_kill_switches', 'unapproved_model_attempts', 'budget_breaches', 'window_id', 'registry_snapshot', 'usage_events'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'HIGH',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA56AiGovernance',
@@ -418,7 +369,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'System Health Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'database_ready', 'auth_ready', 'failed_jobs_count', 'http_5xx_count_1h'],
+    authorized_inputs: ['scope', 'database_ready', 'auth_ready', 'failed_jobs_count', 'http_5xx_count_1h', 'queue_age_seconds', 'previous_queue_age_seconds'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'MATERIAL',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA58SystemHealth',
@@ -439,7 +390,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Practice Intelligence Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ADMIN_GOV_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'DISMISS'],
-    authorized_inputs: ['scope', 'cases_by_stage'], authorized_tools: ['database.read'],
+    authorized_inputs: ['scope', 'cases_by_stage', 'group_metrics', 'period'], authorized_tools: ['database.read'],
     data_classes: ['INTERNAL'], output_audience: 'PRACTICE_MANAGER', risk_level: 'LOW',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA60PracticeIntelligence',
     handler: runA60PracticeIntelligence,

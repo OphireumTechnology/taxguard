@@ -363,7 +363,7 @@ describe('M18.7 Stage 08 — PLAN Engine', () => {
     const scenario = await repo.getPlanningScenario(scope, 'preparer', res.scenarioId);
     expect(scenario.name).toContain('Accelerate Deductions');
     expect(scenario.projectedResults.projectedAgi).toBe(125000);
-    expect(scenario.projectedResults.projectedSavingsOrCost).toBeGreaterThan(0);
+    expect(scenario.projectedResults.projectedTaxLiability).toBe(19067); // taxable 109,250: 17,651 + 24 % of 5,900 = 19,067
 
     // Verify baseline actual records were NEVER modified
     const records = await repo.listTaxRecords(scope, 'preparer');
@@ -420,12 +420,25 @@ describe('M18.7 Stage 09 — PREPARE TAXES Engine', () => {
     expect(draft.status).toBe('READY_FOR_PREPARER_REVIEW');
     expect(draft.figures.totalIncome).toBe(120000);
     expect(draft.figures.adjustedGrossIncome).toBe(120000);
-    expect(draft.figures.deductionAmount).toBe(15000); // Standard deduction
+    expect(draft.figures.deductionAmount).toBe(15750); // Standard deduction for 2025 as raised by Public Law 119-21; 15,000 was the figure before it
     expect(draft.figures.qualifiedBusinessIncomeDeduction).toBe(4000); // 20% of 20,000
-    expect(draft.figures.taxableIncome).toBe(101000); // 120,000 - 15,000 - 4,000
-    expect(draft.figures.tentativeTax).toBeGreaterThan(0);
+    expect(draft.figures.taxableIncome).toBe(100250); // 120,000 - 15,750 - 4,000
+    expect(draft.figures.tentativeTax).toBe(16969); // 5,578.50 + 22 % of 51,775
+    expect(draft.diagnostics.map(d => d.code)).toContain('SIMPLIFIED_DRAFT_SINGLE_FILER');
     expect(draft.forms[0].lineItems['Line 1z']).toBe(100000);
     expect(draft.forms[0].lineItems['Line 8']).toBe(20000);
+  });
+
+  it('refuses a state draft and another tax year, for which it has no rules', async () => {
+    await expect(repo.generateDraftReturn(scope, 'preparer', 4, 'gen_draft_state', 'INDIVIDUAL_1040', 'CA')).rejects.toThrow('UNSUPPORTED_JURISDICTION');
+  });
+
+  it('applies every 2025 bracket to a high income', async () => {
+    await repo.createTaxRecord(scope, 'preparer', 4, 'rec_high', { category: 'wages', description: 'High wages', originalValue: '900000', normalizedValue: 900000, provenance: { originalValue: '900000', recordVersion: 1 } });
+    const { returnId } = await repo.generateDraftReturn(scope, 'preparer', 5, 'gen_draft_high', 'INDIVIDUAL_1040', 'FEDERAL');
+    const draft = await repo.getDraftReturn(scope, 'preparer', returnId);
+    // Taxable 1,000,250. The old code stopped at 24 % and showed 232,907.
+    expect(draft.figures.tentativeTax).toBe(327112.75);
   });
 
   it('fails closed when unsupported jurisdiction is requested', async () => {

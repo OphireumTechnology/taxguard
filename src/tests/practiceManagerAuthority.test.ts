@@ -1,4 +1,4 @@
-import {it,expect} from 'vitest';
+import {it,expect,vi} from 'vitest';
 import {TransactionalDocumentDatabase} from '../server/taxguard/transactionalDatabase';
 import {projectPracticeManager} from '../server/practiceManagerProjection';
 import {practiceManagerRequestAllowed} from '../server/practiceManagerAccess';
@@ -33,3 +33,28 @@ it('does not count unknown case status as verified active',async()=>{const data=
 it('cross-engagement completed task and invalid dates never enter due KPI',async()=>{const data=await read(fixture(),['client-a'],2024,[task({dueDate:'not-a-date'}),task({engagementId:'other',dueDate:'2020-01-01'})],[deadline({dueDate:'not-a-date'})]);expect(data.deadlines).toEqual([]);expect(managerMetrics(data,now).overdue).toBe(0);});
 
 it('revoked or future staff assignments suppress staff identity/workload despite stale owner fields',async()=>{const d=fixture();const root='taxguardTenants/tenant-a/clients/client-a/engagements/eng/years/2024/assignments/';d.records.set(root+'preparer',{uid:'preparer',role:'preparer',active:false,assignedAt:'2020-01-01'});d.records.set(root+'reviewer',{uid:'reviewer',role:'reviewer',active:true,assignedAt:'2099-01-01'});const data=await read(d);expect(data.cases[0].owners).toEqual([]);expect(data.staff).toEqual([]);expect(managerWorkload(data,now)).toEqual([]);});
+
+// The list of addresses for managers is separate from the router. A new address that is missing there answers 403 to every manager.
+it('a manager may call every address of the case router, and nothing that merely looks like one', async () => {
+  const { createCasesRouter } = await import('../server/routes/cases.routes');
+  const { practiceManagerRequestAllowed } = await import('../server/practiceManagerAccess');
+  vi.stubEnv('NODE_ENV', 'test'); vi.stubEnv('TAXGUARD_PRACTICE_STORE', 'durable'); vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:1'); vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'synthetic');
+  try {
+    const routes = (createCasesRouter() as any).stack.filter((l: any) => l.route).flatMap((l: any) => Object.keys(l.route.methods).map(m => ({ method: m.toUpperCase(), path: '/api/cases' + l.route.path.replace(/:[A-Za-z]+/g, 'id_1') })));
+    expect(routes.length).toBeGreaterThan(15);
+    expect(routes.filter((r: any) => !practiceManagerRequestAllowed('practice_manager', r.method, r.path))).toEqual([]);
+    for (const [method, path] of [['DELETE', '/api/cases/id_1/notices'], ['GET', '/api/cases/id_1/notices/extra/more'], ['POST', '/api/cases/id_1/file-seals/id_1/check'], ['DELETE', '/api/cases/id_1/file-bytes'], ['POST', '/api/cases/id_1/file-bytes/id_1'], ['POST', '/api/cases/id_1/renewal/items/id_1']]) expect(practiceManagerRequestAllowed('practice_manager', method, path)).toBe(false);
+  } finally { vi.unstubAllEnvs(); }
+});
+
+// The case page shows these lists to a manager. Three of them answered 403 until 60.0: the page then showed errors in place of the lists.
+it('a manager may read every list of a case that the tax engine offers, and still decides on none of them there', async () => {
+  const { createTaxEngineRouter } = await import('../server/routes/taxEngine.routes');
+  const { practiceManagerRequestAllowed } = await import('../server/practiceManagerAccess');
+  vi.stubEnv('NODE_ENV', 'test'); vi.stubEnv('TAXGUARD_PRACTICE_STORE', 'durable'); vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:1'); vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'synthetic');
+  try {
+    const reads = (createTaxEngineRouter() as any).stack.filter((l: any) => l.route?.methods.get && l.route.path.startsWith('/cases/')).map((l: any) => '/api/tax-engine' + l.route.path.replace(/:[A-Za-z]+/g, 'id_1'));
+    expect(reads.length).toBeGreaterThan(10); expect(reads.filter((path: string) => !practiceManagerRequestAllowed('practice_manager', 'GET', path))).toEqual([]);
+    for (const path of ['workpapers/id_1/approve', 'plans/id_1/approve', 'runs/id_1/approve', 'cases/id_1/workpapers', 'cases/id_1/plans', 'cases/id_1/review-queue']) expect(practiceManagerRequestAllowed('practice_manager', 'POST', '/api/tax-engine/' + path), path).toBe(false);
+  } finally { vi.unstubAllEnvs(); }
+});

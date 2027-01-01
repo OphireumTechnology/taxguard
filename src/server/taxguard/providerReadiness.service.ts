@@ -42,6 +42,19 @@ const REQUIRED_CORE_TABLES = [
   'taxguard_retention_policies',
 ] as const;
 
+/**
+ * Core tables the backend never reads directly: they are reached only through SECURITY DEFINER functions, and the
+ * audited least-privilege grants (proposal 20261204120000) deliberately give service_role no direct access to them.
+ * The catalog probe still requires them to exist, to have row-level security and to grant clients nothing; it does
+ * not require a direct service_role SELECT, which would make readiness depend on a privilege the backend must not
+ * need. (The fallback probe below cannot inspect the catalog and stays strict.)
+ */
+const RPC_ONLY_CORE_TABLES: ReadonlySet<string> = new Set([
+  'taxguard_durable_jobs',
+  'taxguard_journal_entries',
+  'taxguard_retention_policies',
+]);
+
 const REQUIRED_REGISTRATION_TABLES = [
   'taxguard_identities',
   'taxguard_members',
@@ -404,7 +417,7 @@ export class ProviderReadinessRegistry {
                 return Boolean(
                   entry?.exists === true &&
                   entry?.rowLevelSecurity === true &&
-                  entry?.serviceRoleSelect === true &&
+                  (entry?.serviceRoleSelect === true || RPC_ONLY_CORE_TABLES.has(t)) &&
                   entry?.clientAccess === false
                 );
               };

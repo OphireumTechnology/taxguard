@@ -1,0 +1,4455 @@
+[
+ {
+  "name": "taxguard_accept_staff_invitation",
+  "signature": "taxguard_accept_staff_invitation(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_approve",
+  "signature": "taxguard_accounting_sync_approve(text,text,text,text,uuid,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_begin_write",
+  "signature": "taxguard_accounting_sync_begin_write(text,text,text,text,uuid,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_cancel",
+  "signature": "taxguard_accounting_sync_cancel(text,text,text,text,uuid,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_client_authorize",
+  "signature": "taxguard_accounting_sync_client_authorize(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_confirm",
+  "signature": "taxguard_accounting_sync_confirm(text,text,text,text,uuid,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_finish_write",
+  "signature": "taxguard_accounting_sync_finish_write(text,text,text,text,uuid,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_prepare",
+  "signature": "taxguard_accounting_sync_prepare(text,text,text,text,text[])",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text[]"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_read_state",
+  "signature": "taxguard_accounting_sync_read_state(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_accounting_sync_reconcile",
+  "signature": "taxguard_accounting_sync_reconcile(text,text,text,text,uuid,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_admin_revoke_member_sessions",
+  "signature": "taxguard_admin_revoke_member_sessions(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_approve_mfa_recovery",
+  "signature": "taxguard_approve_mfa_recovery(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_approve_staff_activation_proven",
+  "signature": "taxguard_approve_staff_activation_proven(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_apt_create",
+  "signature": "taxguard_apt_create(text,text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_apt_get",
+  "signature": "taxguard_apt_get(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_apt_list_client",
+  "signature": "taxguard_apt_list_client(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_apt_reschedule",
+  "signature": "taxguard_apt_reschedule(text,text,text,text,integer,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_apt_room",
+  "signature": "taxguard_apt_room(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_apt_room_event",
+  "signature": "taxguard_apt_room_event(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_apt_schedule",
+  "signature": "taxguard_apt_schedule(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_apt_transition",
+  "signature": "taxguard_apt_transition(text,text,text,text,integer,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_apt_update",
+  "signature": "taxguard_apt_update(text,text,text,text,integer,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_assign_staff",
+  "signature": "taxguard_assign_staff(character varying,character varying,character varying,integer,character varying,character varying,character varying,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "character varying",
+   "character varying",
+   "character varying",
+   "integer",
+   "character varying",
+   "character varying",
+   "character varying",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_audit_center_categories",
+  "signature": "taxguard_audit_center_categories(text,text,timestamp with time zone,timestamp with time zone)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "timestamp with time zone",
+   "timestamp with time zone"
+  ]
+ },
+ {
+  "name": "taxguard_audit_center_event",
+  "signature": "taxguard_audit_center_event(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_audit_center_list",
+  "signature": "taxguard_audit_center_list(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_categories_list",
+  "signature": "taxguard_b2t_categories_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_generate_workpaper",
+  "signature": "taxguard_b2t_generate_workpaper(text,text,text,integer,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_open_set",
+  "signature": "taxguard_b2t_open_set(text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_overview",
+  "signature": "taxguard_b2t_overview(text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_prepare_adjustment",
+  "signature": "taxguard_b2t_prepare_adjustment(text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_review_adjustment",
+  "signature": "taxguard_b2t_review_adjustment(text,text,text,uuid,boolean,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "boolean",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_review_set",
+  "signature": "taxguard_b2t_review_set(text,text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_review_workpaper",
+  "signature": "taxguard_b2t_review_workpaper(text,text,text,uuid,boolean,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "boolean",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_set_mapping",
+  "signature": "taxguard_b2t_set_mapping(text,text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_b2t_upsert_category",
+  "signature": "taxguard_b2t_upsert_category(text,text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_add_line_once",
+  "signature": "taxguard_bill_add_line_once(text,text,text,text,text,numeric,numeric,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "numeric",
+   "numeric",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_ar_aging",
+  "signature": "taxguard_bill_ar_aging(text,text,date)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "date"
+  ]
+ },
+ {
+  "name": "taxguard_bill_catalog",
+  "signature": "taxguard_bill_catalog(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_create_invoice",
+  "signature": "taxguard_bill_create_invoice(text,text,text,text,text,date)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "date"
+  ]
+ },
+ {
+  "name": "taxguard_bill_decide_credit",
+  "signature": "taxguard_bill_decide_credit(text,text,text,uuid,boolean)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "boolean"
+  ]
+ },
+ {
+  "name": "taxguard_bill_list",
+  "signature": "taxguard_bill_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_page",
+  "signature": "taxguard_bill_page(text,text,text,timestamp with time zone,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "timestamp with time zone",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_bill_record_payment",
+  "signature": "taxguard_bill_record_payment(text,text,text,text,numeric,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "numeric",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_refund_keyed",
+  "signature": "taxguard_bill_refund_keyed(text,text,text,text,numeric,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "numeric",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_remove_line_once",
+  "signature": "taxguard_bill_remove_line_once(text,text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_request_credit_once",
+  "signature": "taxguard_bill_request_credit_once(text,text,text,text,numeric,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "numeric",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_transition",
+  "signature": "taxguard_bill_transition(text,text,text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_bill_upsert_service_serialized",
+  "signature": "taxguard_bill_upsert_service_serialized(text,text,text,text,text,text,numeric,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "numeric",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_cancel_mfa_recovery",
+  "signature": "taxguard_cancel_mfa_recovery(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_add_note",
+  "signature": "taxguard_case_add_note(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_advance",
+  "signature": "taxguard_case_advance(text,text,text,integer,integer,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "integer",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_case_create",
+  "signature": "taxguard_case_create(text,text,text,text,integer,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_detail",
+  "signature": "taxguard_case_detail(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_diagnostic_acknowledge",
+  "signature": "taxguard_case_diagnostic_acknowledge(text,text,uuid,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_diagnostics_list",
+  "signature": "taxguard_case_diagnostics_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_diagnostics_run",
+  "signature": "taxguard_case_diagnostics_run(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_queue",
+  "signature": "taxguard_case_queue(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_case_restaff",
+  "signature": "taxguard_case_restaff(text,text,text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_return",
+  "signature": "taxguard_case_return(text,text,text,integer,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_risk_assess",
+  "signature": "taxguard_case_risk_assess(text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_case_risk_list",
+  "signature": "taxguard_case_risk_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_set_hold",
+  "signature": "taxguard_case_set_hold(text,text,text,boolean,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "boolean",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_case_status_report",
+  "signature": "taxguard_case_status_report(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_change_staff_membership_status_proven",
+  "signature": "taxguard_change_staff_membership_status_proven(text,text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_client_notification_mark_read",
+  "signature": "taxguard_client_notification_mark_read(text,text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_client_notifications_list",
+  "signature": "taxguard_client_notifications_list(text,text,text,boolean)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "boolean"
+  ]
+ },
+ {
+  "name": "taxguard_collection_claim",
+  "signature": "taxguard_collection_claim(text,text,text,integer,text,integer,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "integer",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_collection_get",
+  "signature": "taxguard_collection_get(text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_collection_request_operation",
+  "signature": "taxguard_collection_request_operation(text,text,text,integer,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_collection_save",
+  "signature": "taxguard_collection_save(text,text,text,integer,text,integer,text,jsonb,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "integer",
+   "text",
+   "jsonb",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_comm_mark_read",
+  "signature": "taxguard_comm_mark_read(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_comm_messages",
+  "signature": "taxguard_comm_messages(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_comm_post",
+  "signature": "taxguard_comm_post(text,text,text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_comm_set_status",
+  "signature": "taxguard_comm_set_status(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_comm_staff_inbox",
+  "signature": "taxguard_comm_staff_inbox(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_comm_thread_create",
+  "signature": "taxguard_comm_thread_create(text,text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_comm_threads",
+  "signature": "taxguard_comm_threads(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_complete_mfa_recovery",
+  "signature": "taxguard_complete_mfa_recovery(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_consult_convert",
+  "signature": "taxguard_consult_convert(text,text,text,integer,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_consult_decide",
+  "signature": "taxguard_consult_decide(text,text,text,integer,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_consult_list",
+  "signature": "taxguard_consult_list(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_consult_submit",
+  "signature": "taxguard_consult_submit(text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_contact_list",
+  "signature": "taxguard_contact_list(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_contact_purge_expired",
+  "signature": "taxguard_contact_purge_expired(text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_contact_submit",
+  "signature": "taxguard_contact_submit(text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_create_session",
+  "signature": "taxguard_create_session(text,text,text,bigint,bigint,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "bigint",
+   "bigint",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_create_staff_invitation_proven",
+  "signature": "taxguard_create_staff_invitation_proven(text,text,text,text,text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_dash_my_work",
+  "signature": "taxguard_dash_my_work(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_dash_practice_summary",
+  "signature": "taxguard_dash_practice_summary(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_dash_workload",
+  "signature": "taxguard_dash_workload(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_doc_authorize_download",
+  "signature": "taxguard_doc_authorize_download(text,text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_doc_begin_upload",
+  "signature": "taxguard_doc_begin_upload(text,text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_doc_complete_upload",
+  "signature": "taxguard_doc_complete_upload(text,text,text,text,integer,text,bigint)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "bigint"
+  ]
+ },
+ {
+  "name": "taxguard_doc_detail",
+  "signature": "taxguard_doc_detail(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_doc_list",
+  "signature": "taxguard_doc_list(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_doc_propose_extraction",
+  "signature": "taxguard_doc_propose_extraction(text,text,text,integer,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_doc_review_queue",
+  "signature": "taxguard_doc_review_queue(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_doc_review_with_reason",
+  "signature": "taxguard_doc_review_with_reason(text,text,text,text,integer,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_doc_scan_backlog",
+  "signature": "taxguard_doc_scan_backlog(text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_doc_scan_complete",
+  "signature": "taxguard_doc_scan_complete(text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_doc_scan_request",
+  "signature": "taxguard_doc_scan_request(text,text,text,integer,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_doc_upload_targets",
+  "signature": "taxguard_doc_upload_targets(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_doc_verify_extraction",
+  "signature": "taxguard_doc_verify_extraction(text,text,text,uuid,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_apply_template",
+  "signature": "taxguard_docreq_apply_template(text,text,text,text,text,integer,date)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "date"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_create",
+  "signature": "taxguard_docreq_create(text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_link",
+  "signature": "taxguard_docreq_link(text,text,text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_list",
+  "signature": "taxguard_docreq_list(text,text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_missing",
+  "signature": "taxguard_docreq_missing(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_remind",
+  "signature": "taxguard_docreq_remind(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_resolve",
+  "signature": "taxguard_docreq_resolve(text,text,text,text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_review_queue",
+  "signature": "taxguard_docreq_review_queue(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_template_list",
+  "signature": "taxguard_docreq_template_list(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_docreq_template_upsert",
+  "signature": "taxguard_docreq_template_upsert(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_job_cancel",
+  "signature": "taxguard_job_cancel(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_job_claim",
+  "signature": "taxguard_job_claim(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_job_complete",
+  "signature": "taxguard_job_complete(text,text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_job_enqueue",
+  "signature": "taxguard_job_enqueue(text,text,text,jsonb,text,text,integer,integer,timestamp with time zone,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "jsonb",
+   "text",
+   "text",
+   "integer",
+   "integer",
+   "timestamp with time zone",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_job_fail",
+  "signature": "taxguard_job_fail(text,text,text,uuid,text,text,boolean)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text",
+   "boolean"
+  ]
+ },
+ {
+  "name": "taxguard_job_list",
+  "signature": "taxguard_job_list(text,text,text,text,text,integer,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_job_retry",
+  "signature": "taxguard_job_retry(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_categorize_transaction",
+  "signature": "taxguard_ledger_categorize_transaction(text,text,text,uuid,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_close_period",
+  "signature": "taxguard_ledger_close_period(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_create_accounts",
+  "signature": "taxguard_ledger_create_accounts(text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_finalize_reconciliation",
+  "signature": "taxguard_ledger_finalize_reconciliation(text,text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_general_ledger_exact",
+  "signature": "taxguard_ledger_general_ledger_exact(text,text,text,integer,text,jsonb)",
+  "definer": false,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_history",
+  "signature": "taxguard_ledger_history(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_ingest_transactions",
+  "signature": "taxguard_ledger_ingest_transactions(text,text,text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_open_period",
+  "signature": "taxguard_ledger_open_period(text,text,text,text,integer,date,date)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "date",
+   "date"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_post_entry_once",
+  "signature": "taxguard_ledger_post_entry_once(text,text,text,text,text,jsonb,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_read",
+  "signature": "taxguard_ledger_read(text,text,text,integer,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_reopen_period",
+  "signature": "taxguard_ledger_reopen_period(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_report_get",
+  "signature": "taxguard_ledger_report_get(text,text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_report_list",
+  "signature": "taxguard_ledger_report_list(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_report_save",
+  "signature": "taxguard_ledger_report_save(text,text,text,integer,date,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "date",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_reverse_entry_once",
+  "signature": "taxguard_ledger_reverse_entry_once(text,text,text,text,text,uuid,date,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "date",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_review_entry",
+  "signature": "taxguard_ledger_review_entry(text,text,text,uuid,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_set_account_active",
+  "signature": "taxguard_ledger_set_account_active(text,text,text,text,boolean)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "boolean"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_set_cleared",
+  "signature": "taxguard_ledger_set_cleared(text,text,text,uuid,uuid,boolean)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "uuid",
+   "boolean"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_start_reconciliation",
+  "signature": "taxguard_ledger_start_reconciliation(text,text,text,text,integer,date,date,bigint,bigint,bigint)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "date",
+   "date",
+   "bigint",
+   "bigint",
+   "bigint"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_trial_balance_exact",
+  "signature": "taxguard_ledger_trial_balance_exact(text,text,text,integer,date)",
+  "definer": false,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "date"
+  ]
+ },
+ {
+  "name": "taxguard_ledger_work_queue",
+  "signature": "taxguard_ledger_work_queue(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_legal_create",
+  "signature": "taxguard_legal_create(text,text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_legal_link_document",
+  "signature": "taxguard_legal_link_document(text,text,text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_legal_list",
+  "signature": "taxguard_legal_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_legal_transition",
+  "signature": "taxguard_legal_transition(text,text,text,text,integer,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_legal_update",
+  "signature": "taxguard_legal_update(text,text,text,text,integer,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_list_mfa_recoveries",
+  "signature": "taxguard_list_mfa_recoveries(text,text,text,text,integer,timestamp with time zone,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "timestamp with time zone",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_list_own_security_events",
+  "signature": "taxguard_list_own_security_events(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_list_own_sessions",
+  "signature": "taxguard_list_own_sessions(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_list_staff_invitations",
+  "signature": "taxguard_list_staff_invitations(text,text,text,integer,timestamp with time zone,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "timestamp with time zone",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_list_staff_members",
+  "signature": "taxguard_list_staff_members(text,text,text,integer,timestamp with time zone,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "timestamp with time zone",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_mfa_job_claim",
+  "signature": "taxguard_mfa_job_claim(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_mfa_job_enrollment_proof",
+  "signature": "taxguard_mfa_job_enrollment_proof(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_mfa_job_for_target",
+  "signature": "taxguard_mfa_job_for_target(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_mfa_job_report",
+  "signature": "taxguard_mfa_job_report(text,text,text,bigint,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "bigint",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_mfa_recovery_history",
+  "signature": "taxguard_mfa_recovery_history(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_mfa_recovery_step",
+  "signature": "taxguard_mfa_recovery_step(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_notification_pref_set",
+  "signature": "taxguard_notification_pref_set(text,text,text,text,text,boolean,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "boolean",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_notification_prefs",
+  "signature": "taxguard_notification_prefs(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_onb_client_ready",
+  "signature": "taxguard_onb_client_ready(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_onb_decide",
+  "signature": "taxguard_onb_decide(text,text,text,integer,text,text,text,boolean)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "text",
+   "boolean"
+  ]
+ },
+ {
+  "name": "taxguard_onb_get",
+  "signature": "taxguard_onb_get(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_onb_queue",
+  "signature": "taxguard_onb_queue(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_onb_save",
+  "signature": "taxguard_onb_save(text,text,text,integer,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_onb_submit",
+  "signature": "taxguard_onb_submit(text,text,text,integer,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_pay_apply_event",
+  "signature": "taxguard_pay_apply_event(text,text,text,text,text,text,text,bigint,text,boolean,timestamp with time zone)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "bigint",
+   "text",
+   "boolean",
+   "timestamp with time zone"
+  ]
+ },
+ {
+  "name": "taxguard_pay_reconciliation",
+  "signature": "taxguard_pay_reconciliation(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_portal_case_stages",
+  "signature": "taxguard_portal_case_stages(text,text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_portal_consultations",
+  "signature": "taxguard_portal_consultations(text,text,text,integer,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_portal_engagements",
+  "signature": "taxguard_portal_engagements(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_portal_signature_packages",
+  "signature": "taxguard_portal_signature_packages(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_add_deadline",
+  "signature": "taxguard_practice_add_deadline(text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_practice_add_note",
+  "signature": "taxguard_practice_add_note(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_add_tax_year",
+  "signature": "taxguard_practice_add_tax_year(text,text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_practice_assign",
+  "signature": "taxguard_practice_assign(text,text,text,text,integer,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_client_detail",
+  "signature": "taxguard_practice_client_detail(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_create_engagement",
+  "signature": "taxguard_practice_create_engagement(text,text,text,text,text,text,text,integer[])",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer[]"
+  ]
+ },
+ {
+  "name": "taxguard_practice_create_task",
+  "signature": "taxguard_practice_create_task(text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_practice_deadline_escalations",
+  "signature": "taxguard_practice_deadline_escalations(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_practice_list_clients",
+  "signature": "taxguard_practice_list_clients(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_practice_reassign_task",
+  "signature": "taxguard_practice_reassign_task(text,text,text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_resolve_deadline",
+  "signature": "taxguard_practice_resolve_deadline(text,text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_search",
+  "signature": "taxguard_practice_search(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_practice_set_client_status",
+  "signature": "taxguard_practice_set_client_status(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_set_client_type",
+  "signature": "taxguard_practice_set_client_type(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_set_engagement_status",
+  "signature": "taxguard_practice_set_engagement_status(text,text,text,text,text,integer,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_practice_set_task_status",
+  "signature": "taxguard_practice_set_task_status(text,text,text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_practice_unassign",
+  "signature": "taxguard_practice_unassign(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_privileged_session",
+  "signature": "taxguard_privileged_session(text,text,text,text[])",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text[]"
+  ]
+ },
+ {
+  "name": "taxguard_provision_client_identity",
+  "signature": "taxguard_provision_client_identity(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_rar_create",
+  "signature": "taxguard_rar_create(text,text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_rar_list_client",
+  "signature": "taxguard_rar_list_client(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_rar_queue",
+  "signature": "taxguard_rar_queue(text,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_rar_review",
+  "signature": "taxguard_rar_review(text,text,text,integer,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "integer",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_rate_limit_hit",
+  "signature": "taxguard_rate_limit_hit(text,text,integer,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_register_client_with_onboarding",
+  "signature": "taxguard_register_client_with_onboarding(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_request_mfa_recovery",
+  "signature": "taxguard_request_mfa_recovery(text,text,text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_retry_mfa_reset_job",
+  "signature": "taxguard_retry_mfa_reset_job(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_revoke_other_own_sessions",
+  "signature": "taxguard_revoke_other_own_sessions(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_revoke_own_session",
+  "signature": "taxguard_revoke_own_session(text,text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_revoke_session",
+  "signature": "taxguard_revoke_session(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_revoke_staff_invitation_proven",
+  "signature": "taxguard_revoke_staff_invitation_proven(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_schema_readiness",
+  "signature": "taxguard_schema_readiness(text[],text[],text[])",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text[]",
+   "text[]",
+   "text[]"
+  ]
+ },
+ {
+  "name": "taxguard_security_dispatch",
+  "signature": "taxguard_security_dispatch(text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_security_enqueue",
+  "signature": "taxguard_security_enqueue(text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_security_event_record",
+  "signature": "taxguard_security_event_record(text,text,text,text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_security_event_summary",
+  "signature": "taxguard_security_event_summary(text,text,timestamp with time zone,timestamp with time zone)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "timestamp with time zone",
+   "timestamp with time zone"
+  ]
+ },
+ {
+  "name": "taxguard_security_outbox_metrics",
+  "signature": "taxguard_security_outbox_metrics(text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_security_record",
+  "signature": "taxguard_security_record(text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_staff_notification_mark_read",
+  "signature": "taxguard_staff_notification_mark_read(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_staff_notifications_list",
+  "signature": "taxguard_staff_notifications_list(text,text,boolean,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "boolean",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_staff_onboarding_status",
+  "signature": "taxguard_staff_onboarding_status(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_super_admin_record_view",
+  "signature": "taxguard_super_admin_record_view(text,text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_conclusion_list",
+  "signature": "taxguard_tax_conclusion_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_conclusion_propose",
+  "signature": "taxguard_tax_conclusion_propose(text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_conclusion_readiness",
+  "signature": "taxguard_tax_conclusion_readiness(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_conclusion_review",
+  "signature": "taxguard_tax_conclusion_review(text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_conclusion_revise",
+  "signature": "taxguard_tax_conclusion_revise(text,text,uuid,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_conclusion_submit",
+  "signature": "taxguard_tax_conclusion_submit(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_conclusion_trace",
+  "signature": "taxguard_tax_conclusion_trace(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_evidence_trace",
+  "signature": "taxguard_tax_evidence_trace(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_form_map",
+  "signature": "taxguard_tax_form_map(text,text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_form_mapping_get",
+  "signature": "taxguard_tax_form_mapping_get(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_form_mapping_list",
+  "signature": "taxguard_tax_form_mapping_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_form_rule_draft",
+  "signature": "taxguard_tax_form_rule_draft(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_form_rule_get",
+  "signature": "taxguard_tax_form_rule_get(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_form_rule_list",
+  "signature": "taxguard_tax_form_rule_list(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_tax_form_rule_transition",
+  "signature": "taxguard_tax_form_rule_transition(text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_research_cite",
+  "signature": "taxguard_tax_research_cite(text,text,uuid,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_research_list",
+  "signature": "taxguard_tax_research_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_research_open",
+  "signature": "taxguard_tax_research_open(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_research_review",
+  "signature": "taxguard_tax_research_review(text,text,uuid,text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_tax_research_submit",
+  "signature": "taxguard_tax_research_submit(text,text,uuid,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_comparison",
+  "signature": "taxguard_tax_return_comparison(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_final_assign",
+  "signature": "taxguard_tax_return_final_assign(text,text,uuid,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_final_authorize",
+  "signature": "taxguard_tax_return_final_authorize(text,text,text,uuid,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_final_context",
+  "signature": "taxguard_tax_return_final_context(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_final_list",
+  "signature": "taxguard_tax_return_final_list(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_final_queue",
+  "signature": "taxguard_tax_return_final_queue(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_final_readiness",
+  "signature": "taxguard_tax_return_final_readiness(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_final_unassign",
+  "signature": "taxguard_tax_return_final_unassign(text,text,uuid,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_get",
+  "signature": "taxguard_tax_return_get(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_list",
+  "signature": "taxguard_tax_return_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_prepare",
+  "signature": "taxguard_tax_return_prepare(text,text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_qc_assign",
+  "signature": "taxguard_tax_return_qc_assign(text,text,uuid,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_qc_context",
+  "signature": "taxguard_tax_return_qc_context(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_qc_list",
+  "signature": "taxguard_tax_return_qc_list(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_qc_queue",
+  "signature": "taxguard_tax_return_qc_queue(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_qc_record",
+  "signature": "taxguard_tax_return_qc_record(text,text,uuid,jsonb,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "jsonb",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_qc_unassign",
+  "signature": "taxguard_tax_return_qc_unassign(text,text,uuid,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_review_queue",
+  "signature": "taxguard_tax_return_review_queue(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_risk_assess",
+  "signature": "taxguard_tax_return_risk_assess(text,text,uuid,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_risk_list",
+  "signature": "taxguard_tax_return_risk_list(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_signature_context",
+  "signature": "taxguard_tax_return_signature_context(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_signature_list",
+  "signature": "taxguard_tax_return_signature_list(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_signature_release",
+  "signature": "taxguard_tax_return_signature_release(text,text,text,uuid,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "uuid",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_signature_withdraw",
+  "signature": "taxguard_tax_return_signature_withdraw(text,text,uuid,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_stage_facts",
+  "signature": "taxguard_tax_return_stage_facts(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_template_draft",
+  "signature": "taxguard_tax_return_template_draft(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_template_get",
+  "signature": "taxguard_tax_return_template_get(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_template_list",
+  "signature": "taxguard_tax_return_template_list(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_template_transition",
+  "signature": "taxguard_tax_return_template_transition(text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_transition",
+  "signature": "taxguard_tax_return_transition(text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_verification_inputs",
+  "signature": "taxguard_tax_return_verification_inputs(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_verification_list",
+  "signature": "taxguard_tax_return_verification_list(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_return_verify",
+  "signature": "taxguard_tax_return_verify(text,text,uuid,jsonb,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "jsonb",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_coverage_get",
+  "signature": "taxguard_tax_rule_coverage_get(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_set_draft",
+  "signature": "taxguard_tax_rule_set_draft(text,text,jsonb,text,text[])",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb",
+   "text",
+   "text[]"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_set_get",
+  "signature": "taxguard_tax_rule_set_get(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_set_list",
+  "signature": "taxguard_tax_rule_set_list(text,text,integer)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "integer"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_set_transition",
+  "signature": "taxguard_tax_rule_set_transition(text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_test_add",
+  "signature": "taxguard_tax_rule_test_add(text,text,uuid,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_test_list",
+  "signature": "taxguard_tax_rule_test_list(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_test_remove",
+  "signature": "taxguard_tax_rule_test_remove(text,text,uuid,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_rule_test_run_record",
+  "signature": "taxguard_tax_rule_test_run_record(text,text,uuid,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_run_lineage",
+  "signature": "taxguard_tax_run_lineage(text,text,uuid)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid"
+  ]
+ },
+ {
+  "name": "taxguard_tax_run_list",
+  "signature": "taxguard_tax_run_list(text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_run_record",
+  "signature": "taxguard_tax_run_record(text,text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_run_review",
+  "signature": "taxguard_tax_run_review(text,text,uuid,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "uuid",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_source_list",
+  "signature": "taxguard_tax_source_list(text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_tax_source_register",
+  "signature": "taxguard_tax_source_register(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ },
+ {
+  "name": "taxguard_tax_source_verify",
+  "signature": "taxguard_tax_source_verify(text,text,text,text)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "text",
+   "text"
+  ]
+ },
+ {
+  "name": "taxguard_update_client_profile",
+  "signature": "taxguard_update_client_profile(text,text,jsonb)",
+  "definer": true,
+  "path": "search_path=pg_catalog, public, pg_temp",
+  "anon": false,
+  "authenticated": false,
+  "service": true,
+  "args": [
+   "text",
+   "text",
+   "jsonb"
+  ]
+ }
+]

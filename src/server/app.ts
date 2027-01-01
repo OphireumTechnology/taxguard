@@ -17,6 +17,7 @@ import {
   requireAal2,
   requireRoles,
 } from './middleware/auth';
+import { apiErrorHandler } from './apiErrorHandler';
 import { createAuthRouter } from './routes/localExperimentalAuth.routes';
 import { createClientRegistrationRouter } from './routes/clientRegistration.routes';
 import { createStaffAccessRouter } from './routes/staffAccess.routes';
@@ -311,7 +312,7 @@ export function createTaxGuardApp(db: TaxGuardDatabase): Express {
       });
       return;
     }
-    next(err);
+    apiErrorHandler(err, _req, res, next);
   });
 
   return app;

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { 
   Camera, 
   CameraOff, 
@@ -431,7 +432,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
   // 1. Stage: Pre-call device test and consent
   if (stage === 'pre_call') {
     return (
-      <div className="min-h-screen bg-[#06172C] py-8">
+      <div className="min-h-screen bg-[#06182B] py-8">
         <PreCallWaitingRoom
           roomTitle={room?.title || 'Confidential Tax Consultation'}
           referenceCode={room?.referenceCode || 'Not assigned'}
@@ -448,7 +449,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
   // 2. Stage: Client Waiting in lobby for host admission
   if (stage === 'waiting_for_host') {
     return (
-      <div className="min-h-screen bg-[#06172C] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#06182B] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-[#081E36] border border-[#244567] rounded-3xl p-8 text-center space-y-6 shadow-2xl">
           <div className="w-16 h-16 rounded-full bg-[#0D2746] border border-[#B98B32] flex items-center justify-center mx-auto text-[#E2B957]">
             <RefreshCw className="w-8 h-8 animate-spin" />
@@ -466,14 +467,14 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
             </p>
           </div>
 
-          <div className="bg-[#06172C] p-4 rounded-xl border border-[#244567] text-left text-xs space-y-1.5">
-            <div className="text-[#52657B] font-mono text-[10px]">CONSULTATION DOSSIER</div>
+          <div className="bg-[#06182B] p-4 rounded-xl border border-[#244567] text-left text-xs space-y-1.5">
+            <div className="text-[#52657B] font-mono text-xs">CONSULTATION DOSSIER</div>
             <div className="text-white font-semibold">{room?.title}</div>
             <div className="text-slate-400">Ref Code: <strong className="font-mono text-[#E2B957]">{room?.referenceCode}</strong></div>
             <div className="text-slate-400">Advisor: <strong>{room?.hostName || 'Not recorded'}</strong></div>
           </div>
 
-          <button
+          <button type="button"
             onClick={() => {
               stopAllMedia();
               setStage('pre_call');
@@ -490,7 +491,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
   // 3. Stage: Post-call wrap-up summary
   if (stage === 'post_call') {
     return (
-      <div className="min-h-screen bg-[#06172C] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#06182B] flex items-center justify-center p-4">
         <div className="max-w-lg w-full bg-[#FBF8F1] border-2 border-[#D8C9A5] rounded-3xl p-8 text-[#10233D] space-y-6 shadow-2xl">
           <div className="w-16 h-16 rounded-full bg-[#F4E7C3] border border-[#B98B32] flex items-center justify-center mx-auto text-[#B98B32]">
             <CheckCircle2 className="w-9 h-9" />
@@ -552,7 +553,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               <h1 className="font-serif font-bold text-sm text-[#F7F1E5] truncate max-w-xs sm:max-w-md">
                 {room?.title}
               </h1>
-              <span className="px-2 py-0.5 rounded-full bg-[#138A67]/20 border border-[#138A67] text-emerald-400 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-full bg-[#138A67]/20 border border-[#138A67] text-emerald-400 text-xs font-bold uppercase tracking-wider flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Live
               </span>
@@ -570,13 +571,13 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
 
         {/* Host Waiting Room Banner */}
         {isHost && waitingParticipants.length > 0 && (
-          <div className="bg-[#B98B32] text-[#06172C] px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-2 shadow-lg animate-bounce">
+          <div className="bg-[#B98B32] text-[#06182B] px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-2 shadow-lg animate-bounce">
             <Users className="w-4 h-4" />
             <span>{waitingParticipants[0].userName} is in the waiting room</span>
-            <button
+            <button type="button"
               disabled={isAdmitting === waitingParticipants[0].id}
               onClick={() => handleAdmitClient(waitingParticipants[0].id)}
-              className="px-2.5 py-0.5 rounded-lg bg-[#06172C] text-[#E2B957] text-[11px] font-bold hover:bg-[#0D2746]"
+              className="px-2.5 py-0.5 rounded-lg bg-[#06182B] text-[#E2B957] text-[11px] font-bold hover:bg-[#0D2746]"
             >
               {isAdmitting === waitingParticipants[0].id ? 'Admitting...' : 'Admit Now'}
             </button>
@@ -585,13 +586,13 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
 
         {/* Action controls right */}
         <div className="flex items-center gap-2">
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-300 bg-[#06172C] px-3 py-1.5 rounded-xl border border-[#244567]">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-300 bg-[#06182B] px-3 py-1.5 rounded-xl border border-[#244567]">
             <Lock className="w-3.5 h-3.5 text-[#E2B957]" />
             <span>DTLS 256-Bit Encrypted</span>
           </div>
 
           {isHost ? (
-            <button
+            <button type="button"
               onClick={() => setShowEndModal(true)}
               className="px-3.5 py-1.5 rounded-xl bg-[#B42318] hover:bg-[#912018] text-white font-bold text-xs flex items-center gap-1.5 shadow-md"
             >
@@ -599,7 +600,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               <span>End Consultation</span>
             </button>
           ) : (
-            <button
+            <button type="button"
               onClick={() => {
                 stopAllMedia();
                 setStage('post_call');
@@ -640,7 +641,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               </div>
 
               {/* Watermark badge on remote screen */}
-              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#06172C]/80 border border-[#244567] text-[10px] text-white font-mono pointer-events-none backdrop-blur-xs">
+              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#06182B]/80 border border-[#244567] text-xs text-white font-mono pointer-events-none backdrop-blur-xs">
                 {isHost ? 'CLIENT PARTICIPANT' : 'FIRM ADVISOR'} &bull; {room?.referenceCode}
               </div>
             </div>
@@ -665,7 +666,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               )}
 
               {/* Status badges */}
-              <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-[#06172C]/85 border border-[#244567] text-xs font-semibold text-white flex items-center gap-2 backdrop-blur-xs">
+              <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-[#06182B]/85 border border-[#244567] text-xs font-semibold text-white flex items-center gap-2 backdrop-blur-xs">
                 <span>{currentUser?.name || 'You'}</span>
                 {audioMuted && (
                   <span className="p-1 rounded bg-[#B42318] text-white">
@@ -679,9 +680,9 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
           {/* Bottom Floating Controls Bar */}
           <div className="flex items-center justify-center gap-3 py-2">
             <div className="bg-[#081E36]/95 backdrop-blur-md px-6 py-3 rounded-full border border-[#244567] shadow-2xl flex items-center gap-3">
-              <button
+              <button type="button"
                 onClick={handleToggleAudio}
-                className={`p-3 rounded-full transition-all ${
+                className={`p-3 rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   audioMuted ? 'bg-[#B42318] text-white' : 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
                 }`}
                 title={audioMuted ? 'Unmute Mic' : 'Mute Mic'}
@@ -689,9 +690,9 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 {audioMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
               </button>
 
-              <button
+              <button type="button"
                 onClick={handleToggleVideo}
-                className={`p-3 rounded-full transition-all ${
+                className={`p-3 rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   videoMuted ? 'bg-[#B42318] text-white' : 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
                 }`}
                 title={videoMuted ? 'Turn Camera On' : 'Turn Camera Off'}
@@ -699,10 +700,10 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 {videoMuted ? <CameraOff className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
               </button>
 
-              <button
+              <button type="button"
                 onClick={handleToggleScreenShare}
-                className={`p-3 rounded-full transition-all ${
-                  screenSharing ? 'bg-[#C99A3D] text-[#06172C]' : 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
+                className={`p-3 rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+                  screenSharing ? 'bg-[#D4A843] text-[#06182B]' : 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
                 }`}
                 title="Share Screen"
               >
@@ -712,11 +713,11 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               <div className="w-[1px] h-6 bg-[#244567] mx-1" />
 
               {/* Open Watermarked Document Review */}
-              <button
+              <button type="button"
                 onClick={() => setActiveSidePanel(activeSidePanel === 'document' ? 'none' : 'document')}
-                className={`px-4 py-2.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-4 py-2.5 rounded-full text-xs font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-1.5 ${
                   activeSidePanel === 'document'
-                    ? 'bg-[#E2B957] text-[#06172C] shadow-lg'
+                    ? 'bg-[#E2B957] text-[#06182B] shadow-lg'
                     : 'bg-[#0D2746] text-[#E2B957] hover:bg-[#14375D] border border-[#B98B32]'
                 }`}
               >
@@ -725,18 +726,18 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               </button>
 
               {/* Open In-Call Encrypted Chat */}
-              <button
+              <button type="button"
                 onClick={() => setActiveSidePanel(activeSidePanel === 'chat' ? 'none' : 'chat')}
-                className={`p-3 rounded-full transition-all relative ${
+                className={`p-3 rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] relative ${
                   activeSidePanel === 'chat'
-                    ? 'bg-[#C99A3D] text-[#06172C]'
+                    ? 'bg-[#D4A843] text-[#06182B]'
                     : 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
                 }`}
                 title="Session Chat"
               >
                 <MessageSquare className="w-5 h-5" />
                 {chatMessages.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#E2B957] text-[#06172C] text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#E2B957] text-[#06182B] text-xs font-bold flex items-center justify-center tabular-nums">
                     {chatMessages.length}
                   </span>
                 )}
@@ -748,12 +749,12 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
         {/* Side Panel: Either Watermarked Document Reviewer OR Chat */}
         {activeSidePanel === 'document' && (
           <aside className="w-full lg:w-[620px] bg-[#081E36] border-l border-[#244567] flex flex-col shrink-0 animate-fade-in">
-            <div className="p-3 bg-[#06172C] border-b border-[#244567] flex items-center justify-between">
+            <div className="p-3 bg-[#06182B] border-b border-[#244567] flex items-center justify-between">
               <span className="text-xs font-bold text-[#E2B957] uppercase tracking-wider flex items-center gap-1.5">
                 <FileText className="w-4 h-4" />
                 <span>Watermarked Document Review</span>
               </span>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setActiveSidePanel('none')}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
@@ -777,12 +778,12 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
 
         {activeSidePanel === 'chat' && (
           <aside className="w-full sm:w-80 bg-[#081E36] border-l border-[#244567] flex flex-col shrink-0 animate-fade-in">
-            <div className="p-3.5 bg-[#06172C] border-b border-[#244567] flex items-center justify-between">
+            <div className="p-3.5 bg-[#06182B] border-b border-[#244567] flex items-center justify-between">
               <span className="text-xs font-bold text-[#E2B957] uppercase tracking-wider flex items-center gap-1.5">
                 <MessageSquare className="w-4 h-4" />
                 <span>Session Chat &bull; Encrypted</span>
               </span>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setActiveSidePanel('none')}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
@@ -804,10 +805,10 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                     className={`p-3 rounded-xl max-w-[85%] space-y-1 ${
                       msg.senderId === participant?.id
                         ? 'ml-auto bg-[#0D2746] text-[#F7F1E5] border border-[#B98B32]'
-                        : 'mr-auto bg-[#06172C] text-slate-300 border border-[#244567]'
+                        : 'mr-auto bg-[#06182B] text-slate-300 border border-[#244567]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[10px] text-[#E2B957]">
+                    <div className="flex items-center justify-between text-xs text-[#E2B957]">
                       <span className="font-bold">{msg.senderName}</span>
                       <span>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                     </div>
@@ -818,18 +819,18 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
             </div>
 
             {/* Chat composer */}
-            <form onSubmit={handleSendChat} className="p-3 bg-[#06172C] border-t border-[#244567] flex gap-2">
+            <form onSubmit={handleSendChat} className="p-3 bg-[#06182B] border-t border-[#244567] flex gap-2">
               <input
                 type="text"
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
                 placeholder="Type message..."
-                className="flex-1 p-2 rounded-xl bg-[#081E36] border border-[#244567] text-xs text-white placeholder-slate-400 outline-none focus:border-[#C99A3D]"
+                className="flex-1 p-2 rounded-xl bg-[#081E36] border border-[#244567] text-xs text-white placeholder-slate-400 outline-none focus:border-[#D4A843]"
               />
-              <button
+              <button aria-label="Send message"
                 type="submit"
                 disabled={!chatInput.trim()}
-                className="p-2 rounded-xl bg-[#C99A3D] text-[#06172C] font-bold disabled:opacity-40 hover:bg-[#E2B957]"
+                className="p-2 rounded-xl bg-[#D4A843] text-[#06182B] font-bold disabled:opacity-40 hover:bg-[#E2B957]"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -840,7 +841,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
 
       {/* End Consultation & File Notes Modal (Host only) */}
       {showEndModal && (
-        <div className="fixed inset-0 z-50 bg-[#06172C]/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <DialogLayer label="Conclude Consultation Session" onClose={() => setShowEndModal(false)} className="fixed inset-0 z-50 bg-[#06182B]/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="max-w-lg w-full bg-[#FBF8F1] border-2 border-[#D8C9A5] rounded-2xl p-6 text-[#10233D] space-y-5 shadow-2xl animate-fade-in">
             <div className="flex items-start justify-between border-b border-[#D8C9A5] pb-3">
               <div>
@@ -851,7 +852,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                   Record closing advisor notes and follow-up deliverables for the client dossier.
                 </p>
               </div>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setShowEndModal(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700"
               >
@@ -869,7 +870,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                   value={consultationNotes}
                   onChange={e => setConsultationNotes(e.target.value)}
                   placeholder="Key decisions, tax planning strategies discussed, or filing recommendations..."
-                  className="w-full p-2.5 rounded-xl border border-[#D8C9A5] bg-white text-[#10233D] outline-none focus:ring-2 focus:ring-[#C99A3D]"
+                  className="w-full p-2.5 rounded-xl border border-[#D8C9A5] bg-white text-[#10233D] outline-none focus:ring-2 focus:ring-[#D4A843]"
                 />
               </div>
 
@@ -882,13 +883,13 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                   value={followUpTasks}
                   onChange={e => setFollowUpTasks(e.target.value)}
                   placeholder="Example: Client to upload 2025 Form 1099-NEC&#10;Advisor to prepare Draft Form 8879"
-                  className="w-full p-2.5 rounded-xl border border-[#D8C9A5] bg-white text-[#10233D] outline-none focus:ring-2 focus:ring-[#C99A3D]"
+                  className="w-full p-2.5 rounded-xl border border-[#D8C9A5] bg-white text-[#10233D] outline-none focus:ring-2 focus:ring-[#D4A843]"
                 />
               </div>
             </div>
 
             <div className="pt-3 border-t border-[#D8C9A5] flex items-center justify-end gap-3">
-              <button
+              <button type="button"
                 onClick={() => setShowEndModal(false)}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-[#52657B] hover:bg-[#F4E7C3]"
               >
@@ -903,7 +904,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               </BrandedButton>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

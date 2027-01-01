@@ -22,7 +22,7 @@ export const PublicV2Footer: React.FC<PublicV2FooterProps> = ({
             <span className="font-mono uppercase tracking-wider text-[11px] font-semibold text-black">Public Page 2 Preview Environment</span>
             <span>— Alternative Minimalist Presentation</span>
           </div>
-          <button
+          <button type="button"
             onClick={() => onNavigate('/')}
             className="text-black hover:underline font-medium text-xs inline-flex items-center gap-1"
           >
@@ -53,38 +53,38 @@ export const PublicV2Footer: React.FC<PublicV2FooterProps> = ({
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
-                <button onClick={() => onNavigate('/public-v2')} className="text-neutral-700 hover:text-black hover:underline">
+                <button type="button" onClick={() => onNavigate('/public-v2')} className="text-neutral-700 hover:text-black hover:underline">
                   Home (Overview)
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('/public-v2/about')} className="text-neutral-700 hover:text-black hover:underline">
+                <button type="button" onClick={() => onNavigate('/public-v2/about')} className="text-neutral-700 hover:text-black hover:underline">
                   About the Practice
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('/public-v2/services')} className="text-neutral-700 hover:text-black hover:underline">
+                <button type="button" onClick={() => onNavigate('/public-v2/services')} className="text-neutral-700 hover:text-black hover:underline">
                   Accounting & Tax Services
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('/public-v2/industries')} className="text-neutral-700 hover:text-black hover:underline">
+                <button type="button" onClick={() => onNavigate('/public-v2/industries')} className="text-neutral-700 hover:text-black hover:underline">
                   Industry Focus
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('/public-v2/resources')} className="text-neutral-700 hover:text-black hover:underline">
+                <button type="button" onClick={() => onNavigate('/public-v2/resources')} className="text-neutral-700 hover:text-black hover:underline">
                   Tax Calendar & Resources
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('/public-v2/accounting-assistant')} className="text-black font-semibold hover:underline inline-flex items-center gap-1">
+                <button type="button" onClick={() => onNavigate('/public-v2/accounting-assistant')} className="text-black font-semibold hover:underline inline-flex items-center gap-1">
                   <span>Accounting Assistant</span>
-                  <span className="px-1 py-0.2 bg-black text-white text-[9px] font-mono">DEMO</span>
+                  <span className="px-1 py-0.2 bg-black text-white text-xs font-mono">DEMO</span>
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('/public-v2/contact')} className="text-neutral-700 hover:text-black hover:underline">
+                <button type="button" onClick={() => onNavigate('/public-v2/contact')} className="text-neutral-700 hover:text-black hover:underline">
                   Contact & Inquiries
                 </button>
               </li>
@@ -98,7 +98,7 @@ export const PublicV2Footer: React.FC<PublicV2FooterProps> = ({
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
-                <button onClick={() => onNavigate('/public-v2/portals')} className="text-neutral-700 hover:text-black hover:underline">
+                <button type="button" onClick={() => onNavigate('/public-v2/portals')} className="text-neutral-700 hover:text-black hover:underline">
                   Portal Directory (29 Roles)
                 </button>
               </li>
@@ -124,7 +124,7 @@ export const PublicV2Footer: React.FC<PublicV2FooterProps> = ({
               </li>
             </ul>
             <div className="pt-2">
-              <button
+              <button type="button"
                 onClick={onOpenConsultation}
                 className="w-full py-2 px-3 bg-black text-white text-xs font-medium hover:bg-neutral-800 transition-colors text-center"
               >
@@ -173,7 +173,7 @@ export const PublicV2Footer: React.FC<PublicV2FooterProps> = ({
           <p>
             <strong>Professional Practice Notice:</strong> {COMPANY_BRANDING.legalName} provides professional accounting, tax preparation, bookkeeping, and business consulting services. This website and its interactive demonstration components (including the {COMPANY_BRANDING.shortName} Accounting Guidance Assistant and sample portal environments) are presented for educational and demonstration purposes. Information provided on this site does not constitute formal tax, legal, or investment advice and does not establish a confidential CPA-client or accountant-client relationship until an engagement letter is countersigned.
           </p>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-neutral-500 font-mono text-[10px] pt-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-neutral-500 font-mono text-xs pt-2">
             <span>© {new Date().getFullYear()} {COMPANY_BRANDING.legalName}. All rights reserved.</span>
             <span>Monochrome Public Page 2 Edition</span>
           </div>

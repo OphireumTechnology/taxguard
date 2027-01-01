@@ -59,6 +59,7 @@ export function createTaxEngineRouter(deps: { store?: () => TaxEngineStore; auth
   router.get('/cases/:caseId/conclusions', run(async req => ({ items: await store().conclusions(t(req), u(req), req.params.caseId), returnUse: 'BLOCKED' })));
   router.post('/cases/:caseId/conclusions', run(req => store().proposeConclusion(t(req), u(req), req.params.caseId, req.body), 201));
   router.get('/cases/:caseId/conclusions/readiness', run(req => store().conclusionReadiness(t(req), u(req), req.params.caseId)));
+  router.get('/cases/:caseId/evidence', run(async req => ({ items: await store().caseEvidence(t(req), u(req), req.params.caseId) })));
   router.get('/cases/:caseId/evidence-trace', run(req => store().traceEvidence(t(req), u(req), req.params.caseId, String(req.query.ref ?? ''))));
   router.get('/conclusions/:conclusionId/trace', run(req => store().traceConclusion(t(req), u(req), req.params.conclusionId)));
   router.post('/conclusions/:conclusionId/revise', run(req => store().reviseConclusion(t(req), u(req), req.params.conclusionId, req.body), 201));
@@ -118,6 +119,14 @@ export function createTaxEngineRouter(deps: { store?: () => TaxEngineStore; auth
   router.post('/returns/:returnVersionId/signature-package', run(async req => store().releaseSignaturePackage(t(req), u(req),
     sessionHash(req, 'TAX_RETURN_SIGNATURE_SESSION_REQUIRED'), req.params.returnVersionId, req.body), 201));
   router.post('/returns/:returnVersionId/signature-package/withdraw', run(req => store().withdrawSignaturePackage(t(req), u(req), req.params.returnVersionId, textOf(req.body?.reason, 500))));
+  // External evidence is manual attestation only. The tax-engine cutover requires the additional proposal.
+  router.get('/returns/:returnVersionId/external-evidence', run(req => store().externalReturnStatus(t(req), u(req), req.params.returnVersionId)));
+  router.post('/returns/:returnVersionId/external-evidence', run(req => store().recordExternalSignature(t(req), u(req),
+    sessionHash(req, 'TAX_EXTERNAL_SESSION_REQUIRED'), req.params.returnVersionId, req.body), 201));
+  router.post('/returns/:returnVersionId/external-evidence/review', run(req => store().reviewExternalSignature(t(req), u(req),
+    sessionHash(req, 'TAX_EXTERNAL_SESSION_REQUIRED'), req.params.returnVersionId, req.body)));
+  router.post('/returns/:returnVersionId/filing-preparation', run(req => store().prepareExternalFiling(t(req), u(req),
+    sessionHash(req, 'TAX_EXTERNAL_SESSION_REQUIRED'), req.params.returnVersionId, req.body), 201));
   router.post('/returns/:returnVersionId/:action(submit|approve|return)', run(req => store().transitionReturn(t(req), u(req), req.params.returnVersionId,
     req.params.action as 'submit' | 'approve' | 'return', note(req.body?.note))));
   router.get('/runs/:runId/lineage', run(req => store().runLineage(t(req), u(req), req.params.runId)));
@@ -132,6 +141,20 @@ export function createTaxEngineRouter(deps: { store?: () => TaxEngineStore; auth
   router.post('/research/:memoId/submit', run(req => store().submitResearch(t(req), u(req), req.params.memoId, textOf(req.body?.conclusion, 8000), versionOf(req.body?.version))));
   router.post('/research/:memoId/:decision(approve|reject)', run(req => store().reviewResearch(t(req), u(req), req.params.memoId,
     req.params.decision as 'approve' | 'reject', textOf(req.body?.note, 2000), versionOf(req.body?.version))));
+  // Work papers of a case, and everything in it that waits for a decision (proposal 20261228090000).
+  router.get('/cases/:caseId/workpapers', run(async req => ({ items: await store().workpapers(t(req), u(req), req.params.caseId), returnUse: 'BLOCKED' })));
+  router.post('/cases/:caseId/workpapers', run(req => store().createWorkpaper(t(req), u(req), req.params.caseId, req.body), 201));
+  router.get('/cases/:caseId/review-queue', run(req => store().caseReviewQueue(t(req), u(req), req.params.caseId)));
+  router.post('/workpapers/:workpaperId/revise', run(req => store().reviseWorkpaper(t(req), u(req), req.params.workpaperId, req.body), 201));
+  router.post('/workpapers/:workpaperId/submit', run(req => store().submitWorkpaper(t(req), u(req), req.params.workpaperId)));
+  router.post('/workpapers/:workpaperId/:decision(approve|return)', run(req => store().reviewWorkpaper(t(req), u(req), req.params.workpaperId,
+    req.params.decision as 'approve' | 'return', typeof req.body?.note === 'string' ? req.body.note : '')));
+  // Tax planning of a case (proposal 20261231090000): projections under the rules of a stored calculation, for staff only.
+  router.get('/cases/:caseId/plans', run(async req => ({ items: await store().plans(t(req), u(req), req.params.caseId), returnUse: 'BLOCKED' })));
+  router.post('/cases/:caseId/plans', run(req => store().createPlan(t(req), u(req), req.params.caseId, req.body), 201));
+  router.post('/plans/:planId/withdraw', run(req => store().withdrawPlan(t(req), u(req), req.params.planId)));
+  router.post('/plans/:planId/:decision(approve|return)', run(req => store().reviewPlan(t(req), u(req), req.params.planId,
+    req.params.decision as 'approve' | 'return', typeof req.body?.note === 'string' ? req.body.note : '')));
   // Case readiness diagnostics and risk assessments (proposals 20261018160000 and 20261018170000). The database decides
   // severity, scope, who may acknowledge and the risk outcome; neither makes a return usable.
   router.get('/cases/:caseId/diagnostics', run(req => store().diagnostics(t(req), u(req), req.params.caseId)));

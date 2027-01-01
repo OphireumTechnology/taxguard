@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "antigravity-mr48-complete",
+  "generatedAt": "2026-12-26T18:07:42.538Z",
+  "branch": "antigravity/mr48-complete-system",
+  "baseCommit": "6b869a64a3ee58cce5c1ba1ec30cc20046228dc8",
+  "trackedFilesCount": 2835,
+  "metrics": {
+    "requirementsTotal": 230,
+    "sourceImplementation": "130/230 (56.5%)",
+    "automatedValidation": "60/230 (26.1%)",
+    "permanentDatabase": "14/145 (9.7%)",
+    "apiIntegration": "59/235 (25.1%)",
+    "frontendIntegration": "19/47 (40.4%)",
+    "portalFeaturesBaseline": "38/57 (66.67%)",
+    "aiAgentsTotal": 61,
+    "aiAgentA39": "RESERVED_FAIL_CLOSED_503",
+    "stagesTotal": 18,
+    "migrationsTotal": 145,
+    "rpcFunctionsInventoried": 130,
+    "devSchemaTables": 53,
+    "providersListed": 17,
+    "providersCommissioned": 0
+  },
+  "decisions": {
+    "development": "GO_FOR_REVIEW",
+    "staging": "NO-GO",
+    "production": "NO-GO",
+    "liveFiling": "NO-GO"
+  }
+}

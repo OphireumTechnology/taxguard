@@ -12,6 +12,8 @@ import { requireActiveClientOwnership } from './durableClientOwnership';
  * Activation, status transitions and stage movement stay with the professional gates.
  */
 const IDENTIFIER = /^[A-Za-z0-9_-]{1,128}$/;
+// Every operation here only reads and writes this database, so a concurrent update may be repeated.
+const CONFLICT_RETRY = { conflictRetries: 4 } as const;
 const MIN_TAX_YEAR = 2000;
 const MAX_TAX_YEAR = 2100; // the same bounds taxguard_practice_create_engagement and _add_tax_year enforce
 
@@ -66,7 +68,7 @@ export class DurableEngagementRepository {
       if (result.rowCount !== 1) throw new Error('ENGAGEMENT_WRITE_FAILED');
       await audit(tx, clientId, 'CLIENT_ENGAGEMENT_DRAFT_CREATED', { engagementId, type: 'tax_preparation' });
       return { engagementId, status: result.rows[0].status, version: result.rows[0].version };
-    });
+    }, CONFLICT_RETRY);
   }
 
   async listOwnEngagements(scope: AuthorizedDatabaseScope, clientId: string): Promise<ClientEngagementSummary[]> {
@@ -79,7 +81,7 @@ export class DurableEngagementRepository {
         [tx.scope.tenantId, clientId],
       );
       return result.rows.map(row => ({ engagementId: row.engagement_id, status: row.status, version: row.version }));
-    });
+    }, CONFLICT_RETRY);
   }
 
   async listOwnTaxYears(scope: AuthorizedDatabaseScope, clientId: string, engagementId: string): Promise<ClientTaxYearSummary[]> {
@@ -98,7 +100,7 @@ export class DurableEngagementRepository {
         [tx.scope.tenantId, clientId, engagementId],
       );
       return result.rows.map(row => ({ taxYear: row.tax_year, status: row.status, activeStage: row.active_stage }));
-    });
+    }, CONFLICT_RETRY);
   }
 
   /** Adds a tax year to one of the client's own draft engagements. The canonical unique key prevents duplicates. */
@@ -120,6 +122,6 @@ export class DurableEngagementRepository {
       if (result.rowCount !== 1) throw new Error('TAX_YEAR_ALREADY_EXISTS');
       await audit(tx, clientId, 'CLIENT_TAX_YEAR_ADDED', { engagementId, taxYear });
       return { engagementId, taxYear, status: 'active', activeStage: null };
-    });
+    }, CONFLICT_RETRY);
   }
 }

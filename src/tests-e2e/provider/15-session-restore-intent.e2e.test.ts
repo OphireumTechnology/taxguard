@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { api, closeBrowser, dumpOnFailure, durableSession, newSession, ORIGIN, providerControl, providerToken, type Session } from '../helpers';
+import { api, closeBrowser, dumpOnFailure, durableSession, loaded, newSession, ORIGIN, providerControl, providerToken, type Session } from '../helpers';
 
 // Self-registration is allowed from the client portal only (owner decision 2026-10-18). These cases cover the
 // paths around a sign-in rather than the sign-in form itself: simultaneous first sign-ins, a provider sign-out
@@ -31,7 +31,7 @@ async function passwordSignIn(s: Session, path: '/portal/login' | '/staff/login'
     await s.page.getByRole('button', { name: 'Sign In Securely', exact: true }).click();
   }
 }
-const settle = (s: Session) => s.page.waitForLoadState('networkidle').then(() => s.page.waitForTimeout(1500));
+const settle = (s: Session) => loaded(s);
 
 beforeAll(async () => {
   for (const n of ['b2', 'b3', 'b4', 'b5'])

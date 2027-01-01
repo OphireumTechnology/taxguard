@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { ORIGIN, api, apiLogin, C, closeBrowser, dumpOnFailure, ensureStaffed, FOREIGN_CLIENT, newSession, realErrors, sees, sessionWithToken, staffLogin, UNASSIGNED_CLIENT, type Session } from './helpers';
+import { ORIGIN, api, apiLogin, C, chooseTaxYear, closeBrowser, dumpOnFailure, ensureStaffed, FOREIGN_CLIENT, newSession, realErrors, sees, sessionWithToken, staffLogin, UNASSIGNED_CLIENT, type Session } from './helpers';
 
 // Phase 13A contracts in the browser on the real server with PostgreSQL (synthetic users only):
 // C3 client stages 04-08, C1 consultation history, C5 consultation rooms, C6 notification
@@ -32,14 +32,14 @@ describe('C3 client stages 04-08', () => {
     const s = await sessionWithToken(clientToken, '/portal/dashboard#nav=stage_04');
     const seen = dialogs(s);
     const view = s.page.getByTestId('client-case-stage-4');
-    await view.waitFor();
+    await view.waitFor(); await chooseTaxYear(s.page, 2025);
     const choose = view.getByRole('combobox');
     if (await choose.count()) await choose.selectOption({ index: 1 });
     await view.getByText(/current stage 09/).waitFor();
     for (const stage of [4, 5, 6, 7, 8]) {
       await s.page.goto(ORIGIN + '/portal/dashboard#nav=stage_0' + stage); await s.page.reload();
       const v = s.page.getByTestId('client-case-stage-' + stage);
-      await v.waitFor();
+      await v.waitFor(); await chooseTaxYear(s.page, 2025);
       if (await v.getByRole('combobox').count()) await v.getByRole('combobox').selectOption({ index: 1 });
       await v.getByText('Completed', { exact: false }).first().waitFor();
       const t = await v.innerText();

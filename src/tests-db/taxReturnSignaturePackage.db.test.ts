@@ -6,9 +6,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pgRpc, startDatabase, type TestDatabase } from './harness';
 import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { CaseStore } from '../server/taxguard/practice/caseStore';
+import { CaseFollowUpStore } from '../server/taxguard/practice/caseFollowUpStore';
 import { createTaxEngineRouter } from '../server/routes/taxEngine.routes';
 import { TaxEngineStore } from '../server/taxguard/taxEngine/taxEngineStore';
 import { TAX_ENGINE_VERSION } from '../server/taxguard/taxEngine/ruleSetDefinition';
+import { PgWorkforceEnvironment } from '../server/ai/workforce/productionWorkforceEnvironment';
+import { PgGovernanceDatabase } from '../server/ai/governance/SqlGovernanceStore';
 import { syntheticRuleSet, SYNTHETIC_SOURCE_ID } from '../server/taxguard/taxEngine/syntheticFixtures';
 
 // Block 74: Stage 11 signature packages (proposal 20261019190000, review only) over HTTP on real PostgreSQL with every
@@ -186,6 +189,10 @@ const portal = async (uid: string, client = C, tenantId = T) => {
   return r.error ? { error: r.error.message } : r.data as any[];
 };
 
+// What the agents A34 to A38 read about the returns of the case, in place of trusting a typed statement.
+const recorded = async (tenant = T) => (await new PgWorkforceEnvironment(new PgGovernanceDatabase(db.pool), async uid => ({ uid, tenant_id: tenant }))
+  .loadPreparationFacts({ tenant_id: tenant, tax_case_id: caseId } as never, true));
+
 describe('Stage 11 signature package (no signing)', () => {
   it('fails closed: only an independent holder of the release authority, in a recent AAL2 session, under the owner consent text', async () => {
     expect(await readiness()).toMatchObject({ stage10: 'AUTHORIZED', stage11: 'CLIENT_SIGNATURE_REQUIRED', signature: 'NOT_AVAILABLE', returnUse: 'BLOCKED',
@@ -195,6 +202,7 @@ describe('Stage 11 signature package (no signing)', () => {
     expect(context.status, JSON.stringify(context.body)).toBe(200);
     expect(context.body).toMatchObject({ consent: null, releasable: { releasable: true, authorizationId }, signature: 'NOT_AVAILABLE', returnUse: 'BLOCKED',
       candidates: [{ uid: 'rv-client', name: 'Synthetic Taxpayer' }, { uid: 'rv-client2', name: 'Synthetic Spouse' }] });
+    expect((await recorded()).returns).toMatchObject({ authorized: 1, released: 0, signed: 0 });
     // The preparer of the version may not release it, whatever their session.
     expect((await release('rv-prep', await session('rv-prep'), releaseBody())).body.code).toBe('TAX_RETURN_SIGNATURE_NOT_INDEPENDENT');
     for (const sessionToken of [undefined, 'tg_service_' + 'a'.repeat(64), 'synthetic-process-local-session']) {
@@ -231,6 +239,11 @@ describe('Stage 11 signature package (no signing)', () => {
     expect((await release('rv-fa', faToken, releaseBody(2))).body.code).toBe('TAX_RETURN_SIGNATURE_CONSENT_CHANGED');
     for (const signers of [['rv-mgr'], ['rv-other'], ['rv-gone'], ['rv-nobody'], ['rv-client', 'rv-foreign']])
       expect((await release('rv-fa', faToken, releaseBody(1, signers))).body.code, signers.join()).toBe('TAX_RETURN_SIGNATURE_SIGNER_INVALID');
+    // An open point of the case (proposal 20270101120000) also stops the release, until another person closes its answer.
+    const points = new CaseFollowUpStore(pgRpc(db.pool)), { exceptionId } = await points.openException(T, caseId, 'rv-prep', 'rv-open-point-1', { kind: 'OTHER', summary: 'Synthetic point found late' });
+    expect((await release('rv-fa', faToken, releaseBody())).body.code).toBe('CASE_EXCEPTIONS_OPEN');
+    await points.moveException(T, caseId, 'rv-prep', exceptionId, { action: 'answer', version: 1, note: 'Synthetic answer' });
+    await points.moveException(T, caseId, 'rv-rev', exceptionId, { action: 'close', version: 2, note: 'Synthetic answer checked' });
     const done = await release('rv-fa', faToken, releaseBody());
     expect(done.status, JSON.stringify(done.body)).toBe(201);
     expect(done.body).toMatchObject({ authorizationId, consentVersion: 1, signerUids: ['rv-client'], releasedBy: 'rv-fa', withdrawnAt: null,
@@ -264,11 +277,97 @@ describe('Stage 11 signature package (no signing)', () => {
     as('rv-client'); expect((await call('GET', `/returns/${version}/signature-context`)).status).toBeGreaterThanOrEqual(400);
   });
 
+  it('records scoped manual evidence, requires a distinct reviewer, and prepares but never transmits', async () => {
+    const external = '/returns/' + version + '/external-evidence';
+    const filing = '/returns/' + version + '/filing-preparation';
+    const runAs = (uid: string, sessionToken: string | undefined, route: string, body: unknown) => {
+      as(uid, T, sessionToken); return call('POST', route, body);
+    };
+    const state = async () => { as('rv-rev'); const r = await call('GET', external); expect(r.status).toBe(200); return r.body; };
+    const status = await state();
+    expect(await recorded()).toMatchObject({ serious_diagnostics: 0, returns: { current: 1, approved: 1, quality_passed: 1, authorized: 1, released: 1, signed: 0 } });
+    expect((await recorded(T2)).returns).toEqual({ current: 0, approved: 0, quality_passed: 0, authorized: 0, released: 0, signed: 0 });
+    expect(status).toMatchObject({ packageCurrent: true, requiredSigners: 1, attestedSigners: 0, signatureProvider: null, returnUse: 'BLOCKED' });
+    const receipt = { packageId: status.packageId, providerId: 'synthetic-esign', configVersion: 1, signerUid: 'rv-client',
+      formsSha256: status.formsSha256, receiptId: 'synthetic-event-1', receiptSha256: 'd'.repeat(64) };
+    const prep = { packageId: status.packageId, providerId: 'synthetic-filing', configVersion: 1,
+      formsSha256: status.formsSha256, acknowledgePreparationOnly: true };
+    expect((await runAs('rv-fa', faToken, external, receipt)).body.code).toBe('TAX_EXTERNAL_ACTOR_REQUIRED');
+    await db.pool.query(`INSERT INTO taxguard_tax_approval_policies(tenant_id,function_code,policy_version,requires_eligibility,requires_designation,
+      requires_case_assignment,accepted_credentials,eligibility_text,approved_by) VALUES ($1,'RETURN_EXTERNAL_EVIDENCE',1,false,true,true,'{}',
+      'Synthetic evidence policy for tests only.', 'rv-owner');
+      INSERT INTO taxguard_tax_function_designations(tenant_id,person_uid,function_code,policy_version,designation_reference,designated_by)
+      VALUES ($1,'rv-fa','RETURN_EXTERNAL_EVIDENCE',1,'synthetic-evidence-maker','rv-owner'),($1,'rv-rev','RETURN_EXTERNAL_EVIDENCE',1,'synthetic-evidence-checker','rv-owner')`.replaceAll('$1', "'"+T+"'"));
+    expect((await runAs('rv-fa', faToken, external, receipt)).body.code).toBe('TAX_EXTERNAL_PROVIDER_DISABLED');
+    await db.pool.query(`INSERT INTO taxguard_external_provider_commissions(tenant_id,kind,config_version,provider_id,enabled,approval_reference,created_by,approved_by)
+      VALUES ($1,'SIGNATURE',1,'synthetic-esign',true,'synthetic-owner-approval','rv-author','rv-owner'),
+      ($1,'FILING',1,'synthetic-filing',true,'synthetic-owner-approval','rv-author','rv-owner')`, [T]);
+    expect((await runAs('rv-fa', undefined, external, receipt)).status).toBe(403);
+    expect((await runAs('rv-fa', await session('rv-fa', 70, 3600), external, receipt)).status).toBe(403);
+    expect((await runAs('rv-prep', await session('rv-prep', 70), external, receipt)).status).toBe(403);
+    for (const invalid of [{ ...receipt, signerUid: 'rv-other' }, { ...receipt, formsSha256: 'e'.repeat(64) },
+      { ...receipt, configVersion: 2 }, { ...receipt, providerId: 'wrong' }, { ...receipt, verified: true },
+      { ...receipt, receiptSha256: 'invalid' }]) {
+      expect((await runAs('rv-fa', faToken, external, invalid)).body.code).toBe('TAX_EXTERNAL_INPUT_INVALID');
+    }
+    expect((await runAs('rv-fa', faToken, filing, prep)).body.code).toBe('TAX_EXTERNAL_EVIDENCE_INCOMPLETE');
+    const submitted = await runAs('rv-fa', faToken, external, receipt);
+    expect(submitted.status, JSON.stringify(submitted.body)).toBe(201);
+    const { evidenceId } = submitted.body;
+    expect((await recorded()).returns!.signed).toBe(0); // recorded, but nobody has checked it
+    expect(submitted.body).toMatchObject({ status: 'RECORDED_UNVERIFIED', returnUse: 'BLOCKED' });
+    expect((await runAs('rv-fa', faToken, external, receipt)).body.evidenceId).toBe(evidenceId);
+    expect((await runAs('rv-fa', faToken, external, { ...receipt, receiptSha256: 'f'.repeat(64) })).body.code).toBe('TAX_EXTERNAL_RECEIPT_CONFLICT');
+    const review = { evidenceId, decision: 'ATTESTED', reviewReference: 'synthetic-independent-check', receiptSha256: receipt.receiptSha256 };
+    expect((await runAs('rv-fa', faToken, external + '/review', review)).body.code).toBe('TAX_EXTERNAL_ACTOR_REQUIRED');
+    const reviewerToken = await session('rv-rev', 70);
+    expect((await runAs('rv-rev', reviewerToken, external + '/review', { ...review, receiptSha256: 'e'.repeat(64) })).body.code).toBe('TAX_EXTERNAL_RECEIPT_CONFLICT');
+    expect((await runAs('rv-fa', faToken, filing, prep)).body.code).toBe('TAX_EXTERNAL_EVIDENCE_INCOMPLETE');
+    const reviewed = await runAs('rv-rev', reviewerToken, external + '/review', review);
+    expect(reviewed.status, JSON.stringify(reviewed.body)).toBe(200);
+    expect((await recorded()).returns!.signed).toBe(1);
+    expect(reviewed.body).toMatchObject({ status: 'ATTESTED', verification: 'MANUAL_ATTESTATION_ONLY', returnUse: 'BLOCKED' });
+    expect((await runAs('rv-rev', reviewerToken, external + '/review', review)).body).toEqual(reviewed.body);
+    expect((await runAs('rv-rev', reviewerToken, external + '/review', { ...review, decision: 'REJECTED' })).body.code).toBe('TAX_EXTERNAL_REVIEW_CONFLICT');
+    expect((await runAs('rv-fa', faToken, filing, { ...prep, acknowledgePreparationOnly: false })).body.code).toBe('TAX_EXTERNAL_INPUT_INVALID');
+    const prepared = await runAs('rv-fa', faToken, filing, prep);
+    expect(prepared.status, JSON.stringify(prepared.body)).toBe(201);
+    expect(prepared.body).toMatchObject({ status: 'PREPARED_NOT_TRANSMITTED', signature: 'NOT_AVAILABLE', filing: 'NOT_TRANSMITTED', returnUse: 'BLOCKED' });
+    expect((await runAs('rv-fa', faToken, filing, prep)).body).toEqual(prepared.body);
+    expect(await state()).toMatchObject({ attestedSigners: 1, preparationCurrent: true, items: [{ evidenceId, status: 'ATTESTED' }], returnUse: 'BLOCKED' });
+    expect(await readiness()).toMatchObject({ signature: 'NOT_AVAILABLE', returnUse: 'BLOCKED' });
+    as('rv-other'); expect((await call('GET', external)).status).toBeGreaterThanOrEqual(400);
+    as('rv-foreign', T2); expect((await call('GET', external)).status).toBe(404);
+    const history = await db.pool.query(`SELECT action,count(*)::int AS n FROM taxguard_audit_log
+      WHERE tenant_id=$1 AND action IN ('TAX_EXTERNAL_SIGNATURE_EVIDENCE_RECORDED','TAX_EXTERNAL_SIGNATURE_EVIDENCE_REVIEWED','TAX_EXTERNAL_FILING_PREPARED')
+      GROUP BY action`, [T]);
+    expect(history.rows).toHaveLength(3); expect(history.rows.every(r => r.n === 1)).toBe(true);
+    const rollback = (await import('node:fs/promises')).readFile('docs/proposed-migrations/rollback/20261223120000_taxguard_canonical_external_evidence.rollback.sql','utf8');
+    await expect(db.pool.query(await rollback)).rejects.toThrow('ROLLBACK_REFUSED_DATA_PRESENT');
+    const entryGrants = await db.pool.query(`SELECT proname,has_function_privilege('service_role',p.oid,'EXECUTE') AS service,
+      has_function_privilege('anon',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') AS client
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND proname LIKE 'taxguard_external_%'`);
+    expect(entryGrants.rows.filter(r => r.client)).toEqual([]);
+    expect(entryGrants.rows.filter(r => r.service).map(r => r.proname).sort()).toEqual([
+      'taxguard_external_filing_prepare','taxguard_external_return_status','taxguard_external_signature_record','taxguard_external_signature_review']);
+    for (const table of ['taxguard_external_provider_commissions','taxguard_return_external_signature_evidence','taxguard_return_external_signature_reviews','taxguard_return_filing_preparations']) {
+      await expect(db.pool.query('DELETE FROM ' + table)).rejects.toThrow('TAX_EXTERNAL_HISTORY_IMMUTABLE');
+      const grants = await db.pool.query(`SELECT rolname FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')
+        AND has_table_privilege(rolname,$1,'SELECT,INSERT,UPDATE,DELETE')`, ['public.'+table]);
+      expect(grants.rows).toEqual([]);
+    }
+    await db.pool.query(`INSERT INTO taxguard_external_provider_commissions(tenant_id,kind,config_version,provider_id,enabled,approval_reference,created_by,approved_by)
+      VALUES ($1,'FILING',2,'synthetic-filing',false,'synthetic-disable-approval','rv-author','rv-owner')`, [T]);
+    expect(await state()).toMatchObject({ preparationCurrent: false, filingProvider: null, returnUse: 'BLOCKED' });
+    expect((await runAs('rv-fa', faToken, filing, prep)).body.code).toBe('TAX_EXTERNAL_PROVIDER_DISABLED');
+  });
+
   it('a package lapses with its Stage 10 decision or the consent text, is withdrawn once, and is released again only after a new decision', async () => {
     await diagnoseCase(); // a newer diagnostics run: the decision is no longer current, so neither is the package
     const lapsed = await readiness();
     expect(lapsed).toMatchObject({ stage10: 'FINAL_AUTHORIZATION_REQUIRED', stage11: 'NOT_STARTED',
       signaturePackage: { current: false, reasons: ['FINAL_AUTHORIZATION_NOT_CURRENT'] } });
+    expect((await recorded()).returns).toEqual({ current: 1, approved: 1, quality_passed: 0, authorized: 0, released: 0, signed: 0 });
     expect(await portal('rv-client')).toEqual([]);
     expect((await release('rv-fa', faToken, releaseBody())).body.code).toBe('TAX_RETURN_SIGNATURE_NOT_AUTHORIZED'); // checked before the live package
     expect((await withdraw('rv-prep', 'Synthetic withdrawal attempt.')).body.code).toBe('TAX_RETURN_SIGNATURE_WITHDRAWER_REQUIRED');
@@ -288,11 +387,45 @@ describe('Stage 11 signature package (no signing)', () => {
     expect(again.status, JSON.stringify(again.body)).toBe(201);
     expect(again.body).toMatchObject({ authorizationId: second, signerUids: ['rv-client', 'rv-client2'] });
     expect(await portal('rv-client2')).toHaveLength(1);
+    // A joint package must collect both receipts; a rejected receipt does not satisfy either signer.
+    const ext = '/returns/' + version + '/external-evidence', filing = '/returns/' + version + '/filing-preparation';
+    as('rv-fa', T, faToken); const joint = (await call('GET', ext)).body;
+    expect(joint).toMatchObject({ requiredSigners: 2, attestedSigners: 0, preparationId: null });
+    await db.pool.query(`INSERT INTO taxguard_external_provider_commissions(tenant_id,kind,config_version,provider_id,enabled,approval_reference,created_by,approved_by)
+      VALUES ($1,'FILING',3,'synthetic-filing',true,'synthetic-recommission','rv-author','rv-owner')`, [T]);
+    const jointPrep = { packageId: joint.packageId, providerId: 'synthetic-filing', configVersion: 3,
+      formsSha256: joint.formsSha256, acknowledgePreparationOnly: true };
+    const jointReceipt = (signerUid: string, receiptId: string) => ({ packageId: joint.packageId, providerId: 'synthetic-esign', configVersion: 1,
+      signerUid, formsSha256: joint.formsSha256, receiptId, receiptSha256: 'f'.repeat(64) });
+    const first = await call('POST', ext, jointReceipt('rv-client','synthetic-joint-1'));
+    expect(first.status).toBe(201);
+    const secondReceipt = await call('POST', ext, jointReceipt('rv-client2','synthetic-joint-2'));
+    expect(secondReceipt.status).toBe(201);
+    const revToken = await session('rv-rev', 71);
+    as('rv-rev', T, revToken);
+    const jointReview = (evidenceId: string, decision: string) => ({ evidenceId, decision, receiptSha256: 'f'.repeat(64), reviewReference: 'synthetic-independent-check' });
+    expect((await call('POST', ext+'/review', jointReview(first.body.evidenceId,'ATTESTED'))).status).toBe(200);
+    expect((await call('POST', ext+'/review', jointReview(secondReceipt.body.evidenceId,'REJECTED'))).status).toBe(200);
+    as('rv-fa', T, faToken);
+    expect((await call('POST', filing, jointPrep)).body.code).toBe('TAX_EXTERNAL_EVIDENCE_INCOMPLETE');
+    expect((await recorded()).returns).toMatchObject({ released: 1, signed: 0 }); // one of two signatures is not enough
+    // Original event cannot be reassigned from the preceding package.
+    expect((await call('POST', ext, jointReceipt('rv-client','synthetic-event-1'))).body.code).toBe('TAX_EXTERNAL_RECEIPT_CONFLICT');
+    const replacement = await call('POST', ext, jointReceipt('rv-client2','synthetic-joint-3'));
+    expect(replacement.status).toBe(201);
+    as('rv-rev', T, revToken); expect((await call('POST', ext+'/review', jointReview(replacement.body.evidenceId,'ATTESTED'))).status).toBe(200);
+    as('rv-fa', T, faToken); expect((await call('POST', filing, jointPrep)).status).toBe(201);
+    expect((await call('GET', ext)).body).toMatchObject({ requiredSigners: 2, attestedSigners: 2, preparationCurrent: true });
+    expect((await recorded()).returns!.signed).toBe(1);
     // A newer consent text makes the package lapse too.
     await db.pool.query(`INSERT INTO taxguard_tax_signature_consents(tenant_id, consent_version, consent_text, rationale, created_by, approved_by)
       VALUES ($1, 2, 'Second synthetic consent text for tests only, not legal wording.', 'Synthetic consent for tests only.', 'rv-author', 'rv-owner')`, [T]);
     expect((await readiness()).signaturePackage).toMatchObject({ current: false, reasons: ['CONSENT_CHANGED'] });
+    expect((await recorded()).returns).toMatchObject({ authorized: 1, released: 0, signed: 0 });
     expect((await readiness()).stage11).toBe('CLIENT_SIGNATURE_REQUIRED');
+    as('rv-fa', T, faToken);
+    expect((await call('GET', ext)).body).toMatchObject({ packageCurrent: false, attestedSigners: 0, preparationCurrent: false, returnUse: 'BLOCKED' });
+    expect((await call('POST', filing, jointPrep)).body.code).toBe('TAX_EXTERNAL_PACKAGE_STALE');
     expect(await portal('rv-client')).toEqual([]);
     as('rv-rev'); expect((await call('GET', `/returns/${version}/signature-packages`)).body.items).toHaveLength(2);
   });

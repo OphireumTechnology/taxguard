@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '../../services/api';
 import { apiEndpoint } from '../../config/apiEndpoint';
+import { useLatest } from '../../utils/useLatest';
 
 type AuditEvent = { eventId: string; at: string; action: string; category: string; actorUid: string; actorRole: string | null; caseId: string | null; clientId: string | null;
   fields: Record<string, string | number | boolean>; redactedFields: number };
@@ -8,17 +9,34 @@ type Page = { items: AuditEvent[]; nextCursor: string | null };
 const DAY = 86_400_000;
 const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-async function read<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
+export const AUDIT_READ_TIMEOUT_MS = 15_000;
+
+async function read<T>(path: string, params: Record<string, string>, signal?: AbortSignal, timeoutMs = AUDIT_READ_TIMEOUT_MS): Promise<T> {
   const token = getStoredToken();
   if (!token) throw Object.assign(new Error('AUTH_REQUIRED'), { code: 'AUTH_REQUIRED', status: 401 });
-  const response = await fetch(apiEndpoint('/api/audit-center' + path + '?' + new URLSearchParams(params)), { cache: 'no-store', credentials: 'omit', signal,
-    headers: { Authorization: `Bearer ${token}` } });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(data?.code || 'AUDIT_REQUEST_FAILED'), { code: data?.code, status: response.status });
-  return data as T;
+  const controller = new AbortController();
+  let timedOut = false;
+  const onParentAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', onParentAbort, { once: true });
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  try {
+    const response = await fetch(apiEndpoint('/api/audit-center' + path + '?' + new URLSearchParams(params)), { cache: 'no-store', credentials: 'omit', signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}` } });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw Object.assign(new Error(data?.code || 'AUDIT_REQUEST_FAILED'), { code: data?.code, status: response.status });
+    return data as T;
+  } catch (error) {
+    if (timedOut) throw Object.assign(new Error('AUDIT_REQUEST_TIMEOUT'), { code: 'AUDIT_REQUEST_TIMEOUT', status: 504 });
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onParentAbort);
+  }
 }
 export function auditErrorText(error: unknown) {
   const e = error as { code?: string; status?: number };
+  if (e?.code === 'AUDIT_REQUEST_TIMEOUT') return 'The audit request timed out. Nothing is shown in its place; please retry.';
   if (e?.code === 'AUDIT_ADMIN_REQUIRED' || e?.status === 403) return 'The audit center is available to administrators only.';
   if (e?.code === 'AUDIT_STORE_UNAVAILABLE' || e?.status === 503) return 'The audit center is not available in this environment.';
   if (e?.code === 'AUDIT_RANGE_INVALID') return 'Choose a date range of at most 92 days.';
@@ -55,18 +73,22 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
     if (securityOnly && !p.category) p.categories = SECURITY_CATEGORIES.join(',');
     return p;
   };
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const latest = useLatest();
   const load = useCallback((f: typeof filter, cursor?: string, signal?: AbortSignal) => {
+    const wanted = latest(); // further entries of the previous filter are never added to the newest list
     setState(s => ({ ...s, status: 'loading' }));
     read<Page>('/events', { ...params(f), limit: '50', ...(cursor ? { cursor } : {}) }, signal)
-      .then(page => { if (mounted.current) setState(s => ({ status: 'ready', items: cursor ? [...s.items, ...page.items] : page.items, next: page.nextCursor })); })
-      .catch(error => { if (mounted.current && !signal?.aborted) setState({ status: 'error', items: [], next: null, error: auditErrorText(error) }); });
-    read<Array<{ category: string; count: number }>>('/categories', { from: params(f).from, to: params(f).to }, signal).then(c => mounted.current && setCategories(c)).catch(() => undefined);
+      .then(page => { if (mounted.current && wanted()) setState(s => ({ status: 'ready', items: cursor ? [...s.items, ...page.items] : page.items, next: page.nextCursor })); })
+      .catch(error => { if (mounted.current && wanted() && !signal?.aborted) setState({ status: 'error', items: [], next: null, error: auditErrorText(error) }); });
+    read<Array<{ category: string; count: number }>>('/categories', { from: params(f).from, to: params(f).to }, signal).then(c => { if (mounted.current && wanted()) { setCategories(c); setCategoriesFailed(false); } })
+      .catch(() => { if (mounted.current && wanted() && !signal?.aborted) setCategoriesFailed(true); });
     if (!securityOnly) { setVolume({ status: 'idle', categories: [] }); return; }
     setVolume({ status: 'loading', categories: [] });
     read<{ categories: SecurityVolume[] }>('/security-summary', { from: params(f).from, to: params(f).to }, signal)
-      .then(s => { if (mounted.current) setVolume({ status: 'ready', categories: s.categories }); })
-      .catch(error => { if (mounted.current && !signal?.aborted) setVolume({ status: 'error', categories: [], error: securityVolumeErrorText(error) }); });
-  }, [securityOnly]);
+      .then(s => { if (mounted.current && wanted()) setVolume({ status: 'ready', categories: s.categories }); })
+      .catch(error => { if (mounted.current && wanted() && !signal?.aborted) setVolume({ status: 'error', categories: [], error: securityVolumeErrorText(error) }); });
+  }, [securityOnly, latest]);
   useEffect(() => { const controller = new AbortController(); load(applied, undefined, controller.signal); return () => controller.abort(); }, [applied, load]);
   const field = (k: keyof typeof filter, label: string, type = 'text') => <label className="block">{label}<input type={type} value={filter[k]} maxLength={128}
     onChange={e => setFilter({ ...filter, [k]: e.target.value })} className="w-full rounded border border-slate-500 bg-[#071A2E] px-2 py-1 text-white" /></label>;
@@ -76,10 +98,10 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
     <form aria-label="Audit filters" className="grid gap-3 md:grid-cols-3" onSubmit={e => { e.preventDefault(); setSelected(null); setApplied({ ...filter }); }}>
       {field('from', 'From (UTC date)', 'date')}{field('to', 'To (UTC date, inclusive)', 'date')}
       <label className="block">Category<select value={filter.category} onChange={e => setFilter({ ...filter, category: e.target.value })} className="w-full rounded border border-slate-500 bg-[#071A2E] px-2 py-1 text-white">
-        <option value="">All categories</option>{categories.map(c => <option key={c.category} value={c.category}>{c.category.toLowerCase()} ({c.count})</option>)}</select></label>
+        <option value="">All categories</option>{categories.map(c => <option key={c.category} value={c.category}>{c.category.toLowerCase()} ({c.count})</option>)}</select>{categoriesFailed && <small role="alert">The categories could not be loaded.</small>}</label>
       {field('action', 'Exact action code')}{field('actorUid', 'Actor UID')}{field('clientId', 'Client ID')}
       <label className="flex items-center gap-2"><input type="checkbox" checked={securityOnly} onChange={e => setSecurityOnly(e.target.checked)} /> Security events only (sessions, staff access and MFA, sign-in, AI governance)</label>
-      <button className="rounded border border-slate-500 px-3 py-2">Apply filters</button>
+      <button type="submit" className="rounded-lg border border-slate-500 bg-[#102D4F] px-3 py-2 font-semibold text-[#F8FAFC] hover:border-[#D4A843]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]">Apply filters</button>
     </form>
     {securityOnly && <section aria-labelledby="security-volume-heading">
       <h3 id="security-volume-heading" className="font-bold text-white">Security event volume</h3>
@@ -90,7 +112,7 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
       {volume.categories.length > 0 && <table className="text-left"><caption className="sr-only">Security event volume by category</caption>
         <thead><tr>{['Category', 'Recorded', 'Suppressed'].map(h => <th key={h} scope="col" className="p-2">{h}</th>)}</tr></thead>
         <tbody>{volume.categories.map(c => <tr key={c.category} className="border-t border-slate-700"><td className="p-2">{c.category.toLowerCase()}</td>
-          <td className="p-2">{c.recorded}</td><td className="p-2">{c.suppressed}</td></tr>)}</tbody></table>}
+          <td className="p-2 tabular-nums">{c.recorded}</td><td className="p-2 tabular-nums">{c.suppressed}</td></tr>)}</tbody></table>}
     </section>}
     {state.status === 'loading' && state.items.length === 0 && <p role="status">Loading audit records…</p>}
     {state.status === 'error' && <p role="alert">{state.error} <button type="button" onClick={() => load(applied)}>Retry</button></p>}

@@ -1,0 +1,40 @@
+id,requirement,status,evidence_or_missing
+1.1,"Head, hosted checks, conflicts, branch protection of the pull requests",VERIFIED,Report 14; MR39 head had 18 green checks and one skipped (preview database)
+1.2,Audit of the fifteen MR39 reports; every result tied to its commit,VERIFIED,"This report, below; report 13"
+2.1,Audit of the exposed keys without printing values,VERIFIED,Report 3; restricted package
+2.2,"Files, history, configuration, logs and build output searched",VERIFIED,Report 3. Hosted logs were not opened
+2.3,"Procedure for revocation, rotation, containment and recovery",VERIFIED,Report 3; details with the owner
+2.4,Automatic scanning and safe behaviour without credentials,VERIFIED,D71; dependency and boundary checks
+2.5,Keys revoked and use reviewed,BLOCKED_OWNER,Only the owner can do it
+3.1,"Connections, conflicting storage, structure, rights",VERIFIED,Report 4
+3.2,"Separation of practices, clients and tax years",VERIFIED,Report 4; local database
+3.3,D13 decision,BLOCKED_OWNER,"Report 16, line 2"
+3.4,Migration order; every rollback rehearsed,VERIFIED,Report 9
+3.5,Rollback of pull request 127 repaired,VERIFIED,Patch file; not pushed to that branch
+3.6,Logical and physical backup and restore,VERIFIED,Report 9; local
+4.1,Every portal and stage audited; controls traced to functions,VERIFIED,Reports 5 and 6; evidence/controls.csv
+4.2,Portals complete for real use,PARTIAL,"Needs providers, approvals and closed gaps; reports 5 and 6"
+5.1,"Repeatable calculation, exact amounts, reports that cannot change, approval by a second person",VERIFIED,Report 6
+5.2,"Duplicate, simultaneous and repeated work",VERIFIED,evidence/simultaneous-use.json
+5.3,Cases and rules for the CPA,VERIFIED,Report 15
+5.4,Tax rules confirmed,BLOCKED_OWNER,CPA
+6.1,Inventory of agents and tools; least rights,VERIFIED,ai-agent-inventory.csv
+6.2,"Hidden instructions, sensitive data, other clients, output, approval, failure, records",VERIFIED,Report 7; stand-in model
+6.3,Nine digits without a name evaluated,VERIFIED,Report 7; one known limit
+6.4,Answers of a real model,BLOCKED_EXTERNAL,No provider
+7.1,"Limits, repeats, pause, repeat-safety, signatures and errors of every provider",VERIFIED,Report 8; stand-ins
+7.2,Real communication with a provider,BLOCKED_EXTERNAL,No account; none claimed
+8.1,Pull requests 126 and 127 reviewed and tested together with 125,VERIFIED,Report 14; local branch only
+8.2,Merge,BLOCKED_OWNER,Owner
+9.1,Staging prepared and rehearsed locally with invented data,VERIFIED,Report 10
+9.2,Staging on a host,BLOCKED_OWNER,Owner; cost
+10.1,"Users at once, throughput, delay, uploads, duplicates, queue, interruption, processor, memory",VERIFIED,Report 11; one desktop computer
+10.2,Load on a real server,BLOCKED_EXTERNAL,No staging
+11.1,Internal security review by OWASP area,VERIFIED,Report 12
+11.2,Independent assessment,BLOCKED_EXTERNAL,No reviewer appointed
+12.1,"Every suite on one commit, with commands, times and exit codes",PARTIAL,Ran on one commit; one browser test failed. Report 13
+12.2,Edge functions,NOT_APPLICABLE,The repository has none
+12.3,Suites against real providers,BLOCKED_EXTERNAL,No provider
+12.4,Hosted checks on the final commit,PARTIAL,On pull request 125; not known when this file was written
+13.1,Eighteen reports,VERIFIED,docs/release/mr40
+14.1,Production release,BLOCKED_OWNER,Report 18: NO-GO

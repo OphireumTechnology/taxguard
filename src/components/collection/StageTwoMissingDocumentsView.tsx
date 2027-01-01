@@ -164,7 +164,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={onRefresh}
               className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
@@ -189,7 +189,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <div
           onClick={() => setSelectedStatusFilter('MISSING')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'MISSING' ? 'ring-2 ring-rose-500 bg-rose-950/40 border-rose-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -199,7 +199,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('REQUESTED')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'REQUESTED' ? 'ring-2 ring-blue-500 bg-blue-950/40 border-blue-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -209,7 +209,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('UNDER_REVIEW')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'UNDER_REVIEW' ? 'ring-2 ring-amber-500 bg-amber-950/40 border-amber-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -219,7 +219,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('PROCESSING')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'PROCESSING' ? 'ring-2 ring-indigo-500 bg-indigo-950/40 border-indigo-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -229,7 +229,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('ACCEPTED')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'ACCEPTED' ? 'ring-2 ring-emerald-500 bg-emerald-950/40 border-emerald-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -239,7 +239,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('REJECTED')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'REJECTED' ? 'ring-2 ring-red-500 bg-red-950/40 border-red-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -249,7 +249,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('SUPERSEDED')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'SUPERSEDED' ? 'ring-2 ring-slate-500 bg-slate-900 border-slate-600' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -261,13 +261,13 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
       {/* Filter and Search Bar */}
       <div className="p-4 bg-[#0D2745] border border-slate-700/60 rounded-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#7F91A6] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search missing requirements by title, form, or category..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#7F91A6] focus:outline-hidden focus:border-[#D4A843]"
+            className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-hidden focus:border-[#D4A843]"
           />
         </div>
 
@@ -357,7 +357,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
                   <div className="flex items-center justify-end gap-1.5">
                     {status === 'MISSING' && (
                       <>
-                        <button
+                        <button type="button"
                           onClick={() => onNavigateToRequests(requirement)}
                           className="px-2.5 py-1 bg-[#06182B] hover:bg-[#102D4F] text-white rounded text-[11px] font-semibold flex items-center gap-1 shadow-xs"
                           title="Create Document Request for Client"
@@ -365,7 +365,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
                           <Inbox className="w-3 h-3 text-[#D4A843]" />
                           <span>Request</span>
                         </button>
-                        <button
+                        <button type="button"
                           onClick={() => onNavigateToUpload(requirement)}
                           className="px-2.5 py-1 bg-[#102D4F] hover:bg-[#143657] text-[#F8FAFC] border border-slate-700 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                           title="Direct Ingest Evidence"
@@ -377,7 +377,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
                     )}
 
                     {status === 'REQUESTED' && (
-                      <button
+                      <button type="button"
                         onClick={() => onNavigateToRequests(requirement)}
                         className="px-2.5 py-1 bg-blue-950/60 hover:bg-blue-900/80 text-blue-200 border border-blue-600/40 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                       >
@@ -394,7 +394,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
                     )}
 
                     {(status === 'UNDER_REVIEW' || status === 'REJECTED' || status === 'SUPERSEDED') && (
-                      <button
+                      <button type="button"
                         onClick={() => onNavigateToUpload(requirement)}
                         className="px-2.5 py-1 bg-[#102D4F] hover:bg-[#143657] text-[#F8FAFC] border border-slate-700 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                       >

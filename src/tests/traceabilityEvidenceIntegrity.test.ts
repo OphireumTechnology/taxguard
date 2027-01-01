@@ -21,7 +21,9 @@ it('rejects code evidence drift', () => {
 });
 it('rejects source inventory drift', () => {
   const matrix = clone(); matrix.source_inventory[0].sha256 = '0'.repeat(64);
-  expect(() => verifyTraceability(matrix, read)).toThrow('TRACEABILITY_INVENTORY_DRIFT');
+  expect(() => verifyTraceability(matrix, read)).toThrow(`TRACEABILITY_INVENTORY_DRIFT:${matrix.source_inventory[0].file}`);
+  const sizeDrift = clone(); sizeDrift.source_inventory[0].bytes += 1;
+  expect(() => verifyTraceability(sizeDrift, read)).toThrow(`TRACEABILITY_INVENTORY_DRIFT:${sizeDrift.source_inventory[0].file}`);
 });
 it('rejects duplicate or missing architecture coverage', () => {
   const matrix = clone(); matrix.requirements.push(matrix.requirements[0]); expect(() => verifyTraceability(matrix, read)).toThrow('TRACEABILITY_DUPLICATE_ID');

@@ -35,7 +35,7 @@ export const ResourcesPage: React.FC = () => {
       {/* Header Banner */}
       <section className="relative pt-12 pb-14 border-b border-[#1E3A5F]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0D2340] border border-[#C6A15B]/40 text-[#C6A15B] text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0D2340] border border-[#D4A843]/40 text-[#D4A843] text-xs font-semibold">
             <BookOpen className="w-3.5 h-3.5" />
             <span>Knowledge & Client Guidance</span>
           </div>
@@ -55,7 +55,7 @@ export const ResourcesPage: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search tax questions, documents, deadlines..."
-                className="w-full bg-[#0D2340] border border-[#1E3A5F] focus:border-[#C6A15B] rounded-xl pl-11 pr-4 py-3 text-xs text-white placeholder-slate-400 focus:outline-none shadow-lg"
+                className="w-full bg-[#0D2340] border border-[#1E3A5F] focus:border-[#D4A843] rounded-xl pl-11 pr-4 py-3 text-xs text-white placeholder-slate-400 focus:outline-none shadow-lg"
               />
             </div>
           </div>
@@ -64,9 +64,9 @@ export const ResourcesPage: React.FC = () => {
 
       {/* Free Downloadable Tax Checklist */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="p-8 rounded-3xl bg-gradient-to-r from-[#0D2340] via-[#07172B] to-[#0D2340] border border-[#C6A15B]/40 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="p-8 rounded-3xl bg-gradient-to-r from-[#0D2340] via-[#071A2E] to-[#0D2340] border border-[#D4A843]/40 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-left">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#C6A15B] uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#D4A843] uppercase tracking-wider">
               <FileDown className="w-4 h-4" /> Downloadable Client Checklist
             </div>
             <h2 className="font-serif text-2xl font-bold text-white">
@@ -76,7 +76,7 @@ export const ResourcesPage: React.FC = () => {
               Ensure you gather all W-2s, 1099s, expense logs, healthcare forms, and mortgage statements before your consultation.
             </p>
           </div>
-          <button
+          <button type="button"
             onClick={() => {
               const element = document.createElement("a");
               const file = new Blob([
@@ -92,7 +92,7 @@ export const ResourcesPage: React.FC = () => {
               document.body.appendChild(element);
               element.click();
             }}
-            className="flex-shrink-0 px-6 py-3.5 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center gap-2 shadow-lg"
+            className="flex-shrink-0 px-6 py-3.5 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-2 shadow-lg"
           >
             <FileDown className="w-4 h-4" />
             Download Tax Organizer (.TXT)
@@ -114,12 +114,12 @@ export const ResourcesPage: React.FC = () => {
         {/* Category Pills */}
         <div className="flex flex-wrap gap-2 justify-center pb-4">
           {categories.map((cat) => (
-            <button
+            <button type="button"
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                 activeCategory === cat
-                  ? 'bg-[#C6A15B] text-[#07172B] shadow-sm font-bold'
+                  ? 'bg-[#D4A843] text-[#071A2E] shadow-sm font-bold'
                   : 'bg-[#0D2340] text-slate-300 hover:text-white border border-[#1E3A5F]'
               }`}
             >
@@ -138,16 +138,16 @@ export const ResourcesPage: React.FC = () => {
             filteredFaqs.map((faq, idx) => (
               <div 
                 key={idx}
-                className="rounded-2xl bg-[#0D2340] border border-[#1E3A5F] overflow-hidden transition-all"
+                className="rounded-2xl bg-[#0D2340] border border-[#1E3A5F] overflow-hidden transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               >
-                <button
+                <button type="button"
                   onClick={() => setOpenFaqIndex(openFaqIndex === idx ? null : idx)}
                   className="w-full p-5 text-left flex items-center justify-between gap-4 hover:bg-[#132E52] transition-colors"
                 >
                   <span className="font-serif text-base font-bold text-white">
                     {faq.question}
                   </span>
-                  <div className="p-1 rounded bg-[#07172B] text-[#C6A15B] flex-shrink-0">
+                  <div className="p-1 rounded bg-[#071A2E] text-[#D4A843] flex-shrink-0">
                     {openFaqIndex === idx ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </div>
                 </button>
@@ -155,7 +155,7 @@ export const ResourcesPage: React.FC = () => {
                 {openFaqIndex === idx && (
                   <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-[#1E3A5F]/60">
                     <p>{faq.answer}</p>
-                    <div className="mt-3 text-[10px] text-[#C6A15B] font-semibold uppercase tracking-wider">
+                    <div className="mt-3 text-xs text-[#D4A843] font-semibold uppercase tracking-wider">
                       Category: {faq.category}
                     </div>
                   </div>
@@ -166,15 +166,15 @@ export const ResourcesPage: React.FC = () => {
         </div>
 
         {/* Still Have Questions CTA */}
-        <div className="p-6 rounded-2xl bg-[#07172B] border border-[#1E3A5F] text-center space-y-3">
+        <div className="p-6 rounded-2xl bg-[#071A2E] border border-[#1E3A5F] text-center space-y-3">
           <h3 className="font-serif text-lg font-bold text-white">Have a specific question not covered here?</h3>
           <p className="text-xs text-slate-300 max-w-md mx-auto">
             Our team is available to provide clarity on any personal or business tax inquiries.
           </p>
           <div className="pt-1">
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('contact')}
-              className="px-5 py-2.5 rounded-lg text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A]"
+              className="px-5 py-2.5 rounded-lg text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A]"
             >
               Contact Our Advisors
             </button>

@@ -40,7 +40,7 @@ export const TaxStrategiesView: React.FC<TaxStrategiesViewProps> = ({ onBookSess
       {/* Header */}
       <div className="p-6 sm:p-7 rounded-2xl bg-[#0A1F38] border border-[#183458] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+          <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
             Strategic Advisory &bull; Wealth Preservation
           </span>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-white mt-1">
@@ -54,7 +54,7 @@ export const TaxStrategiesView: React.FC<TaxStrategiesViewProps> = ({ onBookSess
         <button
           type="button"
           onClick={onBookSession}
-          className="px-5 py-2.5 rounded-xl bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C] font-bold text-xs flex items-center gap-2 shadow-md transition-all self-start sm:self-auto flex-shrink-0"
+          className="px-5 py-2.5 rounded-xl bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B] font-bold text-xs flex items-center gap-2 shadow-md transition-[color,background-color,border-color,opacity,transform,box-shadow] self-start sm:self-auto flex-shrink-0"
         >
           <Calendar className="w-4 h-4" />
           <span>Book Strategy Call</span>
@@ -70,12 +70,12 @@ export const TaxStrategiesView: React.FC<TaxStrategiesViewProps> = ({ onBookSess
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#183458] pb-3">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#C6A15B]/15 text-[#C6A15B] flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-lg bg-[#D4A843]/15 text-[#D4A843] flex items-center justify-center font-bold">
                   <Award className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-serif text-base font-bold text-white">{strat.title}</h3>
-                  <span className="text-[11px] font-mono text-[#C6A15B] font-semibold">
+                  <span className="text-[11px] font-mono text-[#D4A843] font-semibold">
                     {strat.ircCode}
                   </span>
                 </div>
@@ -111,7 +111,7 @@ export const TaxStrategiesView: React.FC<TaxStrategiesViewProps> = ({ onBookSess
               <button
                 type="button"
                 onClick={onBookSession}
-                className="text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] flex items-center gap-1"
+                className="text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] flex items-center gap-1"
               >
                 <span>Discuss with Desmond Hinds</span>
                 <ChevronRight className="w-3.5 h-3.5" />

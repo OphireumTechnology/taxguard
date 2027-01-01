@@ -152,6 +152,18 @@ describe('production practice store activation', () => {
     expect(practiceStoreConfigured()).toBe(true);
   });
 
+  it('allows only the independently confirmed staging destination for staging verification', async () => {
+    const STAGE = 'abcdefghijklmnopqrst';
+    vi.stubEnv('TAXGUARD_DEPLOYMENT_ENVIRONMENT', 'staging');
+    vi.stubEnv('TAXGUARD_STAGING_PROJECT_REF', STAGE);
+    await expect(activateProductionPracticeStore(verified)).resolves.toEqual({ state: 'DESTINATION_UNCONFIRMED' });
+    expect(verified).not.toHaveBeenCalled();
+    vi.stubEnv('SUPABASE_URL', `https://${STAGE}.supabase.co`);
+    await expect(activateProductionPracticeStore(verified)).resolves.toEqual({ state: 'VERIFIED' });
+    expect(verified).toHaveBeenCalledWith(PRACTICE_STORE_REQUIREMENT);
+    expect(practiceStoreConfigured()).toBe(true);
+  });
+
   it('requires the explicit owner activation', async () => {
     vi.stubEnv('TAXGUARD_PRODUCTION_PRACTICE_STORE', 'true');
     await expect(activateProductionPracticeStore(verified)).resolves.toEqual({ state: 'NOT_REQUESTED' });

@@ -135,7 +135,7 @@ export const CollapsibleDocumentRequirements: React.FC<CollapsibleDocumentRequir
           return (
             <div
               key={catKey}
-              className="rounded-2xl bg-[#0D2745] border border-slate-700/60 overflow-hidden shadow-lg transition-all"
+              className="rounded-2xl bg-[#0D2745] border border-slate-700/60 overflow-hidden shadow-lg transition-[color,background-color,border-color,opacity,transform,box-shadow]"
             >
               {/* Category Header (Click to expand) */}
               <button
@@ -191,7 +191,7 @@ export const CollapsibleDocumentRequirements: React.FC<CollapsibleDocumentRequir
                     return (
                       <div
                         key={req.id}
-                        className={`p-4 rounded-xl border transition-all ${
+                        className={`p-4 rounded-xl border transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                           isSatisfied
                             ? 'bg-[#06182B]/60 border-emerald-500/30'
                             : 'bg-[#06182B] border-slate-700 hover:border-slate-600'

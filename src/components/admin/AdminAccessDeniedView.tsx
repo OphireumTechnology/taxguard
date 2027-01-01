@@ -20,7 +20,7 @@ export const AdminAccessDeniedView: React.FC = () => {
   return (
     <div
       data-testid="admin-access-denied"
-      className="min-h-[75vh] bg-[#061426] px-4 py-16 text-white flex items-center justify-center"
+      className="min-h-[75vh] bg-[#06182B] px-4 py-16 text-white flex items-center justify-center"
     >
       <div
         role="alert"
@@ -41,7 +41,7 @@ export const AdminAccessDeniedView: React.FC = () => {
             <h1 className="font-serif text-xl font-extrabold text-white">
               Super Administrator Authorization Required
             </h1>
-            <p className="text-xs leading-relaxed text-[#A8B8CC]">
+            <p className="text-xs leading-relaxed text-[#A9B7C8]">
               Your authenticated account does not hold Super Administrator authorization for this
               administrative workspace. Role assignments are enforced exclusively on the server and
               cannot be modified from the browser.
@@ -50,13 +50,13 @@ export const AdminAccessDeniedView: React.FC = () => {
         </div>
 
         {currentUser && (
-          <div className="rounded-xl border border-white/10 bg-[#061426]/90 px-4 py-3 text-xs text-[#CBD6E4] space-y-1">
+          <div className="rounded-xl border border-white/10 bg-[#06182B]/90 px-4 py-3 text-xs text-[#CBD6E4] space-y-1">
             <div>
               Signed in as: <strong className="text-white">{currentUser.email}</strong>
             </div>
             <div>
               Assigned role:{' '}
-              <code className="font-mono text-[#D4AF37]">{currentUser.role}</code>
+              <code className="font-mono text-[#D4A843]">{currentUser.role}</code>
             </div>
           </div>
         )}
@@ -65,7 +65,7 @@ export const AdminAccessDeniedView: React.FC = () => {
           <button
             type="button"
             onClick={() => setCurrentPage(isClient ? 'portal' : 'staff')}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#061426] transition-colors hover:bg-[#E5C562] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#D4A843] px-4 py-2 text-xs font-bold text-[#06182B] transition-colors hover:bg-[#E5C562] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isClient ? 'Return to Client Portal' : 'Return to Staff Workspace'}</span>
@@ -74,7 +74,7 @@ export const AdminAccessDeniedView: React.FC = () => {
           <button
             type="button"
             onClick={() => void logout()}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/15 bg-[#061426] px-4 py-2 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-rose-400/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/15 bg-[#06182B] px-4 py-2 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-rose-400/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
           >
             <LogOut className="h-3.5 w-3.5 text-rose-300" aria-hidden="true" />
             <span>Sign Out</span>

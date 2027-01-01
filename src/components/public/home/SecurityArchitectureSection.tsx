@@ -233,7 +233,7 @@ export const SecurityArchitectureSection: React.FC = () => {
                     type="button"
                     onClick={() => setSelectedId(layer.id)}
                     aria-pressed={active}
-                    className={`text-left rounded-xl p-3.5 border transition-all duration-200 flex items-start gap-3 ${
+                    className={`text-left rounded-xl p-3.5 border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 flex items-start gap-3 ${
                       active
                         ? 'bg-[#102D4F] border-[#E5B552]'
                         : 'bg-[#06182B]/85 border-slate-800 hover:border-slate-600'

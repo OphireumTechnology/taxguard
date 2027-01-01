@@ -14,7 +14,7 @@ export const NotFoundPage: React.FC = () => {
       </div>
 
       <div className="space-y-3">
-        <span className="text-xs font-mono font-bold text-[#C6A15B] tracking-widest uppercase">
+        <span className="text-xs font-mono font-bold text-[#D4A843] tracking-widest uppercase">
           Status Code 404 • Resource Not Located
         </span>
         <h1 className="font-serif text-4xl sm:text-5xl font-extrabold text-white">
@@ -26,9 +26,9 @@ export const NotFoundPage: React.FC = () => {
       </div>
 
       <div className="pt-4 flex flex-wrap justify-center gap-4">
-        <button
+        <button type="button"
           onClick={() => setCurrentPage('home')}
-          className="px-6 py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center gap-2 shadow-lg"
+          className="px-6 py-3 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-2 shadow-lg"
         >
           <Home className="w-4 h-4" />
           Return to Homepage
@@ -40,18 +40,18 @@ export const NotFoundPage: React.FC = () => {
             e.preventDefault();
             setCurrentPage('portal');
           }}
-          className="px-6 py-3 rounded-xl font-semibold text-xs text-white bg-[#0D2340] hover:bg-[#132E52] border border-[#1E3A5F] transition-all flex items-center gap-2"
+          className="px-6 py-3 rounded-xl font-semibold text-xs text-white bg-[#0D2340] hover:bg-[#132E52] border border-[#1E3A5F] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-2"
           role="link"
         >
-          <Lock className="w-4 h-4 text-[#C6A15B]" />
+          <Lock className="w-4 h-4 text-[#D4A843]" />
           Client Portal Login
         </a>
 
-        <button
+        <button type="button"
           onClick={() => setCurrentPage('contact')}
-          className="px-6 py-3 rounded-xl font-semibold text-xs text-slate-300 hover:text-white border border-[#1E3A5F] transition-all flex items-center gap-2"
+          className="px-6 py-3 rounded-xl font-semibold text-xs text-slate-300 hover:text-white border border-[#1E3A5F] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-2"
         >
-          <Phone className="w-4 h-4 text-[#C6A15B]" />
+          <Phone className="w-4 h-4 text-[#D4A843]" />
           Contact Support ({COMPANY_CONTACT.phoneDisplay})
         </button>
       </div>

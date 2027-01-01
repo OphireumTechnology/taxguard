@@ -14,7 +14,7 @@ export const UpcomingAppointment: React.FC<UpcomingAppointmentProps> = ({ onResc
       <div className="space-y-4">
         <div className="flex items-center justify-between border-b border-[#183458] pb-3">
           <div className="space-y-0.5">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
               Consultation Schedule
             </span>
             <h3 className="font-serif text-base font-bold text-white">Upcoming Appointment</h3>
@@ -25,8 +25,8 @@ export const UpcomingAppointment: React.FC<UpcomingAppointmentProps> = ({ onResc
         </div>
 
         {/* Date / Time Card */}
-        <div className="p-4 rounded-xl bg-[#06172C] border border-[#183458] flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#0D2340] border border-[#C6A15B]/30 flex flex-col items-center justify-center text-[#C6A15B] flex-shrink-0">
+        <div className="p-4 rounded-xl bg-[#06182B] border border-[#183458] flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-[#0D2340] border border-[#D4A843]/30 flex flex-col items-center justify-center text-[#D4A843] flex-shrink-0">
             <span className="text-[10px] uppercase font-bold">SEP</span>
             <span className="text-base font-serif font-bold text-white">18</span>
           </div>
@@ -38,7 +38,7 @@ export const UpcomingAppointment: React.FC<UpcomingAppointmentProps> = ({ onResc
               Tax Planning &amp; Compliance Review Consultation
             </div>
             <div className="text-[10px] text-slate-400 flex items-center gap-1">
-              <User className="w-3 h-3 text-[#C6A15B]" />
+              <User className="w-3 h-3 text-[#D4A843]" />
               <span>With Founder <strong>Desmond Hinds</strong> (45 Mins)</span>
             </div>
           </div>
@@ -54,7 +54,7 @@ export const UpcomingAppointment: React.FC<UpcomingAppointmentProps> = ({ onResc
         <button
           type="button"
           onClick={() => setCurrentPage('virtual_consultation_room')}
-          className="px-4 py-2 rounded-xl bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C] text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm"
+          className="px-4 py-2 rounded-xl bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B] text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm"
         >
           <Video className="w-3.5 h-3.5" />
           <span>Join Meeting Room</span>
