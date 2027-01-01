@@ -17,9 +17,9 @@
       "basis": "Traceability rows with bounded source implementation (IMPLEMENTED AND VALIDATED or IMPLEMENTED BUT INSUFFICIENTLY TESTED) out of 230 canonical rows."
     },
     "permanent_database_implementation": {
-      "percent": 8.9,
+      "percent": 8.8,
       "numerator": 14,
-      "denominator": 157,
+      "denominator": 160,
       "basis": "Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc."
     },
     "api_integration": {
@@ -6032,8 +6032,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "fa6e919722ac705dde7c7fae41383744897f06e808757ce4a26ece5040bd323a",
-      "bytes": 30446,
+      "sha256": "8522f7b44e257bd2b74969d2d0f3e25529b23f44dfedaa869ec71bae1c694009",
+      "bytes": 30683,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -6827,7 +6827,7 @@
     },
     {
       "file": "docs/production/MIGRATION-INSTRUCTIONS.md",
-      "sha256": "ef61123e2dd003e1b18268eeed506520c8dd42ab7b90066107a915c0fd2fc24c",
+      "sha256": "e1640cb2efd0941f24ec92569d6341e2c5c5f85e58227b572fb1e0fda57ef090",
       "bytes": 5594,
       "headings": [
         "# Applying the database migrations",
@@ -7730,6 +7730,18 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20270101100000_taxguard_case_exceptions_resolutions.sql",
+      "sha256": "e7ee9a4d83b4fc138dbd9dd6ef87bf8ab86c5f12e2ddb10a65fc2e8fae7528ba",
+      "bytes": 17250,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/20270101110000_taxguard_retention_legal_holds.sql",
+      "sha256": "bc23f215c5ffec7bc5823009b56e44d22a046acb989bc13f92277d310a201197",
+      "bytes": 13027,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261012000000_taxguard_staff_session_assurance.rollback.sql",
       "sha256": "720957fd5b96011df4abbb6c9adc5116d24447cdd46fc9e16a0db64cbeccfdaf",
       "bytes": 1073,
@@ -8594,9 +8606,21 @@
       "headings": []
     },
     {
-      "file": "docs/proposed-migrations/rollbacks/20270101090000_taxguard_profile_amendments.rollback.sql",
-      "sha256": "6b05cdfeeb2bc650a8287444a931c6f3b04b54a33f22e1fcf761e1892f9a5a86",
-      "bytes": 1078,
+      "file": "docs/proposed-migrations/rollback/20270101090000_taxguard_profile_amendments.rollback.sql",
+      "sha256": "4a78b8c60cbef4864c0f06d15d61f7a9957771b8515aff3d78dd2906dc424a5f",
+      "bytes": 1905,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20270101100000_taxguard_case_exceptions_resolutions.rollback.sql",
+      "sha256": "698597c7a6bc292036c7beb62af758c67c0b7538aaa3a516dad9491daee8486a",
+      "bytes": 2380,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20270101110000_taxguard_retention_legal_holds.rollback.sql",
+      "sha256": "b101cbb42940de0c36552d5fc90ce40f3a55c032b0ef0bfe986cf3445252f9e1",
+      "bytes": 2044,
       "headings": []
     },
     {
@@ -9860,6 +9884,34 @@
       ]
     },
     {
+      "file": "docs/release/master-dev-60/MASTER-DEVELOPMENT-60.0-BATCH3.md",
+      "sha256": "e1c66b4340fdcf81374f3ef41d10c3e6eae2708f415551799350e2db11d0e312",
+      "bytes": 6849,
+      "headings": [
+        "# TaxGuard Master Development 60.0 — Batch 3 Report",
+        "## 1. Prior Hosted CI Run `53079428395` (`61c8c519`)",
+        "## 2. Real Durable Vertical Slice Implemented — `profile-amendments` (4 Routes)",
+        "## 3. Cloud Workforce `A22`, `A23`, and `A25` Integration",
+        "## 4. Frontend Unserved API Cleanup (`39 → 13`, `-66.7%`)",
+        "## 5. Exact Reconciled Migration Inventory & Executable Plan",
+        "## 6. Verification Summary (Local — Separate from Hosted CI / Hosted Production)",
+        "## 7. Next Action (Batch 4)"
+      ]
+    },
+    {
+      "file": "docs/release/master-dev-60/MASTER-DEVELOPMENT-60.0-BATCH4.md",
+      "sha256": "19e3ca3bf5e0331541d5c27327de5b43b941f2b31a39125b8709a47902b49bf6",
+      "bytes": 5494,
+      "headings": [
+        "# TaxGuard Master Development 60.0 — Batch 4 Report",
+        "## 1. Two New Real Durable PostgreSQL Vertical Slices Implemented (8 Routes)",
+        "### Slice A — `case-authority-exceptions` (5 routes + list)",
+        "### Slice B — `operations-retention-archive` (3 routes + release)",
+        "## 2. Reconciled Migration Inventory & Dependency Plan",
+        "## 3. Local Verification Evidence"
+      ]
+    },
+    {
       "file": "docs/release/master-dev-60/MASTER-DEVELOPMENT-60.0-PACKAGE.md",
       "sha256": "829b817099d1024e55d4195a2252a581100f186f025fde824bb430dc0f59efbc",
       "bytes": 6681,
@@ -9873,8 +9925,8 @@
     },
     {
       "file": "docs/release/master-dev-60/migration-dependency-plan.md",
-      "sha256": "4a64a36e232658cfd617c7995622b9eeb546802dc26475a64b5252522aeccb8b",
-      "bytes": 1291,
+      "sha256": "80b82a479f2a12fd4edc7d02f3ed5fa190b81ee29bda972fb3c2b224dd111cbb",
+      "bytes": 1413,
       "headings": [
         "# TaxGuard Executable Migration Dependency Plan (`docs/release/master-dev-60/migration-dependency-plan.md`)"
       ]
@@ -14370,7 +14422,7 @@
     "src/server/config/stagingEnvironmentValidator.ts": "5af61ffab24479bc6de35ac9fe68d93eb9542e44f2544af5b30174454dfc37c0",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
     "src/server/observability/health.ts": "8d721077ed3d71dc72e8284344d96d1af51461ebc7c9666fb1628f66b0cf0b21",
-    "src/server/productionApp.ts": "9b2ee9235f98790e29e914b6c245914e0ea02463ee5213ff43879d035a7176d2",
+    "src/server/productionApp.ts": "2fbd2fa6f3cad51f8443561935f52c41d83068f2a20c59be8c5ad38918d78d26",
     "src/server/providerValidationTarget.ts": "48b4f073d12288883bb5eeff66bac202a3e9e322c41db947fac56d9afc65847b",
     "src/server/routes/bookkeeping.routes.ts": "b3f365cbdd524f6992b90d6cc0b9ed6a524873926920b86809db76e611d929b5",
     "src/server/routes/ledgerDispatch.routes.ts": "701c35c220634a3f14cd78d32482f07a2d8afd15637dd747644b1844ffc3718a",

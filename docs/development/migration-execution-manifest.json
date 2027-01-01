@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 159,
+    "files": 161,
     "core": 14,
-    "proposals": 144,
-    "tables": 214,
-    "functions": 623,
-    "securityDefinerFunctions": 497,
+    "proposals": 146,
+    "tables": 218,
+    "functions": 638,
+    "securityDefinerFunctions": 510,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -6203,6 +6203,79 @@
     },
     {
       "order": 159,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20270101100000_taxguard_case_exceptions_resolutions.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_case_exceptions",
+        "taxguard_case_resolutions"
+      ],
+      "functionsAdded": [
+        "taxguard_case_exc_res_guard",
+        "taxguard_case_exception_json",
+        "taxguard_case_exception_list",
+        "taxguard_case_exception_record",
+        "taxguard_case_exception_resolve",
+        "taxguard_case_resolution_create",
+        "taxguard_case_resolution_get",
+        "taxguard_case_resolution_json",
+        "taxguard_case_resolution_resolve"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 4,
+      "indexesAdded": 6,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        79
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 160,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20270101110000_taxguard_retention_legal_holds.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_archive_verifications",
+        "taxguard_legal_holds"
+      ],
+      "functionsAdded": [
+        "taxguard_archive_ver_immutable",
+        "taxguard_archive_verify_record",
+        "taxguard_legal_hold_guard",
+        "taxguard_legal_hold_place",
+        "taxguard_legal_hold_release",
+        "taxguard_retention_policy_list"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 4,
+      "indexesAdded": 5,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        4,
+        28,
+        79
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 161,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

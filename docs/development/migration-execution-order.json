@@ -1136,6 +1136,22 @@
         "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
         "docs/proposed-migrations/20261231090000_taxguard_case_plans.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20270101100000_taxguard_case_exceptions_resolutions.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101090000_taxguard_profile_amendments.sql"
+      ]
+    },
+    {
+      "file": "docs/proposed-migrations/20270101110000_taxguard_retention_legal_holds.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101100000_taxguard_case_exceptions_resolutions.sql"
+      ]
     }
   ]
 }

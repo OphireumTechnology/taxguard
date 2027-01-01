@@ -57,6 +57,12 @@ export const ROUTE_CUTOVER_CATALOG: readonly CutoverRoute[] = Object.freeze([
   // MR60 Batch 3: durable versioned profile amendments (maker-checker, immutable, non-destructive Stage 01 overlay).
   { key: 'profile-amendments', path: '/api/profile-amendments', proposals: ['20261012250000', '20270101090000'],
     sentinelRpcs: ['taxguard_profile_amendment_list', 'taxguard_profile_amendment_create', 'taxguard_profile_amendment_review', 'taxguard_profile_amendment_effective'] },
+  // MR60 Batch 4: durable case exceptions & resolution cases (case-scoped, immutable, maker-checker on resolutions).
+  { key: 'case-exceptions', path: '/api/case-exceptions', proposals: ['20261012260000', '20261018090000', '20270101100000'],
+    sentinelRpcs: ['taxguard_case_exception_list', 'taxguard_case_exception_record', 'taxguard_case_exception_resolve', 'taxguard_case_resolution_create', 'taxguard_case_resolution_get', 'taxguard_case_resolution_resolve'] },
+  // MR60 Batch 4: durable retention policies, legal holds (maker-checker release), and archive verifications.
+  { key: 'retention-archive', path: '/api/retention-archive', proposals: ['20261012250000', '20261018090000', '20270101110000'],
+    sentinelRpcs: ['taxguard_retention_policy_list', 'taxguard_legal_hold_place', 'taxguard_legal_hold_release', 'taxguard_archive_verify_record'] },
 ]);
 
 export type CutoverRefusal = 'NOT_REQUESTED' | 'UNKNOWN_ROUTE' | 'PROPOSAL_NOT_APPROVED';

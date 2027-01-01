@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "executionAllowed": false,
-  "manifestExecutionPlanSha256": "c1f99eb514d7daa98744db914ca7c3e984723756599dbf642415d49fba01ae2e",
+  "manifestExecutionPlanSha256": "515b592c67dc03f606b47f601f23de0722a80174e28f2988c9208add08583f76",
   "note": "Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. The server looks for originalVersion in the migration history, so proposedVersion must not be recorded there: follow docs/production/MIGRATION-INSTRUCTIONS.md. Applying anything to production requires owner approval.",
   "counts": {
-    "total": 158,
+    "total": 160,
     "core": 14,
-    "proposals": 144,
+    "proposals": 146,
     "remapped": 46,
     "invalidTimestamp": 33,
     "outOfOrder": 13
@@ -2250,6 +2250,36 @@
       "dependsOn": [
         "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
         "docs/proposed-migrations/20261231090000_taxguard_case_plans.sql"
+      ]
+    },
+    {
+      "order": 159,
+      "file": "docs/proposed-migrations/20270101100000_taxguard_case_exceptions_resolutions.sql",
+      "kind": "proposal",
+      "originalVersion": "20270101100000",
+      "proposedVersion": "20270101100000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "e7ee9a4d83b4fc138dbd9dd6ef87bf8ab86c5f12e2ddb10a65fc2e8fae7528ba",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101090000_taxguard_profile_amendments.sql"
+      ]
+    },
+    {
+      "order": 160,
+      "file": "docs/proposed-migrations/20270101110000_taxguard_retention_legal_holds.sql",
+      "kind": "proposal",
+      "originalVersion": "20270101110000",
+      "proposedVersion": "20270101110000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "bc23f215c5ffec7bc5823009b56e44d22a046acb989bc13f92277d310a201197",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101100000_taxguard_case_exceptions_resolutions.sql"
       ]
     }
   ]

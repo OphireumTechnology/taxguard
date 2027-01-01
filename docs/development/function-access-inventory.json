@@ -411,6 +411,14 @@
       "category": "MANAGER_ONLY",
       "reason": "Refused unless the actor is a practice manager (or administrator), who is tenant-wide by design."
     },
+    "taxguard_legal_hold_place": {
+      "category": "MANAGER_ONLY",
+      "reason": "Refused unless the actor is a practice manager or administrator; client-level legal hold with idempotency and audit."
+    },
+    "taxguard_legal_hold_release": {
+      "category": "MANAGER_ONLY",
+      "reason": "Refused unless the actor is a practice manager or administrator who did not place the hold (maker-checker)."
+    },
     "taxguard_privileged_session": {
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Staff identity, sessions, MFA recovery, membership, audit centre and security events."
@@ -438,6 +446,10 @@
     "taxguard_rar_list_client": {
       "category": "CLIENT_LEVEL_BY_DESIGN",
       "reason": "Client-level records with no engagement or tax year (Stage 01 onboarding identity, chart of accounts, bank feeds, notifications, consultations, reassignment requests), recorded as client-level by design in the Phase 14 dossier."
+    },
+    "taxguard_retention_policy_list": {
+      "category": "MANAGER_ONLY",
+      "reason": "Refused unless the actor is a practice manager or administrator; tenant-wide retention schedule."
     },
     "taxguard_rar_queue": {
       "category": "MANAGER_ONLY",

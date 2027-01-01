@@ -4,11 +4,11 @@
     "docs/development/staging-migration-manifest.json"
   ],
   "summary": {
-    "totalEntries": 158,
+    "totalEntries": 160,
     "coreEntries": 14,
-    "proposalEntries": 144,
+    "proposalEntries": 146,
     "totalWaves": 69,
-    "proposalsWithExplicitRollbackFile": 144,
+    "proposalsWithExplicitRollbackFile": 146,
     "proposalsWithInlineRollbackComment": 108,
     "proposalsWithNotValidConstraints": 6,
     "proposalsWithInvalidHistoricalTimestamp": 33,
@@ -81,8 +81,8 @@
     "62": 3,
     "63": 3,
     "64": 3,
-    "65": 1,
-    "66": 2,
+    "65": 2,
+    "66": 3,
     "67": 1,
     "68": 1
   },
@@ -3115,6 +3115,46 @@
       "securityDefinerCount": 6,
       "notValidConstraints": 0,
       "rollbackFile": "docs/proposed-migrations/rollback/20270101090000_taxguard_profile_amendments.rollback.sql",
+      "requiresOwnerApprovalD13": true
+    },
+    {
+      "order": 159,
+      "wave": 65,
+      "file": "docs/proposed-migrations/20270101100000_taxguard_case_exceptions_resolutions.sql",
+      "kind": "proposal",
+      "version": "20270101100000",
+      "validTimestamp": true,
+      "sha256": "e7ee9a4d83b4fc138dbd9dd6ef87bf8ab86c5f12e2ddb10a65fc2e8fae7528ba",
+      "dependsOnCount": 3,
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101090000_taxguard_profile_amendments.sql"
+      ],
+      "declaredObjectsCount": 11,
+      "securityDefinerCount": 7,
+      "notValidConstraints": 0,
+      "rollbackFile": "docs/proposed-migrations/rollback/20270101100000_taxguard_case_exceptions_resolutions.rollback.sql",
+      "requiresOwnerApprovalD13": true
+    },
+    {
+      "order": 160,
+      "wave": 66,
+      "file": "docs/proposed-migrations/20270101110000_taxguard_retention_legal_holds.sql",
+      "kind": "proposal",
+      "version": "20270101110000",
+      "validTimestamp": true,
+      "sha256": "bc23f215c5ffec7bc5823009b56e44d22a046acb989bc13f92277d310a201197",
+      "dependsOnCount": 3,
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101100000_taxguard_case_exceptions_resolutions.sql"
+      ],
+      "declaredObjectsCount": 8,
+      "securityDefinerCount": 6,
+      "notValidConstraints": 0,
+      "rollbackFile": "docs/proposed-migrations/rollback/20270101110000_taxguard_retention_legal_holds.rollback.sql",
       "requiresOwnerApprovalD13": true
     }
   ]
