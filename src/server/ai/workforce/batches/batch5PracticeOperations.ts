@@ -141,7 +141,7 @@ export function runA45TaskProposal(
   };
 }
 
-/** A46: Deadline Agent — computes statutory federal filing/extension deadlines and days-remaining SLA alerts. */
+/** A46: recorded case-deadline alerts; statutory calendar calculation remains an unverified preview. */
 export function runA46Deadline(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
@@ -176,10 +176,15 @@ export function runA46Deadline(
   const alerts = details.alerts.map(item => filed && item.kind === 'FILING'
     ? { ...item, state: 'FILED' } : item);
   const urgent = alerts.some(item => item.state !== 'FILED' && item.days <= 14);
+  const recorded = caseRecord.recordedDeadlineSnapshot ?? null;
+  const urgentRows = recorded?.rows.filter(row => ['OVERDUE', 'DUE_TODAY', 'DUE_SOON'].includes(row.state)) ?? [];
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Unverified ${entityType} deadline draft as of ${details.as_of_date}. Check calendar and case status.`,
-    findings: alerts.map(item => item.state === 'FILED' ? {
+    summary: recorded
+      ? `Recorded case deadlines as of ${recorded.as_of_utc_date} UTC: ${urgentRows.length} overdue, due today or within 14 days. Calendar preview is unverified.`
+      : `Unverified ${entityType} deadline draft as of ${details.as_of_date}. Recorded deadline source unavailable.`,
+    findings: [
+      ...alerts.map(item => item.state === 'FILED' ? {
       code: 'DEADLINE_FILING_RECORDED', severity: 'INFO' as const,
       summary: 'Case marked filed. Confirm acceptance and review payment separately.',
       evidence_source_ids: refs, recommended_human_action: 'Reconcile the filing receipt.',
@@ -190,7 +195,16 @@ export function runA46Deadline(
       evidence_source_ids: refs,
       recommended_human_action: details.assumption,
     })),
-    structured_data: { ...details, alerts, calendar_document_version: (version as number | undefined) ?? null,
+      ...(recorded?.rows.length ? urgentRows.map(row => ({
+        code: 'DEADLINE_RECORDED_ALERT', severity: 'HIGH' as const,
+        summary: `${row.category} · ${row.due_at} · ${row.state}`,
+        evidence_source_ids: [], recommended_human_action: 'Reconcile recorded deadline and jurisdiction; no escalation was sent.',
+      })) : [{ code: 'DEADLINE_RECORDED_EVIDENCE_MISSING', severity: 'HIGH' as const,
+        summary: 'No exact-case deadline records available for acknowledgement.',
+        evidence_source_ids: [], recommended_human_action: 'Refer to staff for calendar reconciliation.' }])],
+    structured_data: { ...details, alerts, recorded_deadline_snapshot: recorded,
+      recorded_alert_count: urgentRows.length, recorded_source_available: recorded !== null,
+      recorded_acknowledgement_allowed: Boolean(recorded?.rows.length), calendar_document_version: (version as number | undefined) ?? null,
       entity_type: entityType, primary_deadline: primary,
       extension_deadline: extension, days_remaining: details.alerts.find(a => a.kind === 'FILING')!.days,
       escalation_triggered: urgent },
@@ -381,7 +395,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A46', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Deadline Agent', workflow_stages: [1, 2, 3, 10, 15, 16, 17],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
-    permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
+    permitted_decisions: ['ESCALATE', 'ACKNOWLEDGE'],
     authorized_inputs: ['scope', 'entity_type', 'as_of_date', 'calendar', 'calendar_document_version'], authorized_tools: ['calendar.read', 'workflow.read'],
     data_classes: ['INTERNAL'], output_audience: 'PRACTICE_MANAGER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA46Deadline',

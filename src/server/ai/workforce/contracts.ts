@@ -94,7 +94,28 @@ export type ReturnFacts = { readonly current: number; readonly approved: number;
 export type PreparationFacts = { readonly open_points: number | null; readonly approved_calculations: number | null;
   readonly serious_diagnostics?: number | null; readonly returns?: ReturnFacts | null };
 
+export interface RecordedDeadlineFact extends AICaseScope {
+  readonly deadline_id: string;
+  readonly category: string;
+  readonly authority_type: string;
+  readonly status: string;
+  readonly due_at: string;
+  readonly revision: string;
+}
+export interface RecordedDeadlineSnapshot {
+  readonly source: 'taxguard_deadlines';
+  readonly as_of_utc_date: string;
+  readonly case_status: WorkforceCaseRecord['status'];
+  readonly case_record_id: string;
+  readonly engagement_id: string;
+  readonly workflow_stage: number;
+  readonly rows: readonly { deadline_id: string; category: string; authority_type: string;
+    due_at: string; revision: string; recorded_status: string; days_remaining: number; state: string }[];
+}
+
 export interface WorkforceCaseRecord extends AICaseScope {
+  /** Only hydrated by the dispatcher from the scoped practice records for A46. */
+  readonly recordedDeadlineSnapshot?: RecordedDeadlineSnapshot | null;
   // Server-loaded projection only. Never hydrate from the job payload.
   readonly stageTwoManifest?: {
     manifestId: string; manifestVersion: number; engagementId: string; clientId: string; taxYear: number;
@@ -345,6 +366,8 @@ export interface WorkforceEnvironment {
   loadPreparationFacts?(record: WorkforceCaseRecord, withReturns?: boolean): Promise<PreparationFacts>;
   /** The checked documents of the case that an agent may read. The caller must have checked the person's access before. */
   listCaseDocuments?(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]>;
+  /** null means the source is unavailable, never an empty calendar. Read-only, exact-case rows only. */
+  loadDeadlineFacts?(record: WorkforceCaseRecord): Promise<readonly RecordedDeadlineFact[] | null>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;
   isStaffAssigned(actor: WorkforceActor, caseRecord: WorkforceCaseRecord): Promise<boolean>;
   loadEvidence(

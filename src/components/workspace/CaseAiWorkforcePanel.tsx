@@ -16,6 +16,7 @@ import {
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
 
+import { DeadlineEvidenceReview, canAcknowledgeDeadlines } from './DeadlineEvidenceReview';
 import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
 import { DiagnosticsReview, ExceptionsReview, MappingReview, ReleaseReview, RiskReview, canApproveMapping, diagnosticsDetails, exceptionDetails, mappingDetails, riskDetails } from './ReturnEvidenceReviews';
 import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryView';
@@ -349,6 +350,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A27' && <PlanningReview advisory={adv} />}
             {adv.agent_id === 'A28' && <CalculationReview advisory={adv} />}
             {adv.agent_id === 'A29' && <AssemblyReview advisory={adv} />}
+            {adv.agent_id === 'A46' && <DeadlineEvidenceReview advisory={adv} />}
             {adv.agent_id === 'A30' && <MappingReview advisory={adv} />}
             {adv.agent_id === 'A31' && <DiagnosticsReview advisory={adv} />}
             {adv.agent_id === 'A32' && <ExceptionsReview advisory={adv} />}
@@ -400,7 +402,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 {!!decisionNote[adv.advisory_id] && !prepareWorkforceRationale(adv.agent_id, decisionNote[adv.advisory_id]) && (
                   <span role="status">Enter a readable reason of at least 10 characters.</span>
                 )}
-                {adv.permitted_decisions.filter(dec => dec !== 'APPROVE_PROPOSAL' || canApproveDetails(adv)).map(dec => (
+                {adv.permitted_decisions.filter(dec => (dec !== 'APPROVE_PROPOSAL' || canApproveDetails(adv)) &&
+                  (adv.agent_id !== 'A46' || dec !== 'ACKNOWLEDGE' || canAcknowledgeDeadlines(adv))).map(dec => (
                   <button
                     key={dec}
                     type="button"

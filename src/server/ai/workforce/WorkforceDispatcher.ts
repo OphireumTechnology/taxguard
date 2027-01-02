@@ -1,3 +1,4 @@
+import { assertRecordedDeadlineUnchanged, currentRecordedDeadlineSnapshot, loadRecordedDeadlineSnapshot } from './a46RecordedDeadline';
 import { planningProposalApproval } from '../../../ai/planningComparison';
 import { mappingProposalApproval } from '../../../ai/formMappingEvidence';
 import { validEstimate } from '../../../ai/estimatedTax';
@@ -167,6 +168,9 @@ export class WorkforceDispatcher {
       if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
         caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
       }
+      if (spec.agent_id === 'A46') {
+        caseRecord = { ...caseRecord, recordedDeadlineSnapshot: await loadRecordedDeadlineSnapshot(this.env, caseRecord, this.now()) };
+      }
       if (PREPARATION_FACT_AGENTS.includes(spec.agent_id) && this.env.loadPreparationFacts) {
         caseRecord = { ...caseRecord, preparationFacts: await this.env.loadPreparationFacts(caseRecord, RETURN_FACT_AGENTS.includes(spec.agent_id)) };
       }
@@ -193,13 +197,21 @@ export class WorkforceDispatcher {
       : spec.agent_id === 'A33' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         payload: safePayload, recorded_case_facts: caseRecord?.preparationFacts ?? null,
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
-      : baseFingerprint;
+      : spec.agent_id === 'A46' ? sha256Json({ scope, payload: safePayload, fingerprint: baseFingerprint,
+        recorded_deadline_snapshot: caseRecord?.recordedDeadlineSnapshot ?? null }) : baseFingerprint;
 
     const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
     const claim = await this.claimIdempotentExecution(intent.idempotency_key, {
       spec, actor, scope, caseRecord, effectiveStage, sourceIds, pins, safePayload, effectiveFingerprint,
     });
-    if (claim !== null && typeof claim === 'object') return claim.replay;
+    if (claim !== null && typeof claim === 'object') {
+      if (spec.agent_id === 'A46' && caseRecord) {
+        await assertStillAuthorized(this.env, token, actor, spec, caseRecord, intent.workflow_stage);
+        assertRecordedDeadlineUnchanged(claim.replay.structured_data.recorded_deadline_snapshot,
+          await currentRecordedDeadlineSnapshot(this.env, caseRecord, this.now()));
+      }
+      return claim.replay;
+    }
     const jobId: string | null = typeof claim === 'string' ? claim : null;
 
     try {
@@ -337,6 +349,11 @@ export class WorkforceDispatcher {
     // An emergency stop, an ended session or a withdrawn assignment during the work: nothing is kept.
     await assertStillAuthorized(this.env, token, actor, spec, caseRecord, intent.workflow_stage);
 
+    if (spec.agent_id === 'A46' && caseRecord) {
+      assertRecordedDeadlineUnchanged(caseRecord.recordedDeadlineSnapshot,
+        await currentRecordedDeadlineSnapshot(this.env, caseRecord, this.now()));
+    }
+
     // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
     const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'
       ? buildA10Output(randomUUID(), jobId, scope, pins, effectiveFingerprint, null,
@@ -358,7 +375,9 @@ export class WorkforceDispatcher {
       evidence_fingerprint: effectiveFingerprint,
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
-      permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
+      permitted_decisions: spec.agent_id === 'A46' && !caseRecord?.recordedDeadlineSnapshot?.rows.length
+        ? spec.permitted_decisions.filter(decision => decision !== 'ACKNOWLEDGE')
+        : (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A30' && !mappingProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
         (spec.agent_id === 'A27' && !planningProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
@@ -529,6 +548,25 @@ export class WorkforceDispatcher {
       }
       assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
         spec.agent_id, current.active_stage, spec.authorized_tools);
+    }
+
+    if (spec.agent_id === 'A46') {
+      const current = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(current, scope, spec.workflow_stages);
+      if (!caseRecord || current.case_record_id !== caseRecord.case_record_id ||
+          current.active_stage !== advisory.workflow_stage || current.reviewer_uid !== freshActor.uid ||
+          advisory.required_reviewer_role !== spec.required_reviewer_role ||
+          !validA10Principal(freshActor.uid) ||
+          [current.client_uid, current.preparer_uid, advisory.requested_by].some(uid =>
+            !validA10Principal(uid) || a10ReviewConflict(freshActor.uid, uid)) ||
+          !await this.env.isStaffAssigned(freshActor, current))
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id), spec.agent_id, current.active_stage, spec.authorized_tools);
+      if (rawRequest.decision === 'ACKNOWLEDGE') {
+        const snapshot = await currentRecordedDeadlineSnapshot(this.env, current, this.now());
+        if (!snapshot?.rows.length) throw new WorkforceError('DEADLINE_RECORDED_EVIDENCE_MISSING', 409);
+        assertRecordedDeadlineUnchanged(advisory.structured_data.recorded_deadline_snapshot, snapshot);
+      }
     }
 
     // Drafts stored before this rule may still offer approval: calculated again from the stored lines and evidence.

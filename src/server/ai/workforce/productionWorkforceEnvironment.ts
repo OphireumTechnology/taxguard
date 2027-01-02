@@ -13,6 +13,7 @@ import {
   type WorkforceActor,
   type CaseDocumentChoice,
   type PreparationFacts,
+  type RecordedDeadlineFact,
   type ReturnFacts,
   type WorkforceCaseRecord,
   type WorkforceEnvironment,
@@ -275,6 +276,31 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
          FROM r`, [record.tenant_id, record.tax_case_id])).rows[0];
       return { ...facts, serious_diagnostics: serious, returns: { current: row.current, approved: row.approved, quality_passed: row.quality_passed,
         authorized: row.authorized, released: row.released, signed: row.signed } };
+    });
+  }
+
+  /** A46 reads the existing practice deadline table, never changes its status or escalation level. */
+  async loadDeadlineFacts(record: WorkforceCaseRecord): Promise<readonly RecordedDeadlineFact[] | null> {
+    return this.db.transaction(async sql => {
+      const available = (await sql.query<{ present: boolean }>(
+        "SELECT to_regclass('public.taxguard_deadlines') IS NOT NULL AS present", [])).rows[0];
+      if (!available?.present) return null;
+      const { rows } = await sql.query<RecordedDeadlineFact & { deadline_id: string | null }>(
+        `SELECT d.id AS deadline_id, d.tenant_id, d.client_id, d.case_id AS tax_case_id, d.tax_year,
+                d.category, d.authority_type, d.status,
+                to_char(d.due_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS due_at,
+                to_char(d.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS revision
+         FROM taxguard_cases c LEFT JOIN taxguard_deadlines d
+           ON d.tenant_id = c.tenant_id AND d.client_id = c.client_id
+           AND d.case_id = c.case_id AND d.tax_year = c.tax_year
+         WHERE c.id = $1 AND c.tenant_id = $2 AND c.client_id = $3 AND c.case_id = $4 AND c.tax_year = $5
+           AND c.engagement_id = $6 AND c.active_stage = $7 AND c.status = $8
+         ORDER BY d.due_date, d.id LIMIT 201`,
+        [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year,
+          record.engagement_id, record.active_stage, record.status]);
+      if (!rows.length) throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'DEADLINE_CASE_CHANGED' });
+      if (rows.length > 200) throw new WorkforceError('DEADLINE_RECORDED_EVIDENCE_INVALID', 409);
+      return rows.filter(row => row.deadline_id !== null);
     });
   }
 
