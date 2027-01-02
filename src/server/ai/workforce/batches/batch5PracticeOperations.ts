@@ -5,6 +5,7 @@ import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
+import { appointmentScreenData } from '../appointmentEvidence';
 import { appointmentOptions } from '../appointmentOptions';
 import { clientDraft } from '../clientDraft';
 import {
@@ -70,6 +71,22 @@ export function runA44Appointment(
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('APPOINTMENT_SCOPE_DENIED', 403);
   if (!Array.isArray(payload.preferred_slots_iso) || !payload.preferred_slots_iso.length)
     throw new WorkforceError('APPOINTMENT_SLOTS_REQUIRED', 400);
+  if (caseRecord.appointmentScreen) {
+    const data = appointmentScreenData(caseRecord.appointmentScreen);
+    return {
+      status: 'REVIEW_REQUIRED',
+      summary: `Screened ${data.candidate_slots.length} appointment option(s); no availability or booking is guaranteed.`,
+      findings: [{
+        code: data.approval_blockers.length ? 'APPOINTMENT_DRAFT_BLOCKED' : 'APPOINTMENT_CONFLICT_SCREENED',
+        severity: data.approval_blockers.length ? 'WARNING' : 'INFO',
+        summary: 'Recorded active appointment conflicts are screened where available; free windows remain unverified preferences.',
+        evidence_source_ids: [],
+        recommended_human_action: 'Independent staff may approve only the draft. Confirm actual free/busy and client agreement in Scheduling before booking.',
+      }],
+      structured_data: data,
+      authority_citations: ['TaxGuard OV-05'],
+    };
+  }
   let options: ReturnType<typeof appointmentOptions>;
   try { options = appointmentOptions(payload); }
   catch { throw new WorkforceError('APPOINTMENT_INVALID_INPUT', 400); }
@@ -361,7 +378,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A44', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Appointment Agent', workflow_stages: [1, 2, 15, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
-    permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
+    permitted_decisions: ['REJECT_PROPOSAL', 'APPROVE_PROPOSAL'],
     authorized_inputs: ['scope', 'preferred_slots_iso', 'meeting_purpose', 'duration_minutes', 'free_windows', 'busy_windows', 'buffer_before_minutes', 'buffer_after_minutes'], authorized_tools: ['calendar.read'],
     data_classes: ['INTERNAL'], output_audience: 'OPERATIONS_STAFF', risk_level: 'LOW',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA44Appointment',

@@ -173,6 +173,46 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
     });
   }
 
+  /** A44 reads only conflict booleans, never another appointment's ID, client, title, notes or times. */
+  async loadAppointmentConflicts(record: WorkforceCaseRecord, windows: readonly import('./appointmentEvidence').AppointmentWindow[]): Promise<readonly boolean[] | null> {
+    if (!Array.isArray(windows) || !windows.length || windows.length > 50 || windows.some(w =>
+      !Number.isFinite(Date.parse(w.start)) || !Number.isFinite(Date.parse(w.end)) || Date.parse(w.start) >= Date.parse(w.end)))
+      throw new WorkforceError('APPOINTMENT_CONFLICT_SOURCE_INVALID', 503);
+    return this.db.transaction(async sql => {
+      const available = (await sql.query<{ available: boolean }>(
+        "SELECT to_regclass('public.taxguard_appointments') IS NOT NULL AS available", [])).rows[0]?.available;
+      if (available !== true) return null;
+      const { rows } = await sql.query<{ ordinal: number; conflict: boolean }>(
+        `WITH scoped_case AS (
+          SELECT c.tenant_id, c.client_id, c.preparer_uid
+          FROM public.taxguard_cases c
+          JOIN public.taxguard_members m ON m.tenant_id = c.tenant_id AND m.uid = c.preparer_uid AND m.status = 'active'
+          JOIN public.taxguard_clients cl ON cl.tenant_id = c.tenant_id AND cl.client_id = c.client_id AND cl.status = 'active'
+          WHERE c.id = $1 AND c.tenant_id = $2 AND c.client_id = $3 AND c.case_id = $4 AND c.tax_year = $5
+            AND c.engagement_id = $6 AND c.active_stage = $7 AND c.preparer_uid = $8 AND c.reviewer_uid = $9 AND c.client_uid = $10
+            AND EXISTS (SELECT 1 FROM public.taxguard_case_assignments a WHERE a.tenant_id = c.tenant_id
+              AND a.case_id = c.case_id AND a.uid = c.preparer_uid AND a.active AND a.assigned_at <= now())
+            AND EXISTS (SELECT 1 FROM public.taxguard_staff_assignments s WHERE s.tenant_id = c.tenant_id
+              AND s.client_id = c.client_id AND s.engagement_id = c.engagement_id AND s.tax_year = c.tax_year
+              AND s.user_id = c.preparer_uid AND s.status = 'ACTIVE' AND s.effective_from <= now()
+              AND (s.effective_to IS NULL OR s.effective_to > now()))
+        )
+        SELECT w.ordinality::int AS ordinal, EXISTS (
+          SELECT 1 FROM public.taxguard_appointments a WHERE a.tenant_id = c.tenant_id
+            AND (a.client_id = c.client_id OR a.staff_uid = c.preparer_uid)
+            AND a.status IN ('REQUESTED','CONFIRMED')
+            AND a.starts_at < (w.item->>'end')::timestamptz AND a.ends_at > (w.item->>'start')::timestamptz
+        ) AS conflict
+        FROM scoped_case c CROSS JOIN jsonb_array_elements($11::jsonb) WITH ORDINALITY AS w(item, ordinality)
+        ORDER BY w.ordinality`,
+        [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year,
+          record.engagement_id, record.active_stage, record.preparer_uid, record.reviewer_uid, record.client_uid, JSON.stringify(windows)]);
+      if (rows.length !== windows.length || rows.some((r, i) => r.ordinal !== i + 1 || typeof r.conflict !== 'boolean'))
+        throw new WorkforceError('APPOINTMENT_SCOPE_CHANGED', 409);
+      return rows.map(r => r.conflict);
+    });
+  }
+
   async listCaseDocuments(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]> {
     const eligible = `FROM taxguard_cases c
       JOIN taxguard_documents d ON d.tenant_id = c.tenant_id AND d.client_id = c.client_id AND d.tax_year = c.tax_year

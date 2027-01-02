@@ -96,6 +96,8 @@ export type PreparationFacts = { readonly open_points: number | null; readonly a
 
 export interface WorkforceCaseRecord extends AICaseScope {
   // Server-loaded projection only. Never hydrate from the job payload.
+  /** Server-built A44 conflict screen, never caller-populated. */
+  readonly appointmentScreen?: import('./appointmentEvidence').AppointmentScreen;
   readonly stageTwoManifest?: {
     manifestId: string; manifestVersion: number; engagementId: string; clientId: string; taxYear: number;
     requirements: readonly { requirementId: string; engagementId: string; taxYear: number;
@@ -340,6 +342,7 @@ export interface CaseDocumentChoice {
 export interface WorkforceEnvironment {
   verifyActor(token: string): Promise<WorkforceActor | null>;
   /** The recorded document requests of the case. Without it, A09 can only compare what the caller names. */
+  loadAppointmentConflicts?(record: WorkforceCaseRecord, windows: readonly import('./appointmentEvidence').AppointmentWindow[]): Promise<readonly boolean[] | null>;
   loadCollectionManifest?(record: WorkforceCaseRecord): Promise<NonNullable<WorkforceCaseRecord['stageTwoManifest']>>;
   /** Open points and approved calculations on record. Without it, these agents can only compare what a person enters. */
   loadPreparationFacts?(record: WorkforceCaseRecord, withReturns?: boolean): Promise<PreparationFacts>;

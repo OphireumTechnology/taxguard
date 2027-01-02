@@ -1,3 +1,4 @@
+import { appointmentFingerprint, appointmentScreenData, currentAppointmentCase, prepareAppointmentScreen, recheckAppointmentAdvisory } from './appointmentEvidence';
 import { planningProposalApproval } from '../../../ai/planningComparison';
 import { mappingProposalApproval } from '../../../ai/formMappingEvidence';
 import { validEstimate } from '../../../ai/estimatedTax';
@@ -167,6 +168,9 @@ export class WorkforceDispatcher {
       if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
         caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
       }
+      if (spec.agent_id === 'A44') {
+        caseRecord = { ...caseRecord, appointmentScreen: await prepareAppointmentScreen(this.env, caseRecord, safePayload, Date.parse(this.now())) };
+      }
       if (PREPARATION_FACT_AGENTS.includes(spec.agent_id) && this.env.loadPreparationFacts) {
         caseRecord = { ...caseRecord, preparationFacts: await this.env.loadPreparationFacts(caseRecord, RETURN_FACT_AGENTS.includes(spec.agent_id)) };
       }
@@ -186,7 +190,9 @@ export class WorkforceDispatcher {
       pins.length > 0
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
-    const effectiveFingerprint = spec.agent_id === 'A32'
+    const effectiveFingerprint = spec.agent_id === 'A44' && caseRecord?.appointmentScreen
+      ? appointmentFingerprint(scope, pins, appointmentScreenData(caseRecord.appointmentScreen), actor.uid)
+      : spec.agent_id === 'A32'
       ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         recorded_case_facts: caseRecord?.preparationFacts ?? null,
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
@@ -199,7 +205,13 @@ export class WorkforceDispatcher {
     const claim = await this.claimIdempotentExecution(intent.idempotency_key, {
       spec, actor, scope, caseRecord, effectiveStage, sourceIds, pins, safePayload, effectiveFingerprint,
     });
-    if (claim !== null && typeof claim === 'object') return claim.replay;
+    if (claim !== null && typeof claim === 'object') {
+      if (spec.agent_id === 'A44' && caseRecord) {
+        const current = await currentAppointmentCase(this.env, token, actor, spec, scope, effectiveStage, caseRecord);
+        await recheckAppointmentAdvisory(this.env, current, claim.replay, Date.parse(this.now()), false);
+      }
+      return claim.replay;
+    }
     const jobId: string | null = typeof claim === 'string' ? claim : null;
 
     try {
@@ -358,7 +370,9 @@ export class WorkforceDispatcher {
       evidence_fingerprint: effectiveFingerprint,
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
-      permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
+      permitted_decisions: (spec.agent_id === 'A44' && (!Array.isArray(domainResult.structured_data.approval_blockers) ||
+          domainResult.structured_data.approval_blockers.length > 0)) ||
+        (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A30' && !mappingProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
         (spec.agent_id === 'A27' && !planningProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
@@ -374,6 +388,10 @@ export class WorkforceDispatcher {
       requested_by: actor.uid,
     };
 
+    if (spec.agent_id === 'A44' && caseRecord) {
+      const current = await currentAppointmentCase(this.env, token, actor, spec, scope, advisory.workflow_stage, caseRecord);
+      await recheckAppointmentAdvisory(this.env, current, advisory, Date.parse(this.now()), false);
+    }
     if (!jobId) return this.store.saveAdvisory(advisory);
     await this.store.completeJobWithAdvisory(advisory);
     return advisory;
@@ -529,6 +547,14 @@ export class WorkforceDispatcher {
       }
       assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
         spec.agent_id, current.active_stage, spec.authorized_tools);
+    }
+
+    if (spec.agent_id === 'A44') {
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role)
+        throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+      const current = await currentAppointmentCase(this.env, token, freshActor, spec, scope, advisory.workflow_stage, undefined, advisory.requested_by);
+      if (rawRequest.decision === 'APPROVE_PROPOSAL')
+        await recheckAppointmentAdvisory(this.env, current, advisory, Date.parse(this.now()), true);
     }
 
     // Drafts stored before this rule may still offer approval: calculated again from the stored lines and evidence.

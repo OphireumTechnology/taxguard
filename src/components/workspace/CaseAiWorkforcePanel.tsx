@@ -1,3 +1,4 @@
+import { AppointmentEvidenceReview, canApproveAppointment } from './AppointmentEvidenceReview';
 import { prepareWorkforceRationale } from '../../shared/a10ReviewHistory';
 import { A09_STAGES, confirmsWorkforceDecision, readA09Review } from '../../shared/a09Review';
 import { depreciationComparison, depreciationProposalApproval } from '../../ai/depreciationReview';
@@ -243,6 +244,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
           <span className="block text-slate-300">{selectedAgent} {AGENT_INPUT_FIELDS[selectedAgent]?.length ? `accepts: ${AGENT_INPUT_FIELDS[selectedAgent]!.join(', ')}.` : 'needs no parameters.'} Amounts are whole cents.</span>
+          {selectedAgent === 'A44' && <span className="block text-slate-300">Enter preferred_slots_iso with explicit offsets, duration_minutes and free_windows as start/end pairs. Times are screened against recorded appointments for the case client and assigned preparer; free windows remain preferences, not verified calendar availability.</span>}
           {selectedAgent === 'A26' && <span className="block text-slate-300">For 2025, select supporting records. Enter filing_status, prior_year_tax_cents, prior_year_agi_cents, projected_current_tax_cents net of credits, expected_withholding_cents and estimated_payments_cents already paid. Confirm regular_individual_rules and full_prior_return only for ordinary calendar-year estimates with a 12-month prior return. Payments apply oldest first. In estimate_fact_evidence, name the documents for each entry, for example {'{'}"prior_year_tax_cents": ["document id"]{'}'}. In payment_receipts, give tax_year, source_id, amount_cents and payment_date (YYYY-MM-DD) for each payment, each with its own document. Enter an empty list if nothing was paid.</span>}
           {selectedAgent === 'A27' && <span className="block text-slate-300">Enter baseline_tax_cents, scenario_tax_cents, strategy_name, rule_set, assumptions and implementation_cost_cents (0 only if it really costs nothing). Up to nine more scenarios go into alternatives. Approval of the comparison needs planning_evidence: for the baseline and for each scenario the source_id, tax_year, calculation_ref, rule_set and total_tax_cents of its calculation, a cost_evidence for each scenario, and the documents in assumptions_source_id and rule_set_source_id.</span>}
           {selectedAgent === 'A28' && <span className="block text-slate-300">Enter computed_total_tax_cents, total_payments_and_credits_cents, reported_balance_due_cents and reported_refund_cents, the single amounts in tax_components_cents and payment_components_cents, and snapshot_source_id, engine_version and rule_set_id. In calculation_evidence, add tax_year, snapshot_ref, the first calculation in primary_output, and a document for each single amount in tax_component_evidence and payment_component_evidence (component_index from 0, component_id, amount_cents, source_id). Put a second calculation into comparison_output.</span>}
@@ -349,6 +351,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A27' && <PlanningReview advisory={adv} />}
             {adv.agent_id === 'A28' && <CalculationReview advisory={adv} />}
             {adv.agent_id === 'A29' && <AssemblyReview advisory={adv} />}
+            {adv.agent_id === 'A44' && <AppointmentEvidenceReview advisory={adv} />}
             {adv.agent_id === 'A30' && <MappingReview advisory={adv} />}
             {adv.agent_id === 'A31' && <DiagnosticsReview advisory={adv} />}
             {adv.agent_id === 'A32' && <ExceptionsReview advisory={adv} />}
@@ -934,6 +937,7 @@ const A09_STATE: Record<string, string> = {
 
 /** The server asks the same rule again, so the page offers no approval that it would refuse. */
 function canApproveDetails(adv: ClientWorkforceAdvisory): boolean {
+  if (adv.agent_id === 'A44') return canApproveAppointment(adv);
   if (adv.agent_id === 'A24') return depreciationProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A26') return validEstimate(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A30') return canApproveMapping(adv);
