@@ -1,4 +1,5 @@
 import { billingInvoiceSelection, validateBillingSnapshot } from './a47RecordedBilling';
+import { validateArchiveSnapshot, reviewRecordedArchive } from './a49RecordedArchive';
 import { paymentInvoiceSelection, validatePaymentSnapshot, reviewRecordedPayments } from './a48RecordedPayments';
 import { planningProposalApproval } from '../../../ai/planningComparison';
 import { mappingProposalApproval } from '../../../ai/formMappingEvidence';
@@ -179,6 +180,9 @@ export class WorkforceDispatcher {
         caseRecord = { ...caseRecord, recordedPayments: validatePaymentSnapshot(selection === null ? null :
           await this.env.loadPaymentFacts?.(caseRecord, selection) ?? null, caseRecord, selection) };
       }
+      if (spec.agent_id === 'A49') {
+        caseRecord = {...caseRecord, recordedArchive:validateArchiveSnapshot(await this.env.loadArchiveFacts?.(caseRecord) ?? null,caseRecord)};
+      }
       if (PREPARATION_FACT_AGENTS.includes(spec.agent_id) && this.env.loadPreparationFacts) {
         caseRecord = { ...caseRecord, preparationFacts: await this.env.loadPreparationFacts(caseRecord, RETURN_FACT_AGENTS.includes(spec.agent_id)) };
       }
@@ -209,6 +213,9 @@ export class WorkforceDispatcher {
         payload: safePayload, recorded_billing_snapshot: caseRecord?.recordedBilling ?? null })
       : spec.agent_id === 'A48' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         payload: safePayload, recorded_payment_snapshot: caseRecord?.recordedPayments ?? null })
+      : spec.agent_id === 'A49' ? sha256Json({scope,agent_id:spec.agent_id,fingerprint:baseFingerprint,
+        payload:safePayload,recorded_archive_snapshot:caseRecord?.recordedArchive ?? null,
+        document_statuses:verifiedEvidence.map(e=>[e.source_id,e.document_status]).sort((a,b)=>a[0].localeCompare(b[0]))})
       : baseFingerprint;
 
     const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
@@ -382,6 +389,24 @@ export class WorkforceDispatcher {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'PAYMENT_RECORDS_CHANGED' });
     }
 
+    if (spec.agent_id === 'A49' && caseRecord) {
+      const current=await this.env.loadCase(actor.tenant_id,scope);
+      assertCaseScopeMatch(current,scope,spec.workflow_stages);
+      if (current.case_record_id!==caseRecord.case_record_id || current.engagement_id!==caseRecord.engagement_id ||
+          current.active_stage!==caseRecord.active_stage || current.status!==caseRecord.status ||
+          current.preparer_uid!==caseRecord.preparer_uid || current.reviewer_uid!==caseRecord.reviewer_uid ||
+          current.client_uid!==caseRecord.client_uid || !(await this.env.isStaffAssigned(actor,current)))
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED',403);
+      const fresh=validateArchiveSnapshot(await this.env.loadArchiveFacts?.(current) ?? null,current);
+      if (sha256Json(fresh)!==sha256Json(caseRecord.recordedArchive ?? null))
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT',409,{reason:'ARCHIVE_RECORDS_CHANGED'});
+      const liveEvidence=await this.env.loadEvidence(actor.tenant_id,scope,pins.map(p=>p.source_id));
+      if (detectStaleEvidence(pins,liveEvidence,scope).stale ||
+          sha256Json(liveEvidence.map(e=>[e.source_id,e.document_status]).sort((a,b)=>a[0].localeCompare(b[0])))!==
+          sha256Json(verifiedEvidence.map(e=>[e.source_id,e.document_status]).sort((a,b)=>a[0].localeCompare(b[0]))))
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT',409,{reason:'ARCHIVE_SELECTED_DOCUMENTS_CHANGED'});
+    }
+
     // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
     const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'
       ? buildA10Output(randomUUID(), jobId, scope, pins, effectiveFingerprint, null,
@@ -403,7 +428,7 @@ export class WorkforceDispatcher {
       evidence_fingerprint: effectiveFingerprint,
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
-      permitted_decisions: spec.agent_id === 'A48' && domainResult.structured_data.recorded_acknowledgement_allowed !== true
+      permitted_decisions: (spec.agent_id === 'A48' || spec.agent_id === 'A49') && domainResult.structured_data.recorded_acknowledgement_allowed !== true
         ? spec.permitted_decisions.filter(decision => decision !== 'ACKNOWLEDGE')
         : spec.agent_id === 'A47' || (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
@@ -471,7 +496,7 @@ export class WorkforceDispatcher {
       throw new WorkforceError('WORKFORCE_DECISION_NOT_PERMITTED', 400);
     }
 
-    if ((spec.agent_id === 'A48' && rawRequest.decision === 'ACKNOWLEDGE' &&
+    if (((spec.agent_id === 'A48' || spec.agent_id === 'A49') && rawRequest.decision === 'ACKNOWLEDGE' &&
           advisory.structured_data.recorded_acknowledgement_allowed !== true) ||
         (spec.agent_id === 'A47' && rawRequest.decision === 'APPROVE_PROPOSAL') ||
         !advisory.permitted_decisions.includes(rawRequest.decision) ||
@@ -528,6 +553,10 @@ export class WorkforceDispatcher {
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
+      if (advisory.agent_id==='A49' && rawRequest.decision==='ACKNOWLEDGE' &&
+          sha256Json(advisory.structured_data.recorded_selected_document_statuses ?? null)!==
+          sha256Json(liveEvidence.map(e=>[e.source_id,e.document_status]).sort((a,b)=>a[0].localeCompare(b[0]))))
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT',409,{reason:'ARCHIVE_SELECTED_DOCUMENTS_CHANGED'});
       // The A32 route required VERIFIED sources; a downgrade to RELEASED blocks acknowledgement.
       if (advisory.agent_id === 'A32' && rawRequest.decision === 'ACKNOWLEDGE' &&
           advisory.findings.some(f => f.evidence_source_ids.some(id =>
@@ -617,6 +646,26 @@ export class WorkforceDispatcher {
             !Array.isArray(advisory.structured_data.recorded_reconciliation_blockers) ||
             advisory.structured_data.recorded_reconciliation_blockers.length !== 0)
           throw new WorkforceError('PAYMENT_RECON_ACKNOWLEDGEMENT_BLOCKED', 409);
+      }
+    }
+
+    if (spec.agent_id === 'A49') {
+      const current=await this.env.loadCase(freshActor.tenant_id,scope);
+      assertCaseScopeMatch(current,scope,spec.workflow_stages);
+      if (current.active_stage!==advisory.workflow_stage || advisory.required_reviewer_role!==spec.required_reviewer_role ||
+          !['reviewer','senior_reviewer','cpa','ea'].includes(freshActor.role) || freshActor.uid!==current.reviewer_uid ||
+          !validA10Principal(freshActor.uid) || [current.client_uid,current.preparer_uid,advisory.requested_by].some(uid=>
+            !validA10Principal(uid) || a10ReviewConflict(freshActor.uid,uid)) || !(await this.env.isStaffAssigned(freshActor,current)))
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED',403);
+      assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),spec.agent_id,current.active_stage,spec.authorized_tools);
+      if (rawRequest.decision==='ACKNOWLEDGE') {
+        const saved=advisory.structured_data.recorded_archive_snapshot;
+        const live=validateArchiveSnapshot(await this.env.loadArchiveFacts?.(current) ?? null,current);
+        if (sha256Json(saved ?? null)!==sha256Json(live))
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT',409,{reason:'ARCHIVE_RECORDS_CHANGED'});
+        if (!reviewRecordedArchive(live).recorded_acknowledgement_allowed ||
+            advisory.structured_data.acknowledgement_scope!=='RECORDED_CASE_FILE_ONLY')
+          throw new WorkforceError('ARCHIVE_RECORDED_ACKNOWLEDGEMENT_BLOCKED',409);
       }
     }
 

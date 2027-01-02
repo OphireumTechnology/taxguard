@@ -22,6 +22,7 @@ import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryVi
 import { A17ResearchCitationsView, type A17ResearchData } from './A17ResearchCitationsView';
 import { A24DepreciationEvidenceView, type A24EvidencePin } from './A24DepreciationEvidenceView';
 import { A48PaymentEvidenceView, canAcknowledgePaymentEvidence } from './A48PaymentEvidenceView';
+import { A49ArchiveEvidenceView, canAcknowledgeArchiveEvidence } from './A49ArchiveEvidenceView';
 
 interface CaseAiWorkforcePanelProps {
   tenantId: string;
@@ -363,6 +364,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
             {adv.agent_id === 'A47' && <BillingRecordedReview advisory={adv} />}
             {adv.agent_id === 'A48' && <A48PaymentEvidenceView advisory={adv} />}
+            {adv.agent_id === 'A49' && <A49ArchiveEvidenceView advisory={adv} />}
             {adv.authority_citations.length > 0 && (
               <p className="text-slate-300">
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
@@ -404,7 +406,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                   <span role="status">Enter a readable reason of at least 10 characters.</span>
                 )}
                 {adv.permitted_decisions.filter(dec => (dec !== 'APPROVE_PROPOSAL' || canApproveDetails(adv)) &&
-                  (adv.agent_id !== 'A48' || dec !== 'ACKNOWLEDGE' || canAcknowledgePaymentEvidence(adv))).map(dec => (
+                  (adv.agent_id !== 'A48' || dec !== 'ACKNOWLEDGE' || canAcknowledgePaymentEvidence(adv)) &&
+                  (adv.agent_id !== 'A49' || dec !== 'ACKNOWLEDGE' || canAcknowledgeArchiveEvidence(adv))).map(dec => (
                   <button
                     key={dec}
                     type="button"

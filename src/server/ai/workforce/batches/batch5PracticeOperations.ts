@@ -1,5 +1,6 @@
 import { a10ComparisonKey, validA10Principal } from '../../../../shared/a10ReviewHistory';
 import { RENEWAL_ROLES, renewalPlan } from '../renewalPlan';
+import { reviewRecordedArchive, validateArchiveSnapshot } from '../a49RecordedArchive';
 import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
@@ -309,18 +310,25 @@ export function runA49Archive(
     ? { source_id: doc.source_id, document_version: doc.document_version,
         document_record_id: doc.document_record_id, source_hash: doc.source_hash } : null;
   if (!pin) missing.push('verified_final_return');
-  const summary = missing.length ? 'Archive blocked by ' + missing.join(', ') :
-    'Checklist supplied. Staff must verify retention policy and supporting records before archive lock.';
+  const recorded = reviewRecordedArchive(validateArchiveSnapshot(caseRecord.recordedArchive ?? null,caseRecord));
+  const missingRecorded = caseRecord.recordedArchive !== undefined && recorded.recorded_archive_blockers.length > 0;
+  const summary = (missing.length ? 'Archive blocked by ' + missing.join(', ') :
+    'Checklist supplied. Staff must verify retention policy and supporting records before archive lock.') +
+    (caseRecord.recordedArchive === undefined ? '' : missingRecorded
+      ? ' Recorded evidence: ' + recorded.recorded_archive_blockers.join(', ') + '.'
+      : ' Recorded case-file comparison passed; acknowledgement does not authorize archival.');
   return {
-    status: missing.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED', summary,
+    status: missing.length || missingRecorded ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED', summary,
     findings: [{
-      code: missing.length ? 'ARCHIVE_PACKAGE_INCOMPLETE' : 'ARCHIVE_REVIEW_REQUIRED',
-      severity: missing.length ? 'WARNING' : 'INFO', summary,
+      code: missing.length || missingRecorded ? 'ARCHIVE_PACKAGE_INCOMPLETE' : 'ARCHIVE_REVIEW_REQUIRED',
+      severity: missing.length || missingRecorded ? 'WARNING' : 'INFO', summary,
       evidence_source_ids: pin ? [pin.source_id] : [],
       recommended_human_action: 'Confirm retention category, final return version and sealed audit trail.',
     }],
     structured_data: { checks, missing_artifacts: missing, retention_category: category,
-      final_return_pin: pin, prior_pin_matched: expected ? Boolean(pin) : null, policy_verified: false, case_archived: false },
+      final_return_pin: pin, prior_pin_matched: expected ? Boolean(pin) : null, policy_verified: false,
+      ...recorded, checklist_claims_verified: false,
+      recorded_selected_document_statuses:ctx.evidence.map(e=>[e.source_id,e.document_status]).sort((a,b)=>a[0].localeCompare(b[0])) },
     authority_citations: ['IRC §6107(b)'],
   };
 }
@@ -422,7 +430,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A49', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Archive Agent', workflow_stages: [16, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
-    permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION'],
+    permitted_decisions: ['RETURN_FOR_CORRECTION', 'ACKNOWLEDGE'],
     authorized_inputs: ['scope', 'signed_engagement_letter', 'final_return_copy', 'signed_form_8879', 'workpaper_index_complete', 'audit_trail_sealed', 'workpapers_bundle', 'audit_log_export', 'retention_category', 'signed_return_pdf', 'form_8879', 'expected_final_return_pin'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'OPERATIONS_STAFF', risk_level: 'MATERIAL',
