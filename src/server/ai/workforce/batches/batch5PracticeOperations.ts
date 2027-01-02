@@ -108,6 +108,16 @@ export function runA45TaskProposal(
       !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('TASK_SCOPE_DENIED', 403);
+  if (caseRecord.taskEvidence) {
+    const data = caseRecord.taskEvidence;
+    const blocked = data.approval_blockers.length > 0;
+    return { status: 'REVIEW_REQUIRED',
+      summary: blocked ? 'Task draft requires missing or conflicting recorded facts to be resolved.' : 'Recorded task evidence screened; independent reviewer confirmation required.',
+      findings: [{ code: blocked ? 'TASK_DRAFT_BLOCKED' : 'TASK_DRAFT_SCREENED', severity: blocked ? 'WARNING' : 'INFO',
+        summary: blocked ? 'Resolve the recorded approval blockers before approving the draft.' : 'No active matching case task found; recorded stage and assignee verified.',
+        evidence_source_ids: [], recommended_human_action: 'Verify the task draft and create separately in Practice Operations.' }],
+      structured_data: data };
+  }
   let proposal: ReturnType<typeof taskProposal>;
   try {
     proposal = taskProposal(payload, {
@@ -371,7 +381,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A45', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Task Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
-    permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
+    permitted_decisions: ['REJECT_PROPOSAL', 'APPROVE_PROPOSAL'],
     authorized_inputs: ['scope', 'task_title', 'due_date', 'assignee_role', 'workflow_event_id', 'task_kind'], authorized_tools: ['workflow.propose'],
     data_classes: ['INTERNAL'], output_audience: 'OPERATIONS_STAFF', risk_level: 'LOW',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA45TaskProposal',

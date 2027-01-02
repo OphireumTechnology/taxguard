@@ -8,7 +8,7 @@ const reviewTasks = new Map<string, { stages: number[]; roles: string[] }>([
 
 export function taskProposal(p: Readonly<Record<string, unknown>>, scope: {
   tenantId: string; clientId: string; taxCaseId: string; taxYear: number; workflowStage: number;
-}) {
+}, allowMissingEvent = false) {
   const { tenantId, clientId, taxCaseId, taxYear, workflowStage } = scope;
   if (![tenantId, clientId, taxCaseId].every(id => typeof id === 'string' && id.trim()) ||
       !Number.isInteger(taxYear) || taxYear < 1900 || taxYear > 9999 ||
@@ -25,7 +25,7 @@ export function taskProposal(p: Readonly<Record<string, unknown>>, scope: {
     throw new Error('TASK_INVALID_DATE');
   const kind = p.task_kind;
   const rule = typeof kind === 'string' ? reviewTasks.get(kind) : undefined;
-  if (kind !== undefined && (!rule || !rule.stages.includes(workflowStage) || !p.workflow_event_id))
+  if (kind !== undefined && (!rule || !rule.stages.includes(workflowStage) || (!p.workflow_event_id && !allowMissingEvent)))
     throw new Error('TASK_INVALID_RULE');
   const assigneeRole = p.assignee_role === undefined ? (rule ? rule.roles[0] : 'accountant') : p.assignee_role;
   if (typeof assigneeRole !== 'string' || (rule && !rule.roles.includes(assigneeRole)) ||

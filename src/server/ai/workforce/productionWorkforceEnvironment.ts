@@ -173,6 +173,46 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
     });
   }
 
+  /** Read-only stage-entry, assigned member and active task evidence from an exact current case. */
+  async loadTaskFacts(record: WorkforceCaseRecord, selection: import('./taskEvidence').TaskSelection): Promise<import('./taskEvidence').TaskFacts | null> {
+    return this.db.transaction(async sql => {
+      const available = (await sql.query<{ present: boolean }>(`SELECT to_regclass('public.taxguard_case_stage_events') IS NOT NULL
+        AND to_regclass('public.taxguard_practice_tasks') IS NOT NULL AS present`, [])).rows[0]?.present;
+      if (available !== true) return null;
+      const { rows } = await sql.query<import('./taskEvidence').TaskFacts>(`
+        WITH scoped_case AS (
+          SELECT c.* FROM public.taxguard_cases c
+          JOIN public.taxguard_clients cl ON cl.tenant_id=c.tenant_id AND cl.client_id=c.client_id AND cl.status='active'
+          JOIN public.taxguard_engagements en ON en.tenant_id=c.tenant_id AND en.client_id=c.client_id AND en.engagement_id=c.engagement_id AND en.status='active'
+          JOIN public.taxguard_tax_years y ON y.tenant_id=c.tenant_id AND y.client_id=c.client_id AND y.engagement_id=c.engagement_id AND y.tax_year=c.tax_year AND y.status='active'
+          WHERE c.id=$1 AND c.tenant_id=$2 AND c.client_id=$3 AND c.case_id=$4 AND c.tax_year=$5
+            AND c.engagement_id=$6 AND c.active_stage=$7 AND c.preparer_uid=$8 AND c.reviewer_uid=$9 AND c.client_uid=$10
+            AND c.status='ACTIVE'
+        )
+        SELECT (SELECT CASE WHEN count(*)=1 THEN (jsonb_agg(jsonb_build_object('event_id',e.event_id::text,'action',e.action,
+                       'from_stage',e.from_stage,'to_stage',e.to_stage)) -> 0) ELSE NULL END
+                FROM public.taxguard_case_stage_events e WHERE e.tenant_id=c.tenant_id AND e.case_id=c.case_id
+                 AND e.action IN ('CREATED','ADVANCED','RETURNED')
+                 AND e.created_at=(SELECT max(latest.created_at) FROM public.taxguard_case_stage_events latest
+                      WHERE latest.tenant_id=c.tenant_id AND latest.case_id=c.case_id AND latest.action IN ('CREATED','ADVANCED','RETURNED'))) AS event,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('uid',m.uid,'case_role',a.role,'role',m.role) ORDER BY a.role)
+            FROM public.taxguard_case_assignments a JOIN public.taxguard_members m ON m.tenant_id=a.tenant_id AND m.uid=a.uid
+            WHERE a.tenant_id=c.tenant_id AND a.case_id=c.case_id AND a.active AND a.assigned_at<=now() AND m.status='active'
+              AND ((a.role='preparer' AND a.uid=c.preparer_uid) OR (a.role='reviewer' AND a.uid=c.reviewer_uid))
+              AND EXISTS (SELECT 1 FROM public.taxguard_staff_assignments s WHERE s.tenant_id=c.tenant_id AND s.client_id=c.client_id
+                AND s.engagement_id=c.engagement_id AND s.tax_year=c.tax_year AND s.user_id=a.uid AND s.role=a.role
+                AND s.status='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()))), '[]'::jsonb) AS members,
+          (SELECT count(*)::int FROM public.taxguard_practice_tasks t WHERE t.tenant_id=c.tenant_id AND t.client_id=c.client_id
+            AND t.case_id=c.case_id AND (t.engagement_id=c.engagement_id OR t.engagement_id IS NULL) AND (t.tax_year=c.tax_year OR t.tax_year IS NULL)
+            AND t.status NOT IN ('COMPLETED','CANCELLED')
+            AND (lower(btrim(regexp_replace(t.title,'[[:space:]]+',' ','g')))=lower($11::text) OR ($12::text IS NOT NULL AND upper(t.task_type)=$12::text))) AS duplicate_count
+        FROM scoped_case c`, [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year,
+        record.engagement_id, record.active_stage, record.preparer_uid, record.reviewer_uid, record.client_uid, selection.title, selection.kind]);
+      if (rows.length !== 1) throw new WorkforceError('TASK_SCOPE_CHANGED', 409);
+      return rows[0];
+    });
+  }
+
   async listCaseDocuments(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]> {
     const eligible = `FROM taxguard_cases c
       JOIN taxguard_documents d ON d.tenant_id = c.tenant_id AND d.client_id = c.client_id AND d.tax_year = c.tax_year
