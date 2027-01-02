@@ -348,7 +348,7 @@ export interface WorkforceEnvironment {
   loadPreparationFacts?(record: WorkforceCaseRecord, withReturns?: boolean): Promise<PreparationFacts>;
   loadBillingFacts?(record: WorkforceCaseRecord, invoiceId: string | null): Promise<import('./a47RecordedBilling').RecordedBillingSnapshot | null>;
   loadPaymentFacts?(record: WorkforceCaseRecord, invoiceId: string): Promise<import('./a48RecordedPayments').RecordedPaymentSnapshot | null>;
-  loadArchiveFacts?(record: WorkforceCaseRecord): Promise<import('./a49RecordedArchive').RecordedArchiveSnapshot | null>;
+  loadArchiveFacts?(record: WorkforceCaseRecord, actor: WorkforceActor): Promise<import('./a49RecordedArchive').RecordedArchiveSnapshot | null>;
   /** The checked documents of the case that an agent may read. The caller must have checked the person's access before. */
   listCaseDocuments?(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;

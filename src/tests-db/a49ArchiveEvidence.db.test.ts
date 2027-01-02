@@ -12,8 +12,8 @@ const T='archive49Tenant',C='archive49Client',Y=2025;
 let db:TestDatabase,scope:AICaseScope,env:PgWorkforceEnvironment,d:WorkforceDispatcher,eng:string;
 const doc=async(id:string,hash:string)=>db.pool.query(`INSERT INTO taxguard_documents(document_id,tenant_id,client_id,engagement_id,tax_year,case_id,
  version,hash,mime_type,file_name,status,quarantine_status,created_by)
- VALUES ($1,$2,$3,$4,$5,$6,1,$7,'application/pdf',$1||'.pdf','VERIFIED','CLEAN','archive-client')`,
- [id,T,C,eng,Y,scope.tax_case_id,hash.repeat(64)]);
+ VALUES ($1,$2,$3,$4,$5,$6,1,$7,'application/pdf',$8,'VERIFIED','CLEAN','archive-client')`,
+ [id,T,C,eng,Y,scope.tax_case_id,hash.repeat(64),`${id}.pdf`]);
 beforeAll(async()=>{
   db=await startDatabase();
   await db.pool.query("INSERT INTO taxguard_tenants(id,name) VALUES ($1,'Archive practice'),('foreignArchive49','Foreign practice')",[T]);
@@ -49,7 +49,7 @@ test('actual seal digest, new additions and open review metadata are scoped, dur
   const checked=await d.executeAgent('archive-prep',input('archive49-recorded'));
   expect(checked.structured_data.recorded_archive_snapshot).toMatchObject({tenant_id:T,client_id:C,tax_case_id:scope.tax_case_id,tax_year:Y,
     seal:{seal_id:sealed.sealId,recorded_sha256:sealed.sha256,recomputed_sha256:sealed.sha256,item_count:1,actual_item_count:1},
-    live_sha256:sealed.sha256,live_item_count:1,current_workpapers:0,current_returns:0,open_points:0});
+    canonical_check_matches:true,live_sha256:sealed.sha256,live_item_count:1,current_workpapers:0,current_returns:0,open_points:0});
   expect(checked.structured_data.recorded_archive_blockers).toEqual(['WORKPAPER_REVIEW_INCOMPLETE','RETURN_REVIEW_INCOMPLETE']);
   expect(checked.permitted_decisions).not.toContain('ACKNOWLEDGE');
   const review={request_id:'archive49-decision',scope,advisory_id:checked.advisory_id,expected_evidence_fingerprint:checked.evidence_fingerprint,
@@ -70,7 +70,7 @@ test('actual seal digest, new additions and open review metadata are scoped, dur
   const changed=await d.executeAgent('archive-prep',input('archive49-added-run'));
   expect(changed.structured_data.recorded_archive_blockers).toContain('CASE_FILE_CONTENTS_CHANGED');
   expect(changed.structured_data.recorded_archive_blockers).toContain('CASE_OPEN_POINTS');
-  expect(changed.structured_data.recorded_archive_snapshot).toMatchObject({open_points:1,current_workpapers:1,unapproved_workpapers:1,live_item_count:2});
+  expect(changed.structured_data.recorded_archive_snapshot).toMatchObject({canonical_check_matches:false,open_points:1,current_workpapers:1,unapproved_workpapers:1,live_item_count:2});
   expect(changed.structured_data.case_archived).toBe(false);
   expect((await db.pool.query('SELECT count(*)::int AS n FROM taxguard_case_file_seals WHERE tenant_id=$1 AND case_id=$2',[T,scope.tax_case_id])).rows[0].n).toBe(1);
 });

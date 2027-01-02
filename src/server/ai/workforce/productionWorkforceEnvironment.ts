@@ -351,23 +351,23 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
   }
 
   /** A49 reads the existing seal and actual current case facts in one statement. No archive, hold, or retention writes. */
-  async loadArchiveFacts(record: WorkforceCaseRecord): Promise<RecordedArchiveSnapshot | null> {
+  async loadArchiveFacts(record: WorkforceCaseRecord, actor: WorkforceActor): Promise<RecordedArchiveSnapshot | null> {
+    if (actor.tenant_id!==record.tenant_id || actor.status!=='active' || actor.session_revoked)
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED',403);
     return this.db.transaction(async sql => {
       const available = (await sql.query<{available:boolean}>(
         `SELECT to_regclass('public.taxguard_case_file_seals') IS NOT NULL
-          AND to_regprocedure('public.taxguard_case_file_contents(text,text,text)') IS NOT NULL
+          AND to_regprocedure('public.taxguard_case_file_check(text,text,text,uuid)') IS NOT NULL
           AND to_regclass('public.taxguard_case_exceptions') IS NOT NULL
           AND to_regclass('public.taxguard_case_workpapers') IS NOT NULL
-          AND EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-              WHERE n.nspname='public' AND p.proname='taxguard_case_workpaper_stale' AND p.pronargs=2
-                AND p.proargtypes[0]=to_regtype('public.taxguard_case_workpapers') AND p.proargtypes[1]=to_regtype('public.taxguard_cases'))
+          AND to_regprocedure('public.taxguard_case_workpaper_list(text,text,text)') IS NOT NULL
           AND to_regclass('public.taxguard_tax_return_versions') IS NOT NULL
           AND to_regclass('public.taxguard_b2t_workpapers') IS NOT NULL AS available`, [])).rows[0];
       if (!available?.available) return null;
       type Facts = Omit<RecordedArchiveSnapshot,'tenant_id'|'client_id'|'tax_case_id'|'tax_year'|'case_record_id'|'engagement_id'|'active_stage'|'case_status'>;
       const row = (await sql.query<Facts>(
         `WITH scoped AS (
-          SELECT c AS case_row, c.tenant_id,c.client_id,c.case_id,c.tax_year,c.engagement_id
+          SELECT c.tenant_id,c.client_id,c.case_id,c.tax_year,c.engagement_id
           FROM public.taxguard_cases c
           WHERE c.id=$1 AND c.tenant_id=$2 AND c.client_id=$3 AND c.case_id=$4 AND c.tax_year=$5 AND c.engagement_id=$6
             AND c.active_stage=$7 AND c.status=$8 AND c.preparer_uid=$9 AND c.reviewer_uid=$10 AND c.client_uid=$11
@@ -380,19 +380,32 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
               AND (x.client_id IS DISTINCT FROM c.client_id OR x.tax_year IS DISTINCT FROM c.tax_year))
             AND NOT EXISTS (SELECT 1 FROM public.taxguard_tax_return_versions x WHERE x.tenant_id=c.tenant_id AND x.case_id=c.case_id
               AND (x.client_id IS DISTINCT FROM c.client_id OR x.tax_year IS DISTINCT FROM c.tax_year OR x.engagement_id IS DISTINCT FROM c.engagement_id))
+        ), live_items AS (
+          -- Only canonical file metadata, never private helper calls or extracted workpaper contents.
+          SELECT 'DOCUMENT' AS kind,d.document_id::text AS id,d.version,d.hash::text AS sha
+            FROM scoped s JOIN public.taxguard_documents d ON d.tenant_id=s.tenant_id AND d.client_id=s.client_id AND d.case_id=s.case_id AND d.tax_year=s.tax_year
+            WHERE d.quarantine_status='CLEAN'
+          UNION ALL SELECT 'WORKPAPER',w.workpaper_id::text,1,w.snapshot_sha256::text
+            FROM scoped s JOIN public.taxguard_b2t_workpapers w ON w.tenant_id=s.tenant_id AND w.client_id=s.client_id AND w.case_id=s.case_id AND w.tax_year=s.tax_year
+          UNION ALL SELECT 'CASE_WORKPAPER',w.workpaper_id::text,w.version,w.content_sha256::text
+            FROM scoped s JOIN public.taxguard_case_workpapers w ON w.tenant_id=s.tenant_id AND w.client_id=s.client_id AND w.case_id=s.case_id AND w.tax_year=s.tax_year
+            WHERE w.reviewed_by IS NOT NULL
+          UNION ALL SELECT 'RETURN_VERSION',v.return_version_id::text,v.version,v.forms_sha256::text
+            FROM scoped s JOIN public.taxguard_tax_return_versions v ON v.tenant_id=s.tenant_id AND v.client_id=s.client_id AND v.case_id=s.case_id AND v.tax_year=s.tax_year AND v.engagement_id=s.engagement_id
         ), live AS (
-          SELECT s.*,public.taxguard_case_file_contents(s.tenant_id,s.client_id,s.case_id) AS items FROM scoped s
+          SELECT s.*, (SELECT COALESCE(jsonb_agg(jsonb_build_object('kind',kind,'id',id,'version',version,'sha256',sha) ORDER BY kind,id COLLATE "C",version),'[]'::jsonb)
+            FROM live_items) AS items FROM scoped s
         ), seal AS (
           SELECT s.seal_id::text AS seal_id,s.seal_no,s.contents_sha256::text AS recorded_sha256,
             encode(sha256(convert_to(s.contents::text,'UTF8')),'hex') AS recomputed_sha256,
-            s.item_count,jsonb_array_length(s.contents) AS actual_item_count
+            s.item_count,jsonb_array_length(s.contents) AS actual_item_count,
+            public.taxguard_case_file_check(c.tenant_id,c.case_id,$12,s.seal_id) AS checked
           FROM scoped c JOIN public.taxguard_case_file_seals s ON s.tenant_id=c.tenant_id AND s.case_id=c.case_id
           ORDER BY s.seal_no DESC LIMIT 1
         ), papers AS (
-          SELECT w.workpaper_id,w.version,w.status, jsonb_array_length(public.taxguard_case_workpaper_stale(w,c.case_row)) AS stale
-          FROM scoped c JOIN public.taxguard_case_workpapers w ON w.tenant_id=c.tenant_id AND w.case_id=c.case_id
-            AND w.client_id=c.client_id AND w.tax_year=c.tax_year
-          WHERE w.status<>'SUPERSEDED'
+          SELECT x->>'workpaperId' AS workpaper_id,(x->>'version')::int AS version,x->>'status' AS status,jsonb_array_length(x->'stale') AS stale
+          FROM scoped c CROSS JOIN LATERAL jsonb_array_elements(public.taxguard_case_workpaper_list(c.tenant_id,$12,c.case_id)) x
+          WHERE x->>'status'<>'SUPERSEDED'
         ), return_rows AS (
           SELECT v.return_version_id,v.version,v.status FROM scoped c JOIN public.taxguard_tax_return_versions v ON v.tenant_id=c.tenant_id AND v.case_id=c.case_id
             AND v.client_id=c.client_id AND v.tax_year=c.tax_year AND v.engagement_id=c.engagement_id
@@ -401,7 +414,8 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
           SELECT p.exception_id,p.version,p.status FROM scoped c JOIN public.taxguard_case_exceptions p
             ON p.tenant_id=c.tenant_id AND p.case_id=c.case_id WHERE p.status<>'CLOSED'
         )
-        SELECT (SELECT to_jsonb(s) FROM seal s) AS seal,
+        SELECT (SELECT to_jsonb(s)-'checked' FROM seal s) AS seal,
+          COALESCE((SELECT checked->>'intact'='true' AND checked->'changed'='[]'::jsonb AND checked->'missing'='[]'::jsonb AND checked->'added'='[]'::jsonb FROM seal),false) AS canonical_check_matches,
           encode(sha256(convert_to(jsonb_build_object(
             'points',COALESCE((SELECT jsonb_agg(p ORDER BY p.exception_id) FROM points p),'[]'::jsonb),
             'papers',COALESCE((SELECT jsonb_agg(p ORDER BY p.workpaper_id) FROM papers p),'[]'::jsonb),
@@ -419,7 +433,7 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
           (SELECT count(*)::int FROM return_rows WHERE status='APPROVED') AS approved_returns
         FROM live l`,
         [record.case_record_id,record.tenant_id,record.client_id,record.tax_case_id,record.tax_year,record.engagement_id,
-          record.active_stage,record.status,record.preparer_uid,record.reviewer_uid,record.client_uid])).rows[0];
+          record.active_stage,record.status,record.preparer_uid,record.reviewer_uid,record.client_uid,actor.uid])).rows[0];
       if (!row) throw new WorkforceError('ARCHIVE_RECORDED_SCOPE_CHANGED',409);
       return validateArchiveSnapshot({...row,tenant_id:record.tenant_id,client_id:record.client_id,tax_case_id:record.tax_case_id,
         tax_year:record.tax_year,case_record_id:record.case_record_id,engagement_id:record.engagement_id,

@@ -12,7 +12,7 @@ function scopedSnapshot(a:ArchiveAdvisory) {
 /** Legacy or malformed results cannot offer a recorded-integrity acknowledgement. */
 export function canAcknowledgeArchiveEvidence(a:ArchiveAdvisory):boolean {
   const s=scopedSnapshot(a),seal=object(s?.seal),data=a.structured_data;
-  return Boolean(s && seal && data.recorded_acknowledgement_allowed===true &&
+  return Boolean(s && seal && s.canonical_check_matches===true && data.recorded_acknowledgement_allowed===true &&
     data.acknowledgement_scope==='RECORDED_CASE_FILE_ONLY' && data.archive_authorized===false &&
     Array.isArray(data.recorded_archive_blockers) && data.recorded_archive_blockers.length===0 &&
     typeof seal.seal_id==='string' && count(seal.seal_no) && seal.seal_no>0 &&

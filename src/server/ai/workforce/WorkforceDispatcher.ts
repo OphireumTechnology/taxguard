@@ -181,7 +181,7 @@ export class WorkforceDispatcher {
           await this.env.loadPaymentFacts?.(caseRecord, selection) ?? null, caseRecord, selection) };
       }
       if (spec.agent_id === 'A49') {
-        caseRecord = {...caseRecord, recordedArchive:validateArchiveSnapshot(await this.env.loadArchiveFacts?.(caseRecord) ?? null,caseRecord)};
+        caseRecord = {...caseRecord, recordedArchive:validateArchiveSnapshot(await this.env.loadArchiveFacts?.(caseRecord,actor) ?? null,caseRecord)};
       }
       if (PREPARATION_FACT_AGENTS.includes(spec.agent_id) && this.env.loadPreparationFacts) {
         caseRecord = { ...caseRecord, preparationFacts: await this.env.loadPreparationFacts(caseRecord, RETURN_FACT_AGENTS.includes(spec.agent_id)) };
@@ -397,7 +397,7 @@ export class WorkforceDispatcher {
           current.preparer_uid!==caseRecord.preparer_uid || current.reviewer_uid!==caseRecord.reviewer_uid ||
           current.client_uid!==caseRecord.client_uid || !(await this.env.isStaffAssigned(actor,current)))
         throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED',403);
-      const fresh=validateArchiveSnapshot(await this.env.loadArchiveFacts?.(current) ?? null,current);
+      const fresh=validateArchiveSnapshot(await this.env.loadArchiveFacts?.(current,actor) ?? null,current);
       if (sha256Json(fresh)!==sha256Json(caseRecord.recordedArchive ?? null))
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT',409,{reason:'ARCHIVE_RECORDS_CHANGED'});
       const liveEvidence=await this.env.loadEvidence(actor.tenant_id,scope,pins.map(p=>p.source_id));
@@ -660,7 +660,7 @@ export class WorkforceDispatcher {
       assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),spec.agent_id,current.active_stage,spec.authorized_tools);
       if (rawRequest.decision==='ACKNOWLEDGE') {
         const saved=advisory.structured_data.recorded_archive_snapshot;
-        const live=validateArchiveSnapshot(await this.env.loadArchiveFacts?.(current) ?? null,current);
+        const live=validateArchiveSnapshot(await this.env.loadArchiveFacts?.(current,freshActor) ?? null,current);
         if (sha256Json(saved ?? null)!==sha256Json(live))
           throw new WorkforceError('STALE_EVIDENCE_CONFLICT',409,{reason:'ARCHIVE_RECORDS_CHANGED'});
         if (!reviewRecordedArchive(live).recorded_acknowledgement_allowed ||
