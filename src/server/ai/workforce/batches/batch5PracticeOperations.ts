@@ -3,6 +3,7 @@ import { RENEWAL_ROLES, renewalPlan } from '../renewalPlan';
 import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
+import { reviewRecordedBilling } from '../a47RecordedBilling';
 import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
@@ -214,9 +215,10 @@ export function runA47Billing(
     throw new WorkforceError(error instanceof Error && error.message === 'BILLING_LINE_ITEMS_REQUIRED'
       ? 'BILLING_LINE_ITEMS_REQUIRED' : 'BILLING_INVALID_LINE_ITEM', 400);
   }
-  const { total, items, referral, checks } = draft;
-  const summary = referral ? 'Billing exceptions require correction: ' + checks.exceptions.join(', ')
-    : `Draft total ${total} cents. Staff must verify charges, terms and invoice status.`;
+  const { total, items, checks } = draft;
+  const recorded = reviewRecordedBilling(caseRecord.recordedBilling ?? null, draft);
+  const referral = draft.referral || recorded.recorded_billing_blockers.length > 0;
+  const summary = `Caller draft total ${total} cents; billing review requires correction: ${[...checks.exceptions, ...recorded.recorded_billing_blockers].join(', ')}.`;
   return {
     status: 'REVIEW_REQUIRED', summary,
     findings: [{
@@ -225,7 +227,7 @@ export function runA47Billing(
       authority_citations: ['TaxGuard OV-10 (Live Payments Disabled)'],
       recommended_human_action: 'Verify against engagement records and resolve discrepancies before issuing.',
     }],
-    structured_data: { ...checks, line_items: items, subtotal_cents: total,
+    structured_data: { ...checks, ...recorded, line_items: items, subtotal_cents: total,
       exception_referral: referral, invoice_issued: false, payment_charged: false },
     authority_citations: ['TaxGuard OV-10'],
   };
@@ -391,8 +393,8 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A47', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Billing Agent', workflow_stages: [2, 15, 18],
     allowed_roles: BILLING_ROLES, required_reviewer_role: 'REVIEWER',
-    permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'line_items', 'approved_charges', 'invoice_status', 'engagement_limit_cents'], authorized_tools: ['billing.read'],
+    permitted_decisions: ['REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION', 'APPROVE_PROPOSAL'],
+    authorized_inputs: ['scope', 'line_items', 'approved_charges', 'invoice_status', 'engagement_limit_cents', 'previously_billed_cents', 'invoice_id'], authorized_tools: ['billing.read'],
     data_classes: ['INTERNAL', 'FINANCIAL_DATA'], output_audience: 'OPERATIONS_STAFF', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA47Billing',
     handler: runA47Billing,

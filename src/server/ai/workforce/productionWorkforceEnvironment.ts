@@ -1,4 +1,5 @@
 import type { AICaseScope } from '../../../ai/types';
+import { validateBillingSnapshot, type RecordedBillingSnapshot, type RecordedInvoice, type RecordedInvoiceLine } from './a47RecordedBilling';
 import { governanceDatabaseTarget } from '../governance/productionGovernance';
 import { PgGovernanceDatabase, type TransactionalSql } from '../governance/SqlGovernanceStore';
 import { Pool, type PoolConfig } from 'pg';
@@ -239,6 +240,60 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
   }
 
   /** Counts only. A table that a database does not have yet answers null, never 0: unknown is not "nothing open". */
+  /** Read-only, single-statement billing projection. Never infer a tax year from an invoice date. */
+  async loadBillingFacts(record: WorkforceCaseRecord, invoiceId: string | null): Promise<RecordedBillingSnapshot | null> {
+    return this.db.transaction(async sql => {
+      const availability = (await sql.query<{ available: boolean }>(
+        "SELECT to_regclass('public.taxguard_invoices') IS NOT NULL AND to_regclass('public.taxguard_invoice_lines') IS NOT NULL AS available", [])).rows[0];
+      if (!availability?.available) return null;
+      const row = (await sql.query<{
+        engagement_status: string; engagement_revision: string; year_count: number; matching_year: boolean;
+        invoices: RecordedInvoice[]; selected_lines: (RecordedInvoiceLine & { line_tenant: string | null })[];
+      }>(
+        `WITH scoped AS (
+          SELECT c.tenant_id, c.client_id, c.engagement_id, e.status AS engagement_status,
+                 to_char(e.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS engagement_revision,
+                 (SELECT count(*)::int FROM taxguard_tax_years y
+                   WHERE y.tenant_id=c.tenant_id AND y.client_id=c.client_id AND y.engagement_id=c.engagement_id) AS year_count,
+                 EXISTS (SELECT 1 FROM taxguard_tax_years y
+                   WHERE y.tenant_id=c.tenant_id AND y.client_id=c.client_id AND y.engagement_id=c.engagement_id AND y.tax_year=c.tax_year) AS matching_year
+          FROM taxguard_cases c JOIN taxguard_engagements e ON e.tenant_id=c.tenant_id AND e.client_id=c.client_id AND e.engagement_id=c.engagement_id
+          WHERE c.id=$1 AND c.tenant_id=$2 AND c.client_id=$3 AND c.case_id=$4 AND c.tax_year=$5
+            AND c.engagement_id=$6 AND c.active_stage=$7 AND c.status=$8
+            AND c.preparer_uid=$9 AND c.reviewer_uid=$10 AND c.client_uid=$11
+        ), invoices AS (
+          SELECT i.id AS invoice_id, i.status, i.currency, (i.subtotal*100)::bigint AS subtotal_cents,
+            (i.total*100)::bigint AS total_cents,
+            to_char(i.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS revision
+          FROM scoped s JOIN taxguard_invoices i ON i.tenant_id=s.tenant_id AND i.client_id=s.client_id AND i.engagement_id=s.engagement_id
+          WHERE s.year_count=1 AND s.matching_year ORDER BY i.id LIMIT 201
+        ), lines AS (
+          SELECT l.id::text AS line_id, l.service_code, (l.amount*100)::bigint AS amount_cents,
+                 to_jsonb(l)->>'tenant_id' AS line_tenant
+          FROM invoices i JOIN taxguard_invoice_lines l ON l.invoice_id=i.invoice_id
+          WHERE i.invoice_id=$12 ORDER BY l.id LIMIT 201
+        )
+        SELECT s.engagement_status, s.engagement_revision, s.year_count, s.matching_year,
+          COALESCE((SELECT jsonb_agg(i ORDER BY i.invoice_id) FROM invoices i), '[]'::jsonb) AS invoices,
+          COALESCE((SELECT jsonb_agg(l ORDER BY l.line_id) FROM lines l), '[]'::jsonb) AS selected_lines
+        FROM scoped s`,
+        [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year,
+          record.engagement_id, record.active_stage, record.status, record.preparer_uid, record.reviewer_uid,
+          record.client_uid, invoiceId])).rows[0];
+      if (!row) throw new WorkforceError('BILLING_RECORDED_SCOPE_CHANGED', 409);
+      if (row.selected_lines.some(l => l.line_tenant !== null && l.line_tenant !== record.tenant_id))
+        throw new WorkforceError('BILLING_RECORDED_EVIDENCE_INVALID', 409);
+      return validateBillingSnapshot({
+        case_record_id: record.case_record_id, tenant_id: record.tenant_id, client_id: record.client_id,
+        tax_case_id: record.tax_case_id, tax_year: record.tax_year, engagement_id: record.engagement_id,
+        active_stage: record.active_stage, case_status: record.status, engagement_status: row.engagement_status,
+        engagement_revision: row.engagement_revision, year_count: row.year_count, matching_year: row.matching_year,
+        invoices: row.invoices, selected_invoice_id: invoiceId,
+        selected_lines: row.selected_lines.map(l => ({ line_id: l.line_id, service_code: l.service_code, amount_cents: l.amount_cents })),
+      }, record, invoiceId);
+    });
+  }
+
   async loadPreparationFacts(record: WorkforceCaseRecord, withReturns = false): Promise<PreparationFacts> {
     return this.db.transaction(async sql => {
       const there = (await sql.query<{ points: boolean; runs: boolean }>(

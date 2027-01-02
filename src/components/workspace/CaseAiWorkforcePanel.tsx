@@ -360,6 +360,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
+            {adv.agent_id === 'A47' && <BillingRecordedReview advisory={adv} />}
             {adv.authority_citations.length > 0 && (
               <p className="text-slate-300">
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
@@ -934,6 +935,7 @@ const A09_STATE: Record<string, string> = {
 
 /** The server asks the same rule again, so the page offers no approval that it would refuse. */
 function canApproveDetails(adv: ClientWorkforceAdvisory): boolean {
+  if (adv.agent_id === 'A47') return false;
   if (adv.agent_id === 'A24') return depreciationProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A26') return validEstimate(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A30') return canApproveMapping(adv);
@@ -1459,5 +1461,26 @@ export function EstimateReview({ advisory }: { advisory: CreditAdvisory }) {
     {!validEstimate(d, advisory.scope.tax_year, advisory.evidence_pins as readonly EstimatePin[]) &&
       <p role="status" className="text-amber-300">This estimate cannot be approved yet. Add what is missing and rerun A26.</p>}
     <p>Approval accepts the schedule only. It pays nothing, files nothing and decides no penalty.</p>
+  </section>;
+}
+
+/** Display the saved advisory snapshot, not live billing records or caller-reported approval. */
+function BillingRecordedReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = advisory.structured_data;
+  const snapshot = data.recorded_billing_snapshot;
+  const parsed = snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) ? snapshot as Record<string, unknown> : null;
+  const invoices = parsed && Array.isArray(parsed.invoices) ? parsed.invoices : [];
+  const lines = parsed && Array.isArray(parsed.selected_lines) ? parsed.selected_lines : [];
+  const blockers = Array.isArray(data.recorded_billing_blockers) ? data.recorded_billing_blockers.filter(v => typeof v === 'string') : [];
+  return <section aria-label="Recorded billing review" className="space-y-2 rounded border border-slate-700 p-3 text-sm">
+    <p className="font-semibold">Recorded billing review</p>
+    <p>Approval is unavailable: verified fee terms and approved charges are not recorded by this workflow.</p>
+    {!parsed ? <p>No scoped billing snapshot is available.</p> : parsed.year_count !== 1 || parsed.matching_year !== true ?
+      <p>Invoices cannot be attributed to this tax year.</p> : <>
+        <p>{invoices.length} recorded invoices · {lines.length} selected invoice lines</p>
+        {typeof parsed.selected_invoice_id === 'string' && <p>Selected invoice: {parsed.selected_invoice_id}</p>}
+        {typeof data.recorded_posted_invoice_total_cents === 'number' && <p>Recorded posted invoice total: {data.recorded_posted_invoice_total_cents} cents (includes invoice adjustments and tax; not a fee cap).</p>}
+      </>}
+    {blockers.length > 0 && <ul className="list-disc pl-5">{blockers.map((b, i) => <li key={i}>{b.replaceAll('_', ' ')}</li>)}</ul>}
   </section>;
 }
