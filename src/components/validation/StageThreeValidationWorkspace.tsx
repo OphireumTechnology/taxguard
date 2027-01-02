@@ -18,6 +18,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -341,7 +342,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
       {/* ACTION / NOTIFICATION TOAST */}
       {actionNotice && (
         <div
-          className={`p-4 rounded-md flex items-center justify-between text-sm font-medium shadow-md transition-all ${
+          className={`p-4 rounded-md flex items-center justify-between text-sm font-medium shadow-md transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             actionNotice.type === 'success'
               ? 'bg-emerald-950/90 text-emerald-100 border border-emerald-700'
               : 'bg-rose-950/90 text-rose-100 border border-rose-700'
@@ -355,7 +356,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
             )}
             <span>{actionNotice.message}</span>
           </div>
-          <button
+          <button type="button" aria-label="Close"
             onClick={() => setActionNotice(null)}
             className="text-slate-400 hover:text-white p-1 rounded-xs"
           >
@@ -393,7 +394,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
 
           {/* Quick Action Controls */}
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <button type="button"
               onClick={handleSyncFromStageTwo}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0F2942] hover:bg-[#1A365D] border border-slate-700 text-xs font-medium text-slate-200 rounded-md transition-colors"
               title="Pull verified uploads and OCR artifacts from Stage 02"
@@ -401,14 +402,14 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
               <RefreshCw className="w-3.5 h-3.5 text-[#C99A32]" />
               Sync Stage 02 Sources
             </button>
-            <button
+            <button type="button"
               onClick={handleRunFullValidation}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#C99A32] hover:bg-[#B38728] text-[#061A2F] text-xs font-bold rounded-md transition-colors shadow-xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Run Full Validation
             </button>
-            <button
+            <button type="button"
               onClick={handleCheckInvalidation}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-md border border-slate-700"
               title="Evaluate upstream Stage 02 invalidation events"
@@ -422,7 +423,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
         {/* Dense 16-Point Tax Context Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
           <div className="bg-[#031323] p-2.5 rounded-md border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase font-mono">Tax Year</div>
+            <div className="text-slate-400 text-xs uppercase font-mono">Tax Year</div>
             <div className="text-white font-bold text-sm flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-[#C99A32]" />
               {context?.taxYear || selectedTaxYear}
@@ -430,28 +431,28 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
           </div>
 
           <div className="bg-[#031323] p-2.5 rounded-md border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase font-mono">Return Type</div>
+            <div className="text-slate-400 text-xs uppercase font-mono">Return Type</div>
             <div className="text-white font-bold truncate">
               {context?.returnType || 'Form 1120-S'}
             </div>
           </div>
 
           <div className="bg-[#031323] p-2.5 rounded-md border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase font-mono">Classification</div>
+            <div className="text-slate-400 text-xs uppercase font-mono">Classification</div>
             <div className="text-white font-semibold truncate">
               {context?.entityClassification || 'S-Corporation'}
             </div>
           </div>
 
           <div className="bg-[#031323] p-2.5 rounded-md border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase font-mono">Stage 02 Gate ID</div>
+            <div className="text-slate-400 text-xs uppercase font-mono">Stage 02 Gate ID</div>
             <div className="text-[#C99A32] font-mono font-bold truncate text-[11px]">
               {context?.stageTwoGateId || 'GATE2-CERT-2025-001'}
             </div>
           </div>
 
           <div className="bg-[#031323] p-2.5 rounded-md border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase font-mono">Validation Status</div>
+            <div className="text-slate-400 text-xs uppercase font-mono">Validation Status</div>
             <div className="font-bold flex items-center gap-1">
               {context?.validationStatus === 'VALIDATED' && (
                 <span className="text-emerald-400 flex items-center gap-1">
@@ -480,7 +481,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
           </div>
 
           <div className="bg-[#031323] p-2.5 rounded-md border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase font-mono">Readiness Score</div>
+            <div className="text-slate-400 text-xs uppercase font-mono">Readiness Score</div>
             <div className="flex items-center justify-between">
               <span className="text-white font-bold text-sm">
                 {context?.validationReadinessPercentage || 0}%
@@ -510,7 +511,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
               </div>
             </div>
             {onNavigateToStageTwo && (
-              <button
+              <button type="button"
                 onClick={onNavigateToStageTwo}
                 className="px-2.5 py-1 bg-rose-800 hover:bg-rose-700 text-white rounded-xs text-xs font-semibold shrink-0"
               >
@@ -538,7 +539,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
             { id: 'human_review', label: '9. Human Review', badge: reviewQueue.filter(q => q.status === 'PENDING_REVIEW').length || null, badgeColor: 'bg-blue-600' },
             { id: 'readiness', label: '10. Readiness', badge: `${context?.validationReadinessPercentage || 0}%`, badgeColor: 'bg-emerald-600' }
           ].map(tab => (
-            <button
+            <button type="button"
               key={tab.id}
               onClick={() => setActiveTab(tab.id as SubTab)}
               className={`px-4 py-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors ${
@@ -549,7 +550,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
             >
               <span>{tab.label}</span>
               {tab.badge && (
-                <span className={`text-[10px] text-white px-1.5 py-0.5 rounded-full font-mono ${tab.badgeColor || 'bg-slate-500'}`}>
+                <span className={`text-xs text-white px-1.5 py-0.5 rounded-full font-mono ${tab.badgeColor || 'bg-slate-500'}`}>
                   {tab.badge}
                 </span>
               )}
@@ -699,7 +700,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                   Cross-verifies legal names, masked EINs, business entity classifications, and filing statuses against master engagement profile.
                 </p>
               </div>
-              <button
+              <button type="button"
                 onClick={() => {
                   const res = StageThreeValidationService.runIdentityEntityValidation(clientId, selectedTaxYear);
                   setIdentityFindings(res);
@@ -712,7 +713,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
 
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-600 uppercase font-mono text-[10px] border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-600 uppercase font-mono text-xs border-b border-slate-200">
                   <tr>
                     <th className="py-2.5 px-3">Field</th>
                     <th className="py-2.5 px-3">Engagement Profile</th>
@@ -802,7 +803,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
 
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-600 uppercase font-mono text-[10px] border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-600 uppercase font-mono text-xs border-b border-slate-200">
                   <tr>
                     <th className="py-2.5 px-3">Source ID</th>
                     <th className="py-2.5 px-3">Document</th>
@@ -828,14 +829,14 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                         <td className="py-3 px-3 font-mono font-bold text-slate-900">{source.validationSourceId}</td>
                         <td className="py-3 px-3">
                           <div className="font-medium text-slate-900 truncate max-w-xs">{source.originalFilename}</div>
-                          <div className="text-[10px] font-mono text-slate-500">Document ID: {source.documentId} • Page {source.pageNumber}</div>
-                          <div className="text-[10px] font-mono text-slate-400">Hash: {source.sourceHash.substring(0, 12)}...</div>
+                          <div className="text-xs font-mono text-slate-500">Document ID: {source.documentId} • Page {source.pageNumber}</div>
+                          <div className="text-xs font-mono text-slate-400">Hash: {source.sourceHash.substring(0, 12)}...</div>
                         </td>
                         <td className="py-3 px-3 font-mono text-slate-700">{source.fieldName}</td>
                         <td className="py-3 px-3 font-bold text-slate-900">{String(source.normalizedValue)}</td>
                         <td className="py-3 px-3">
                           <span
-                            className={`px-2 py-0.5 rounded-xs font-semibold text-[10px] ${
+                            className={`px-2 py-0.5 rounded-xs font-semibold text-xs ${
                               source.sourceTier === 'AUTHORITATIVE'
                                 ? 'bg-indigo-100 text-indigo-800'
                                 : source.sourceTier === 'SUPPORTING'
@@ -856,13 +857,13 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                           )}
                         </td>
                         <td className="py-3 px-3">
-                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-xs font-mono text-[10px]">
+                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-xs font-mono text-xs">
                             {source.humanReviewStatus}
                           </span>
                         </td>
                         <td className="py-3 px-3">
                           <span
-                            className={`px-2 py-0.5 rounded-xs font-semibold text-[10px] ${
+                            className={`px-2 py-0.5 rounded-xs font-semibold text-xs ${
                               source.validationStatus === 'VALIDATED'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : source.validationStatus === 'CONFLICT'
@@ -876,7 +877,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                           </span>
                         </td>
                         <td className="py-3 px-3 text-right">
-                          <button
+                          <button type="button"
                             onClick={() => setSelectedSourceDetail(source)}
                             className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xs text-[11px] font-semibold"
                           >
@@ -913,18 +914,18 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                     <span className="font-mono text-xs font-bold text-slate-700 uppercase">
                       {source.fieldName}
                     </span>
-                    <span className="text-[10px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-xs font-bold">
+                    <span className="text-xs bg-purple-100 text-purple-800 px-2 py-0.5 rounded-xs font-bold">
                       AI-PROPOSED DATA
                     </span>
                   </div>
 
                   <div className="bg-white p-3 rounded-md border border-slate-200 flex items-center justify-between">
                     <div>
-                      <div className="text-[10px] text-slate-400 font-mono">Raw Extracted Value</div>
+                      <div className="text-xs text-slate-400 font-mono">Raw Extracted Value</div>
                       <div className="text-sm font-bold text-slate-900">{source.rawExtractedValue}</div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[10px] text-slate-400 font-mono">Confidence</div>
+                      <div className="text-xs text-slate-400 font-mono">Confidence</div>
                       <div className="text-xs font-mono font-bold text-emerald-700">
                         {source.AIConfidence != null ? `${(source.AIConfidence * 100).toFixed(0)}%` : 'Unscored'}
                       </div>
@@ -933,7 +934,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
 
                   <div className="text-[11px] text-slate-500 flex items-center justify-between">
                     <span>Source: {source.originalFilename} (p. {source.pageNumber})</span>
-                    <span className="font-mono text-[10px]">Tier: {source.sourceTier}</span>
+                    <span className="font-mono text-xs">Tier: {source.sourceTier}</span>
                   </div>
                 </div>
               ))}
@@ -953,7 +954,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                   Automated multi-document reconciliation rules (W-2 vs Payroll, Form 941 Withholding, General Ledger, and Balance Checks).
                 </p>
               </div>
-              <button
+              <button type="button"
                 onClick={() => {
                   const res = StageThreeValidationService.runCrossDocumentValidation(clientId, selectedTaxYear);
                   setCrossDocRules(res);
@@ -982,7 +983,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                       <span className="text-xs font-bold text-slate-900">{rule.ruleName}</span>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded-xs font-bold text-[10px] ${
+                      className={`px-2 py-0.5 rounded-xs font-bold text-xs ${
                         rule.result === 'PASS'
                           ? 'bg-emerald-100 text-emerald-800'
                           : rule.result === 'FAIL'
@@ -998,19 +999,19 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs bg-white p-3 rounded-md border border-slate-200">
                     <div>
-                      <span className="text-[10px] font-mono text-slate-400 uppercase">Expected Value</span>
+                      <span className="text-xs font-mono text-slate-400 uppercase">Expected Value</span>
                       <div className="font-bold text-slate-900">
                         {rule.expectedValue !== null ? `$${Number(rule.expectedValue).toLocaleString()}` : 'N/A'}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[10px] font-mono text-slate-400 uppercase">Observed Value</span>
+                      <span className="text-xs font-mono text-slate-400 uppercase">Observed Value</span>
                       <div className="font-bold text-slate-900">
                         {rule.observedValue !== null ? `$${Number(rule.observedValue).toLocaleString()}` : 'N/A'}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[10px] font-mono text-slate-400 uppercase">Variance</span>
+                      <span className="text-xs font-mono text-slate-400 uppercase">Variance</span>
                       <div className={`font-bold ${rule.variance && rule.variance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
                         {rule.variance !== null ? `$${Number(rule.variance).toFixed(2)}` : '$0.00'}
                       </div>
@@ -1045,7 +1046,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                       <h4 className="text-sm font-bold text-slate-900">{calc.calculationName}</h4>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded-xs font-bold text-[10px] ${
+                      className={`px-2 py-0.5 rounded-xs font-bold text-xs ${
                         calc.status === 'VALID'
                           ? 'bg-emerald-100 text-emerald-800'
                           : calc.status === 'VARIANCE_DETECTED'
@@ -1061,7 +1062,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     {calc.componentInputs.map((input, idx) => (
                       <div key={idx} className="bg-white p-2.5 rounded-md border border-slate-200">
-                        <div className="text-[10px] text-slate-400 font-mono">{input.label}</div>
+                        <div className="text-xs text-slate-400 font-mono">{input.label}</div>
                         <div className="font-bold text-slate-900 mt-0.5">
                           {input.value !== null ? `$${Number(input.value).toLocaleString()}` : '—'}
                         </div>
@@ -1125,7 +1126,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <div className="p-3 bg-slate-50 rounded-md border border-slate-200">
-                        <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">
+                        <div className="text-xs font-mono text-slate-500 uppercase font-semibold">
                           Source A ({conf.sourceA.sourceTier})
                         </div>
                         <div className="font-bold text-slate-900 mt-1">{conf.sourceA.documentName}</div>
@@ -1133,7 +1134,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                       </div>
 
                       <div className="p-3 bg-slate-50 rounded-md border border-slate-200">
-                        <div className="text-[10px] font-mono text-slate-500 uppercase font-semibold">
+                        <div className="text-xs font-mono text-slate-500 uppercase font-semibold">
                           Source B ({conf.sourceB.sourceTier})
                         </div>
                         <div className="font-bold text-slate-900 mt-1">{conf.sourceB.documentName}</div>
@@ -1144,7 +1145,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                     <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
                       <span className="text-slate-500">Observed Variance: {String(conf.variance)}</span>
                       {conf.resolutionStatus === 'UNRESOLVED' && (
-                        <button
+                        <button type="button"
                           onClick={() => {
                             setSelectedConflict(conf);
                             setConflictModalOpen(true);
@@ -1198,7 +1199,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                         <span className="font-mono text-xs font-bold text-slate-900">{ex.exceptionId}</span>
                         <span className="font-bold text-sm text-slate-900">{ex.title}</span>
                         {ex.isBlocking && (
-                          <span className="text-[10px] bg-rose-600 text-white font-bold px-2 py-0.5 rounded-xs">
+                          <span className="text-xs bg-rose-600 text-white font-bold px-2 py-0.5 rounded-xs">
                             BLOCKING
                           </span>
                         )}
@@ -1214,7 +1215,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                       <span className="text-slate-500">Assigned To: {ex.assignedTo}</span>
                       {ex.status === 'OPEN' && (
                         <div className="flex items-center gap-2">
-                          <button
+                          <button type="button"
                             onClick={() => {
                               setSelectedException(ex);
                               setExceptionModalOpen(true);
@@ -1224,7 +1225,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                             Resolve
                           </button>
                           {(userRole === 'cpa' || userRole === 'admin') && (
-                            <button
+                            <button type="button"
                               onClick={() => handleWaiveException(ex)}
                               className="px-3 py-1 bg-amber-600 text-white hover:bg-amber-700 rounded-xs font-semibold text-xs"
                             >
@@ -1265,7 +1266,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
                   <div key={item.queueItemId} className="p-4 border border-slate-200 rounded-lg bg-slate-50/50 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-xs font-bold text-slate-900">{item.queueItemId}</span>
-                      <span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-xs font-bold">
+                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-xs font-bold">
                         {item.status}
                       </span>
                     </div>
@@ -1353,13 +1354,13 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
 
       {/* Conflict Resolution Modal */}
       {conflictModalOpen && selectedConflict && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+        <DialogLayer label="Resolve Validation Conflict" onClose={() => setConflictModalOpen(false)} className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
           <div className="bg-white rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200 text-xs">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-[#061A2F]">
                 Resolve Validation Conflict: {selectedConflict.conflictId}
               </h3>
-              <button onClick={() => setConflictModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" aria-label="Close" onClick={() => setConflictModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1392,13 +1393,13 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-              <button
+              <button type="button"
                 onClick={() => setConflictModalOpen(false)}
                 className="px-3 py-1.5 border border-slate-300 rounded-md font-semibold text-slate-700"
               >
                 Cancel
               </button>
-              <button
+              <button type="button"
                 onClick={handleResolveConflictSubmit}
                 className="px-3 py-1.5 bg-[#061A2F] hover:bg-[#0F2942] text-white font-bold rounded-md"
               >
@@ -1406,18 +1407,18 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* Exception Resolution Modal */}
       {exceptionModalOpen && selectedException && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+        <DialogLayer label="Resolve Validation Exception" onClose={() => setExceptionModalOpen(false)} className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
           <div className="bg-white rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200 text-xs">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-[#061A2F]">
                 Resolve Validation Exception: {selectedException.exceptionId}
               </h3>
-              <button onClick={() => setExceptionModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" aria-label="Close" onClick={() => setExceptionModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1449,13 +1450,13 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-              <button
+              <button type="button"
                 onClick={() => setExceptionModalOpen(false)}
                 className="px-3 py-1.5 border border-slate-300 rounded-md font-semibold text-slate-700"
               >
                 Cancel
               </button>
-              <button
+              <button type="button"
                 onClick={handleResolveExceptionSubmit}
                 className="px-3 py-1.5 bg-[#061A2F] hover:bg-[#0F2942] text-white font-bold rounded-md"
               >
@@ -1463,18 +1464,18 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* Source Detail Modal */}
       {selectedSourceDetail && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+        <DialogLayer label="Source Provenance" onClose={() => setSelectedSourceDetail(null)} className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
           <div className="bg-white rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200 text-xs">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-[#061A2F]">
                 Source Provenance: {selectedSourceDetail.validationSourceId}
               </h3>
-              <button onClick={() => setSelectedSourceDetail(null)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" aria-label="Close" onClick={() => setSelectedSourceDetail(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1482,30 +1483,30 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
             <div className="space-y-2">
               <div className="bg-slate-50 p-3 rounded-md border border-slate-200">
                 <div className="font-bold text-slate-900">{selectedSourceDetail.originalFilename}</div>
-                <div className="text-[10px] font-mono text-slate-500 mt-1">
+                <div className="text-xs font-mono text-slate-500 mt-1">
                   SHA-256 Hash: {selectedSourceDetail.sourceHash}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="p-2 border border-slate-200 rounded-md">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Field Name</div>
+                  <div className="text-xs text-slate-400 uppercase font-mono">Field Name</div>
                   <div className="font-bold text-slate-900">{selectedSourceDetail.fieldName}</div>
                 </div>
                 <div className="p-2 border border-slate-200 rounded-md">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Normalized Value</div>
+                  <div className="text-xs text-slate-400 uppercase font-mono">Normalized Value</div>
                   <div className="font-bold text-slate-900">{String(selectedSourceDetail.normalizedValue)}</div>
                 </div>
                 <div className="p-2 border border-slate-200 rounded-md">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Source Tier</div>
+                  <div className="text-xs text-slate-400 uppercase font-mono">Source Tier</div>
                   <div className="font-bold text-indigo-700">{selectedSourceDetail.sourceTier}</div>
                 </div>
                 <div className="p-2 border border-slate-200 rounded-md">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Source Location</div>
+                  <div className="text-xs text-slate-400 uppercase font-mono">Source Location</div>
                   <div className="font-bold text-slate-900">Document {selectedSourceDetail.documentId} • Page {selectedSourceDetail.pageNumber}</div>
                 </div>
                 <div className="p-2 border border-slate-200 rounded-md">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">AI Confidence</div>
+                  <div className="text-xs text-slate-400 uppercase font-mono">AI Confidence</div>
                   <div className="font-bold text-emerald-700">
                     {selectedSourceDetail.AIConfidence != null ? `${(selectedSourceDetail.AIConfidence * 100).toFixed(1)}%` : 'Unscored'}
                   </div>
@@ -1514,7 +1515,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
             </div>
 
             <div className="flex justify-end pt-2 border-t border-slate-200">
-              <button
+              <button type="button"
                 onClick={() => setSelectedSourceDetail(null)}
                 className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 rounded-md"
               >
@@ -1522,7 +1523,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

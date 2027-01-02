@@ -264,7 +264,7 @@ export const HumanAiCollaborationSection: React.FC = () => {
                     setIsPlaying(false);
                   }}
                   aria-current={isActive ? 'step' : undefined}
-                  className={`group relative flex min-h-[132px] flex-col justify-between gap-4 rounded-2xl border p-4 sm:p-5 text-left backdrop-blur-md transition-all duration-300 ${
+                  className={`group relative flex min-h-[132px] flex-col justify-between gap-4 rounded-2xl border p-4 sm:p-5 text-left backdrop-blur-md transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ${
                     isActive
                       ? isStageFour
                         ? 'border-[#E5B552] bg-gradient-to-b from-[#13335A] to-[#0B223E] shadow-[0_0_30px_rgba(212,168,67,0.22),0_0_18px_rgba(56,189,248,0.14)] -translate-y-0.5'

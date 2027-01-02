@@ -83,7 +83,7 @@ export const PublicV2IndustriesPage: React.FC<PublicV2IndustriesPageProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between border-b border-neutral-200 pb-2">
                 <span className="text-xs font-mono font-bold text-neutral-500">Industry 0{idx + 1}</span>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-black font-semibold">U.S. Operations</span>
+                <span className="text-xs font-mono uppercase tracking-wider text-black font-semibold">U.S. Operations</span>
               </div>
 
               <h2 className="text-xl font-bold text-black tracking-tight">{ind.name}</h2>
@@ -102,7 +102,7 @@ export const PublicV2IndustriesPage: React.FC<PublicV2IndustriesPageProps> = ({
             </div>
 
             <div className="pt-4 border-t border-neutral-200">
-              <button
+              <button type="button"
                 onClick={onOpenConsultation}
                 className="w-full py-2 bg-neutral-100 hover:bg-black hover:text-white text-black border border-black text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
               >

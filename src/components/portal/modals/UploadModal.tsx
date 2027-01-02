@@ -1,6 +1,8 @@
 import React from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import { X, UploadCloud, ShieldCheck } from 'lucide-react';
 import { DocumentUpload } from '../DocumentUpload';
+import { filingYear } from '../../../utils/taxYear';
 
 interface UploadModalProps {
   isOpen: boolean;
@@ -14,23 +16,18 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   isOpen,
   onClose,
   defaultCategory = 'w2',
-  defaultTaxYear = 2025,
+  defaultTaxYear = filingYear(),
   onUploadSuccess
 }) => {
   if (!isOpen) return null;
 
   return (
-    <div 
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="upload-modal-title"
-    >
+    <DialogLayer label="Upload Tax Documents" onClose={onClose} className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-[#0A1F38] border border-[#183458] rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 text-slate-100 relative my-8">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#183458] pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#C6A15B]/15 border border-[#C6A15B]/30 flex items-center justify-center text-[#C6A15B]">
+            <div className="w-8 h-8 rounded-lg bg-[#D4A843]/15 border border-[#D4A843]/30 flex items-center justify-center text-[#D4A843]">
               <UploadCloud className="w-4 h-4" />
             </div>
             <div>
@@ -38,7 +35,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 Upload Tax Documents
               </h3>
               <p className="text-xs text-slate-400">
-                Encrypted in transit &amp; at rest &bull; IRS Circular 230 Compliant
+                Encrypted in transit &amp; at rest &bull; Role-scoped document intake
               </p>
             </div>
           </div>
@@ -68,13 +65,13 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-[#06172C] hover:bg-[#132E52] border border-[#183458] transition-colors"
+            className="px-5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-[#06182B] hover:bg-[#132E52] border border-[#183458] transition-colors"
           >
             Close Window
           </button>
         </div>
       </div>
-    </div>
+    </DialogLayer>
   );
 };
 

@@ -145,7 +145,7 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
       ? 'flex items-stretch border border-slate-300 bg-white focus-within:border-black transition-colors'
       : variant === 'light'
       ? 'flex items-stretch rounded-lg border border-slate-300 bg-white focus-within:border-[#0B2341] focus-within:ring-1 focus-within:ring-[#0B2341] transition-colors'
-      : 'flex items-stretch rounded-lg border border-[#1E3A5F] bg-[#07172B] focus-within:border-[#C6A15B] focus-within:ring-1 focus-within:ring-[#C6A15B] transition-colors';
+      : 'flex items-stretch rounded-lg border border-[#1E3A5F] bg-[#071A2E] focus-within:border-[#D4A843] focus-within:ring-1 focus-within:ring-[#D4A843] transition-colors';
 
   const errorBorder = showError
     ? variant === 'dark'

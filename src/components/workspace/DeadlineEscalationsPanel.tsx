@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { PracticeRequestError, practiceService, type DeadlineEscalations, type EscalationLevelName } from '../../services/practiceService';
 import { dueText, LEVEL_LABELS } from './PracticeOperationsPanel';
+import { Alert, Badge, LoadingIndicator } from '../ui';
 
 const ORDER: EscalationLevelName[] = ['CRITICAL', 'OVERDUE', 'DUE_SOON', 'APPROACHING', 'NORMAL'];
 
@@ -25,14 +26,14 @@ export function DeadlineEscalationsPanel() {
     <h2 id="deadline-escalations-heading">Deadline escalation</h2>
     <label>Show from level{' '}<select value={minLevel} onChange={e => setMinLevel(Number(e.target.value))}>
       {[4, 3, 2, 1, 0].map(n => <option key={n} value={n}>{LEVEL_LABELS[ORDER[4 - n]]}</option>)}</select></label>
-    {state.status === 'loading' && <p role="status">Loading deadlines…</p>}
-    {state.status === 'error' && <p role="alert">Deadlines could not be loaded. Nothing is shown in their place.</p>}
+    {state.status === 'loading' && <LoadingIndicator label="Loading deadlines…" />}
+    {state.status === 'error' && <Alert tone="error">Deadlines could not be loaded. Nothing is shown in their place.</Alert>}
     {d && <>
-      <ul className="tg-acct-kpis" aria-label="Open deadlines by level">{ORDER.map(l => <li key={l}><span>{LEVEL_LABELS[l]}</span> <strong>{d.counts[l]}</strong></li>)}</ul>
+      <ul className="tg-acct-kpis" aria-label="Open deadlines by level">{ORDER.map(l => <li key={l}><span>{LEVEL_LABELS[l]}</span> <strong className="tabular-nums">{d.counts[l]}</strong></li>)}</ul>
       {d.deadlines.length === 0 ? <p>No open deadline in your scope is at or above this level.</p> :
         <div className="tg-manager-scroll"><table aria-label="Escalated deadlines"><thead><tr>{['Level', 'Deadline', 'Client / year', 'Authority', 'Due'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-          <tbody>{d.deadlines.map(x => <tr key={x.deadlineId}><td>{LEVEL_LABELS[x.levelName]}</td><td>{x.title}</td><td>{x.clientId}{x.taxYear ? ` / ${x.taxYear}` : ''}</td>
-            <td>{x.authorityType}</td><td><time dateTime={x.dueDate}>{x.dueDate.slice(0, 10)}</time> ({dueText(x.hoursUntilDue)})</td></tr>)}</tbody></table></div>}
+          <tbody>{d.deadlines.map(x => <tr key={x.deadlineId}><td><Badge tone={x.levelName === 'CRITICAL' || x.levelName === 'OVERDUE' ? 'error' : x.levelName === 'DUE_SOON' ? 'warning' : 'neutral'}>{LEVEL_LABELS[x.levelName]}</Badge></td><td>{x.title}</td><td className="tabular-nums">{x.clientId}{x.taxYear ? ` / ${x.taxYear}` : ''}</td>
+            <td>{x.authorityType}</td><td className="tabular-nums"><time dateTime={x.dueDate}>{x.dueDate.slice(0, 10)}</time> ({dueText(x.hoursUntilDue)})</td></tr>)}</tbody></table></div>}
       <p title={d.thresholds.source}>Levels are derived when read: approaching within {d.thresholds.approachingHours} hours, due soon within {d.thresholds.dueSoonHours} hours,
         critical after {d.thresholds.criticalOverdueHours} hours overdue{d.thresholds.statutoryOverdueIsCritical ? ' or when a statutory deadline is overdue' : ''}. These are default thresholds, not a reviewed policy.</p>
     </>}

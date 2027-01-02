@@ -1,0 +1,473 @@
+{
+  "sourceRegister": "docs/release/master-development-60/canonical-requirement-register.json",
+  "sourceTestedCommit": "2ac80f6174822eee5fb9e4140fc3f6bdafb1c6b5",
+  "total": 230,
+  "remainingCount": 32,
+  "acceptanceAuthorized": false,
+  "requirements": [
+    {
+      "id": "AGENT-A39",
+      "capability": "A39 SIGN FILE RESOLVE 39",
+      "module": "AI workforce",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Reserved on purpose; only the owner can define it",
+      "dependencies": [
+        "A39"
+      ],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-09-PRODUCT",
+      "capability": "Prepare Taxes complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "CPA_BLOCKED",
+      "reason": "Missing in software: Real rules and forms. The machinery is tested with invented rules only. Waits for: CPA (R7 for 2025, R30 for 2026)",
+      "dependencies": [],
+      "approvals_required": [
+        "Confirmation by a CPA",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-10-PRODUCT",
+      "capability": "Approve complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Missing in software: Nothing known; closed because stage 9 is closed. Waits for: Policies for approval, R3",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-11-PRODUCT",
+      "capability": "Sign complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "PROVIDER_BLOCKED",
+      "reason": "Missing in software: Signing itself. Waits for: Signature provider (R6)",
+      "dependencies": [
+        "provider"
+      ],
+      "approvals_required": [
+        "Provider contract and budget",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-12-PRODUCT",
+      "capability": "File complete product experience/integration",
+      "module": "Workflow",
+      "built": "no",
+      "status": "PROVIDER_BLOCKED",
+      "reason": "Missing in software: Transmission. Waits for: IRS authorization and transmitter (R4)",
+      "dependencies": [
+        "provider"
+      ],
+      "approvals_required": [
+        "Provider contract and budget",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-13-PRODUCT",
+      "capability": "Government Feedback complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "PROVIDER_BLOCKED",
+      "reason": "Missing in software: Electronic answers. Waits for: As stage 12",
+      "dependencies": [
+        "provider"
+      ],
+      "approvals_required": [
+        "Provider contract and budget",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-14-PRODUCT",
+      "capability": "Resolve complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Missing in software: Sending an answer. Waits for: R4",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-15-PRODUCT",
+      "capability": "Monitor complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Missing in software: Response times. Waits for: Policy (R11)",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-16-PRODUCT",
+      "capability": "Archive complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Missing in software: Archiving and deletion. Waits for: Storage policy, legal hold (R11)",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-17-PRODUCT",
+      "capability": "Renew complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Missing in software: Consent of the client in this step. Waits for: Consent policy (R11), R4",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "STAGE-18-PRODUCT",
+      "capability": "Repeat complete product experience/integration",
+      "module": "Workflow",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Missing in software: Nothing is taken over automatically, on purpose. Waits for: R4",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-CLIENT-FULL",
+      "capability": "CLIENT complete role workflow",
+      "module": "Roles",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Works locally on stored data; closed in production until the migrations are approved",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-ACCOUNTANT-FULL",
+      "capability": "ACCOUNTANT complete role workflow",
+      "module": "Roles",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Works locally on stored data; closed in production until the migrations are approved",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-REVIEWER-FULL",
+      "capability": "REVIEWER complete role workflow",
+      "module": "Roles",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Works locally on stored data; closed in production until the migrations are approved",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-BOOKKEEPER-FULL",
+      "capability": "BOOKKEEPER complete role workflow",
+      "module": "Roles",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Works locally on stored data; closed in production until the migrations are approved",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-PRACTICE-MANAGER-FULL",
+      "capability": "PRACTICE-MANAGER complete role workflow",
+      "module": "Roles",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Works locally on stored data; closed in production until the migrations are approved",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-CLIENT-SERVICE-FULL",
+      "capability": "CLIENT-SERVICE complete role workflow",
+      "module": "Roles",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Works locally on stored data; closed in production until the migrations are approved",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-ADMIN-FULL",
+      "capability": "ADMIN complete role workflow",
+      "module": "Roles",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Works locally on stored data; closed in production until the migrations are approved",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-BILLING-FINANCE",
+      "capability": "BILLING-FINANCE illustrative role dashboard",
+      "module": "Roles",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-SECURITY-COMPLIANCE",
+      "capability": "SECURITY-COMPLIANCE illustrative role dashboard",
+      "module": "Roles",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "ROLE-EXECUTIVE-OWNER",
+      "capability": "EXECUTIVE-OWNER illustrative role dashboard",
+      "module": "Roles",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "CONTROL-CONSENT-POLICY",
+      "capability": "Section 7216 purpose/recipient/use/expiry legal policy",
+      "module": "Governance",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "CONTROL-MATERIAL-WRITE",
+      "capability": "AI-16 authoritative material service",
+      "module": "Governance",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "CONTROL-DURABILITY",
+      "capability": "Replace process-local domain authority with durable adapters",
+      "module": "Database",
+      "built": "part",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "Works locally on stored data; closed in production until the migrations are approved",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "CONTROL-MALWARE",
+      "capability": "Verified clean scanner transport",
+      "module": "Integrations",
+      "built": "part",
+      "status": "PROVIDER_BLOCKED",
+      "reason": "Our side is built and tested with a stand-in at most",
+      "dependencies": [
+        "provider"
+      ],
+      "approvals_required": [
+        "Provider contract and budget",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "CONTROL-ACCOUNTING-PROVIDER",
+      "capability": "QuickBooks/Xero durable integration",
+      "module": "Integrations",
+      "built": "part",
+      "status": "PROVIDER_BLOCKED",
+      "reason": "Our side is built and tested with a stand-in at most",
+      "dependencies": [
+        "provider"
+      ],
+      "approvals_required": [
+        "Provider contract and budget",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "CONTROL-PAYMENT",
+      "capability": "Signature-only payment proof and webhook replay boundary",
+      "module": "Integrations",
+      "built": "part",
+      "status": "PROVIDER_BLOCKED",
+      "reason": "Our side is built and tested with a stand-in at most",
+      "dependencies": [
+        "provider"
+      ],
+      "approvals_required": [
+        "Provider contract and budget",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "CONTROL-OPS",
+      "capability": "Monitoring/recovery/rollback/commissioning acceptance",
+      "module": "Integrations",
+      "built": "part",
+      "status": "PROVIDER_BLOCKED",
+      "reason": "Our side is built and tested with a stand-in at most",
+      "dependencies": [
+        "provider"
+      ],
+      "approvals_required": [
+        "Provider contract and budget",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "AI-17",
+      "capability": "Dependent AI-17 release gate",
+      "module": "Governance",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "AI-18",
+      "capability": "Dependent AI-18 release gate",
+      "module": "Governance",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "AI-19",
+      "capability": "Dependent AI-19 release gate",
+      "module": "Governance",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "AI-20",
+      "capability": "Dependent AI-20 release gate",
+      "module": "Governance",
+      "built": "no",
+      "status": "APPROVAL_BLOCKED",
+      "reason": "The owner has not defined it",
+      "dependencies": [],
+      "approvals_required": [
+        "Owner decision",
+        "Owner release"
+      ],
+      "accepted": false
+    }
+  ]
+}

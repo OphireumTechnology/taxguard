@@ -89,7 +89,7 @@ export const SecurityReliabilityPanel: React.FC = () => {
         </div>
         <div className="flex items-center gap-2 text-[10px] font-mono text-emerald-400">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>IRC § 7216 Protected &bull; IRS Authorized e-File</span>
+          <span>Role-Scoped Access &bull; Filing Gated Pending Authorization</span>
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export const SecurityReliabilityPanel: React.FC = () => {
                 <div className={`p-1.5 rounded-lg bg-[#102D4F] ${item.iconColor}`}>
                   <Icon className="w-4 h-4" />
                 </div>
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-[#102D4F] text-slate-300 border border-slate-700">
+                <span className="px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-[#102D4F] text-slate-300 border border-slate-700">
                   {item.tag}
                 </span>
               </div>

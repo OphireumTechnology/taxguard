@@ -44,7 +44,12 @@ import { AdminPortalLoginLayout } from './AdminPortalLoginLayout';
  * - Password recovery updates credentials only and never assigns privileges or bypasses MFA.
  * - Credentials and authenticator codes are never logged to the browser console or persisted in storage.
  */
-export const AdminLoginPage: React.FC = () => {
+interface AdminLoginPageProps {
+  /** Tells the application shell to keep this form mounted for the whole of a sign-in attempt. */
+  onSignInActiveChange?: (active: boolean) => void;
+}
+
+export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onSignInActiveChange }) => {
   const fieldPrefix = React.useId();
   const { login, setCurrentPage, logout } = useApp();
 
@@ -153,6 +158,7 @@ export const AdminLoginPage: React.FC = () => {
     e.preventDefault();
     if (submittingRef.current) return;
     submittingRef.current = true;
+    onSignInActiveChange?.(true);
     setLoading(true);
     setError(null);
     setErrorReference(null);
@@ -209,6 +215,7 @@ export const AdminLoginPage: React.FC = () => {
       setErrorReference(result.reference || null);
     } finally {
       submittingRef.current = false;
+      onSignInActiveChange?.(false);
       setLoading(false);
     }
   };
@@ -255,14 +262,14 @@ export const AdminLoginPage: React.FC = () => {
     <AdminPortalLoginLayout>
       <div
         data-testid="admin-login-card"
-        className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0B1F36]/86 p-6 sm:p-7 shadow-[0_28px_72px_rgba(2,10,22,0.74)] backdrop-blur-xl space-y-5"
+        className="relative overflow-hidden rounded-2xl border border-[#D4A843]/30 bg-[#0B1F36]/86 p-6 sm:p-7 shadow-[0_28px_72px_rgba(2,10,22,0.74)] backdrop-blur-xl space-y-5"
       >
         {/* Top Metallic Gold Border Illumination */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden"
         >
-          <div className="staff-card-border-sheen h-full w-full bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+          <div className="staff-card-border-sheen h-full w-full bg-gradient-to-r from-transparent via-[#D4A843] to-transparent" />
         </div>
         <div
           aria-hidden="true"
@@ -276,10 +283,10 @@ export const AdminLoginPage: React.FC = () => {
             <h1 className="font-serif text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-white">
               Destria Super Administrator
             </h1>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D4A843]">
               Authorized Executive &amp; System Administration Access
             </p>
-            <p className="text-xs leading-relaxed text-[#A8B8CC] max-w-sm mx-auto">
+            <p className="text-xs leading-relaxed text-[#A9B7C8] max-w-sm mx-auto">
               Mandatory multifactor verification and server-enforced role authorization apply to every session.
             </p>
           </div>
@@ -289,7 +296,7 @@ export const AdminLoginPage: React.FC = () => {
         <div
           role="tablist"
           aria-label="Administrator authentication mode"
-          className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-[#061426]/90 p-1"
+          className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-[#06182B]/90 p-1"
         >
           <button
             type="button"
@@ -299,10 +306,10 @@ export const AdminLoginPage: React.FC = () => {
               setMode('signin');
               clearFeedback();
             }}
-            className={`min-h-[40px] whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
+            className={`min-h-[40px] whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] ${
               mode === 'signin'
-                ? 'bg-[#D4AF37] font-bold text-[#061426] shadow-sm'
-                : 'text-[#A8B8CC] hover:bg-white/5 hover:text-white'
+                ? 'bg-[#D4A843] font-bold text-[#06182B] shadow-sm'
+                : 'text-[#A9B7C8] hover:bg-white/5 hover:text-white'
             }`}
           >
             Admin Sign In
@@ -313,10 +320,10 @@ export const AdminLoginPage: React.FC = () => {
             aria-selected={mode === 'recovery'}
             disabled={loading || mfaEnrollmentRequired}
             onClick={openRecoveryTab}
-            className={`min-h-[40px] whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] disabled:opacity-55 ${
+            className={`min-h-[40px] whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] disabled:opacity-55 ${
               mode === 'recovery'
-                ? 'bg-[#D4AF37] font-bold text-[#061426] shadow-sm'
-                : 'text-[#A8B8CC] hover:bg-white/5 hover:text-white'
+                ? 'bg-[#D4A843] font-bold text-[#06182B] shadow-sm'
+                : 'text-[#A9B7C8] hover:bg-white/5 hover:text-white'
             }`}
           >
             Account Recovery
@@ -336,7 +343,7 @@ export const AdminLoginPage: React.FC = () => {
               {errorReference && (
                 <span
                   data-testid="admin-login-error-reference"
-                  className="block font-mono text-[10px] text-rose-200/80 tabular-nums"
+                  className="block font-mono text-xs text-rose-200/80 tabular-nums"
                 >
                   Reference: {errorReference}
                 </span>
@@ -349,7 +356,7 @@ export const AdminLoginPage: React.FC = () => {
         {mode === 'signin' && statusNote && !error && (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-xl border border-[#00C2D1]/35 bg-[#061426]/90 p-3.5 text-xs text-[#E2EAF4]"
+            className="flex items-start gap-2.5 rounded-xl border border-[#00C2D1]/35 bg-[#06182B]/90 p-3.5 text-xs text-[#E2EAF4]"
           >
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00C2D1]" aria-hidden="true" />
             <span className="leading-relaxed">{statusNote}</span>
@@ -362,7 +369,7 @@ export const AdminLoginPage: React.FC = () => {
               <div
                 role="note"
                 data-testid="admin-local-login-notice"
-                className="rounded-xl border border-[#D4AF37]/30 bg-[#061426]/85 p-3 text-[11px] leading-relaxed text-[#E2EAF4]"
+                className="rounded-xl border border-[#D4A843]/30 bg-[#06182B]/85 p-3 text-[11px] leading-relaxed text-[#E2EAF4]"
               >
                 Local development sign-in active: password and TOTP authenticator codes are verified by this TaxGuard server.
               </div>
@@ -405,7 +412,7 @@ export const AdminLoginPage: React.FC = () => {
                   </label>
                   <div className="relative">
                     <Mail
-                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B8CC]"
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A9B7C8]"
                       aria-hidden="true"
                     />
                     <input
@@ -421,7 +428,7 @@ export const AdminLoginPage: React.FC = () => {
                         setMfaStep(false);
                         setMfaCode('');
                       }}
-                      className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#061426]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] transition-all duration-150 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25"
+                      className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06182B]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 focus:border-[#D4A843] focus:outline-none focus:ring-2 focus:ring-[#D4A843]/25"
                     />
                   </div>
                 </div>
@@ -438,7 +445,7 @@ export const AdminLoginPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={openRecoveryTab}
-                      className="text-[11px] font-medium text-[#D4AF37] hover:text-[#E5C562] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] rounded"
+                      className="text-[11px] font-medium text-[#D4A843] hover:text-[#E5C562] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] rounded"
                     >
                       Recover password
                     </button>
@@ -446,7 +453,7 @@ export const AdminLoginPage: React.FC = () => {
                   <div className="flex items-stretch gap-2">
                     <div className="relative min-w-0 flex-1">
                       <Key
-                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B8CC]"
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A9B7C8]"
                         aria-hidden="true"
                       />
                       <input
@@ -460,7 +467,7 @@ export const AdminLoginPage: React.FC = () => {
                           setPassword(e.target.value);
                           clearFeedback();
                         }}
-                        className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#061426]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] transition-all duration-150 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25"
+                        className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06182B]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 focus:border-[#D4A843] focus:outline-none focus:ring-2 focus:ring-[#D4A843]/25"
                       />
                     </div>
                     <button
@@ -470,12 +477,12 @@ export const AdminLoginPage: React.FC = () => {
                       aria-pressed={showPassword}
                       aria-controls={`${fieldPrefix}-admin-password`}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="inline-flex min-h-[44px] min-w-[76px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-[#061426]/90 px-3 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+                      className="inline-flex min-h-[44px] min-w-[76px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-[#06182B]/90 px-3 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
                     >
                       {showPassword ? (
                         <EyeOff className="h-3.5 w-3.5 text-[#00C2D1]" aria-hidden="true" />
                       ) : (
-                        <Eye className="h-3.5 w-3.5 text-[#A8B8CC]" aria-hidden="true" />
+                        <Eye className="h-3.5 w-3.5 text-[#A9B7C8]" aria-hidden="true" />
                       )}
                       <span>{showPassword ? 'Hide' : 'Show'}</span>
                     </button>
@@ -487,7 +494,7 @@ export const AdminLoginPage: React.FC = () => {
                   <div
                     role="group"
                     aria-labelledby={`${fieldPrefix}-mfa-label`}
-                    className="space-y-2 rounded-xl border border-[#00C2D1]/35 bg-[#061426]/95 p-4"
+                    className="space-y-2 rounded-xl border border-[#00C2D1]/35 bg-[#06182B]/95 p-4"
                   >
                     <label
                       id={`${fieldPrefix}-mfa-label`}
@@ -516,10 +523,10 @@ export const AdminLoginPage: React.FC = () => {
                           setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6));
                           clearFeedback();
                         }}
-                        className="min-h-[44px] w-full rounded-xl border border-[#00C2D1]/45 bg-[#0B1F36] py-2.5 pl-10 pr-3.5 font-mono text-sm tracking-[0.24em] text-white tabular-nums transition-all focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25"
+                        className="min-h-[44px] w-full rounded-xl border border-[#00C2D1]/45 bg-[#0B1F36] py-2.5 pl-10 pr-3.5 font-mono text-sm tracking-[0.24em] text-white tabular-nums transition-[color,background-color,border-color,opacity,transform,box-shadow] focus:border-[#D4A843] focus:outline-none focus:ring-2 focus:ring-[#D4A843]/25"
                       />
                     </div>
-                    <p className="text-[11px] leading-relaxed text-[#A8B8CC]">
+                    <p className="text-[11px] leading-relaxed text-[#A9B7C8]">
                       Enter the time-based 6-digit code from your registered authenticator application.
                     </p>
                   </div>
@@ -531,7 +538,7 @@ export const AdminLoginPage: React.FC = () => {
                     type="submit"
                     disabled={submitDisabled}
                     aria-busy={loading}
-                    className="flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E5C562] to-[#C89F2B] px-5 py-3 text-[13px] font-bold tracking-wide text-[#061426] shadow-[0_12px_28px_rgba(212,175,55,0.24)] transition-all duration-150 hover:brightness-105 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1F36] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:brightness-100"
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#D4A843] via-[#E5C562] to-[#C89F2B] px-5 py-3 text-[13px] font-bold tracking-wide text-[#06182B] shadow-[0_12px_28px_rgba(212,175,55,0.24)] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 hover:brightness-105 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1F36] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:brightness-100"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -551,8 +558,8 @@ export const AdminLoginPage: React.FC = () => {
             </form>
 
             {/* Hardware Passkey / WebAuthn Posture Notice (Honest, No Fabrication) */}
-            <div className="rounded-xl border border-white/10 bg-[#061426]/75 px-3.5 py-2.5 text-[11px] text-[#A8B8CC] flex items-start gap-2.5">
-              <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D4AF37]" aria-hidden="true" />
+            <div className="rounded-xl border border-white/10 bg-[#06182B]/75 px-3.5 py-2.5 text-[11px] text-[#A9B7C8] flex items-start gap-2.5">
+              <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D4A843]" aria-hidden="true" />
               <span>
                 <strong className="text-white">MFA Policy:</strong> Time-based authenticator (TOTP) is enforced server-side. Hardware passkey / WebAuthn ceremony is not yet provisioned in this environment.
               </span>
@@ -577,21 +584,21 @@ export const AdminLoginPage: React.FC = () => {
               <div
                 role="status"
                 data-testid="admin-recovery-confirmation"
-                className="space-y-2 rounded-xl border border-[#00C2D1]/40 bg-[#061426]/95 p-4 text-xs text-[#E2EAF4]"
+                className="space-y-2 rounded-xl border border-[#00C2D1]/40 bg-[#06182B]/95 p-4 text-xs text-[#E2EAF4]"
               >
                 <div className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00C2D1]" aria-hidden="true" />
                   <div className="space-y-1.5 leading-relaxed">
                     <p className="font-semibold text-white">Recovery Request Submitted</p>
                     <p>{recoveryConfirmation}</p>
-                    <p className="text-[11px] text-[#A8B8CC]">
+                    <p className="text-[11px] text-[#A9B7C8]">
                       This notice confirms request submission only—not mailbox receipt. Open the
                       most recent recovery link promptly, as links expire automatically and can
                       only be used once. If no email arrives, check spam folders or contact
                       Destria Security Administration to verify account and email-provider settings.
                     </p>
                     {recoveryAuditTimestamp && (
-                      <p className="font-mono text-[10px] text-[#7F94AD] tabular-nums">
+                      <p className="font-mono text-xs text-[#7F94AD] tabular-nums">
                         Logged at {new Date(recoveryAuditTimestamp).toISOString()}
                       </p>
                     )}
@@ -614,7 +621,7 @@ export const AdminLoginPage: React.FC = () => {
                 </label>
                 <div className="relative">
                   <Mail
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B8CC]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A9B7C8]"
                     aria-hidden="true"
                   />
                   <input
@@ -628,10 +635,10 @@ export const AdminLoginPage: React.FC = () => {
                       setRecoveryEmail(e.target.value);
                       setRecoveryError(null);
                     }}
-                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#061426]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] transition-all duration-150 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25"
+                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06182B]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 focus:border-[#D4A843] focus:outline-none focus:ring-2 focus:ring-[#D4A843]/25"
                   />
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-[#A8B8CC]">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[#A9B7C8]">
                   Enter your authorized administrator email to receive a time-limited password recovery link.
                 </p>
               </div>
@@ -641,7 +648,7 @@ export const AdminLoginPage: React.FC = () => {
                 disabled={recoveryDisabled}
                 aria-busy={recoveryLoading}
                 data-testid="admin-recovery-submit"
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E5C562] to-[#C89F2B] px-5 py-3 text-[13px] font-bold tracking-wide text-[#061426] shadow-[0_12px_28px_rgba(212,175,55,0.24)] transition-all duration-150 hover:brightness-105 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1F36] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:brightness-100"
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#D4A843] via-[#E5C562] to-[#C89F2B] px-5 py-3 text-[13px] font-bold tracking-wide text-[#06182B] shadow-[0_12px_28px_rgba(212,175,55,0.24)] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 hover:brightness-105 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1F36] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:brightness-100"
               >
                 {recoveryLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -661,7 +668,7 @@ export const AdminLoginPage: React.FC = () => {
             </form>
 
             {/* Governance & MFA Distinction Notice */}
-            <div className="rounded-xl border border-[#D4AF37]/25 bg-[#061426]/85 p-4 text-xs space-y-2">
+            <div className="rounded-xl border border-[#D4A843]/25 bg-[#06182B]/85 p-4 text-xs space-y-2">
               <div className="flex items-center gap-2 font-bold text-[#E6C96E]">
                 <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Approved Administrator Account Recovery Policy</span>
@@ -671,7 +678,7 @@ export const AdminLoginPage: React.FC = () => {
                 Administrator privileges or bypasses mandatory MFA. Lost authenticators require an
                 approved MFA recovery workflow through Destria Security Governance.
               </p>
-              <p className="text-[11px] text-[#A8B8CC]">
+              <p className="text-[11px] text-[#A9B7C8]">
                 Every recovery request and authentication event is subject to rate limiting and
                 audit logging.
               </p>
@@ -693,7 +700,7 @@ export const AdminLoginPage: React.FC = () => {
                 clearFeedback();
                 setRecoveryError(null);
               }}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#061426]/90 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-[#D4AF37]/45 hover:bg-[#0D2745] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#06182B]/90 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-[#D4A843]/45 hover:bg-[#0D2745] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back to Administrator Sign In</span>
@@ -703,14 +710,14 @@ export const AdminLoginPage: React.FC = () => {
 
         {/* Footer Security Notice & Return to Staff Portal */}
         <div className="space-y-3 border-t border-white/10 pt-4 text-center">
-          <p className="text-[11px] leading-relaxed text-[#A8B8CC]">
+          <p className="text-[11px] leading-relaxed text-[#A9B7C8]">
             Public administrator registration is disabled. All sign-in attempts and authorization
             decisions are monitored and recorded.
           </p>
           <button
             type="button"
             onClick={() => setCurrentPage('staff_login')}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#061426]/80 px-4 py-2 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#06182B]/80 px-4 py-2 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#00C2D1]" aria-hidden="true" />
             <span>Return to Staff Portal</span>

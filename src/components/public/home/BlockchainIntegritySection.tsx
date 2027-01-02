@@ -146,7 +146,7 @@ export const BlockchainIntegritySection: React.FC = () => {
               y2="12"
               stroke="#E5B552"
               strokeWidth="2.5"
-              className="transition-all duration-500"
+              className="transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500"
             />
             {INTEGRITY_BLOCKS.map((blk, i) => {
               const cx = 60 + (1080 * i) / (INTEGRITY_BLOCKS.length - 1);
@@ -179,7 +179,7 @@ export const BlockchainIntegritySection: React.FC = () => {
                     setUserPaused(true);
                   }}
                   aria-pressed={isActive}
-                  className={`text-left rounded-xl p-4 border transition-all duration-300 flex flex-col justify-between gap-3 ${
+                  className={`text-left rounded-xl p-4 border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 flex flex-col justify-between gap-3 ${
                     isActive
                       ? 'bg-[#102D4F] border-[#E5B552] shadow-[0_0_24px_rgba(212,168,67,0.24)] -translate-y-0.5'
                       : isPast
@@ -199,7 +199,7 @@ export const BlockchainIntegritySection: React.FC = () => {
                   </div>
                   <div className="space-y-1">
                     <div className="text-xs font-bold text-white leading-snug">{blk.title}</div>
-                    <div className="font-mono text-[10px] text-sky-300/90 truncate tabular-nums">
+                    <div className="font-mono text-xs text-sky-300/90 truncate tabular-nums">
                       {blk.hashConcept}
                     </div>
                   </div>

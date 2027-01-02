@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AUTHORITY_TYPES, isSha256, parseAssignments, taxEngineMessage, taxEngineService, type RuleSetCoverage, type RuleSetDetail, type RuleSetSummary,
   type RuleSetTests, type TaxSource } from '../../services/taxEngineService';
+import { GovernedDefinitionsSection } from './GovernedDefinitionsSection';
+import { LoadFailure } from '../common/LoadFailure';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 type Load<T> = { status: 'loading' | 'ready' | 'error'; value: T; message?: string };
 const blankSource = { sourceId: '', jurisdiction: 'federal' as 'federal' | 'state', jurisdictionCode: 'US', authorityType: 'publication', title: '', issuer: '', citation: '', url: '', taxYears: '' };
@@ -27,18 +30,22 @@ export function TaxRulesPanel() {
     setSources(s => ({ ...s, status: 'loading' }));
     taxEngineService.sources().then(v => setSources({ status: 'ready', value: v })).catch(e => setSources({ status: 'error', value: [], message: taxEngineMessage(e) }));
   }, []);
+  const latestRuleSets = useLatest();
   const loadRuleSets = useCallback(() => {
+    const wanted = latestRuleSets();
     setRuleSets(s => ({ ...s, status: 'loading' }));
-    taxEngineService.ruleSets(year ? Number(year) : undefined).then(v => setRuleSets({ status: 'ready', value: v }))
-      .catch(e => setRuleSets({ status: 'error', value: [], message: taxEngineMessage(e) }));
-  }, [year]);
+    taxEngineService.ruleSets(year ? Number(year) : undefined).then(v => { if (wanted()) setRuleSets({ status: 'ready', value: v }); })
+      .catch(e => { if (wanted()) setRuleSets({ status: 'error', value: [], message: taxEngineMessage(e) }); });
+  }, [year, latestRuleSets]);
   const loadDetail = useCallback((ruleSetId: string) => {
+    if (selectedRef.current !== ruleSetId) return; // another rule set was opened while an action ran
     setDetail(null);
     Promise.all([taxEngineService.ruleSet(ruleSetId), taxEngineService.coverage(ruleSetId).catch(() => null), taxEngineService.tests(ruleSetId).catch(() => null)])
       .then(([ruleSet, coverage, tests]) => { if (selectedRef.current === ruleSetId) setDetail({ ruleSet, coverage, tests }); })
       .catch(e => { if (selectedRef.current === ruleSetId) setNotice({ error: true, text: taxEngineMessage(e) }); });
   }, []);
   useEffect(() => { loadSources(); }, [loadSources]);
+  const reloadRuleSets = useNewest(loadRuleSets);
   useEffect(() => { loadRuleSets(); }, [loadRuleSets]);
   useEffect(() => { if (selected) loadDetail(selected); }, [selected, loadDetail]);
 
@@ -85,7 +92,7 @@ export function TaxRulesPanel() {
         <td>{s.status === 'PROPOSED' && <form aria-label={`Verify ${s.source_id}`} onSubmit={e => { e.preventDefault();
             void run(() => taxEngineService.verifySource(s.source_id, (hashes[s.source_id] ?? '').trim()), `Source ${s.source_id} verified.`, () => { setHashes(h => ({ ...h, [s.source_id]: '' })); loadSources(); }); }}>
           <label>Document SHA-256<input value={hashes[s.source_id] ?? ''} maxLength={64} onChange={e => setHashes(h => ({ ...h, [s.source_id]: e.target.value }))} /></label>
-          <button disabled={busy || !isSha256(hashes[s.source_id] ?? '')}>Verify</button></form>}</td>
+          <button type="submit" disabled={busy || !isSha256(hashes[s.source_id] ?? '')}>Verify</button></form>}</td>
       </tr>)}</tbody></table></div>}
 
     <details><summary>Register a source</summary>
@@ -104,7 +111,7 @@ export function TaxRulesPanel() {
         <label>Citation<input value={form.citation} maxLength={300} onChange={e => setForm({ ...form, citation: e.target.value })} /></label>
         <label>Link (https, optional)<input value={form.url} maxLength={500} onChange={e => setForm({ ...form, url: e.target.value })} /></label>
         <label>Tax years (comma-separated)<input value={form.taxYears} onChange={e => setForm({ ...form, taxYears: e.target.value })} /></label>
-        <button disabled={busy || !formValid}>Register source</button>
+        <button type="submit" disabled={busy || !formValid}>Register source</button>
       </form></details>
 
     <h3>Rule sets</h3>
@@ -112,11 +119,11 @@ export function TaxRulesPanel() {
       <button type="button" onClick={loadRuleSets} disabled={ruleSets.status === 'loading'}>Refresh rule sets</button></div>
     <details><summary>Draft a rule set</summary>
       <form aria-label="Draft a rule set" onSubmit={e => { e.preventDefault(); if (!draftParsed || draftInvalid) return;
-        void run(() => taxEngineService.draftRuleSet(draftParsed), 'Rule set drafted; add source-cited tests, run them, then submit it for review.', () => { setDraftJson(''); loadRuleSets(); }); }}>
+        void run(() => taxEngineService.draftRuleSet(draftParsed), 'Rule set drafted; add source-cited tests, run them, then submit it for review.', () => { setDraftJson(''); reloadRuleSets(); }); }}>
         <p>Paste the rule set definition (JSON). The server validates its structure, steps, outputs and cited sources, then hashes and versions it.</p>
         <label>Definition (JSON)<textarea value={draftJson} rows={8} onChange={e => setDraftJson(e.target.value)} /></label>
         {draftInvalid && <p role="alert">The definition is not a JSON object.</p>}
-        <button disabled={busy || !draftParsed || draftInvalid}>Draft rule set</button>
+        <button type="submit" disabled={busy || !draftParsed || draftInvalid}>Draft rule set</button>
       </form></details>
     {ruleSets.status === 'loading' && <p role="status">Loading rule sets…</p>}
     {ruleSets.status === 'error' && <p role="alert">{ruleSets.message}</p>}
@@ -136,6 +143,7 @@ export function TaxRulesPanel() {
         <table><caption>Parameters</caption><thead><tr>{['Key', 'Filing status', 'Value', 'Source and citation'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>{(rs.definition.parameters ?? []).map((p, i) => <tr key={p.key + '-' + i}><td>{p.key}</td><td>{p.filingStatus ?? 'All'}</td><td>{p.value}{p.unit ? ' ' + p.unit : ''}</td>
             <td>{p.sourceId ?? ''}{p.citation ? ' · ' + p.citation : ''}</td></tr>)}</tbody></table>
+        {detail && (!detail.coverage || !detail.tests) && <LoadFailure what="The tests of this rule set" retry={() => loadDetail(rs.ruleSetId)} />}
         {detail?.coverage && <p role="status">{detail.coverage.missingOutputs.length || detail.coverage.missingFilingStatuses.length
           ? `Test coverage incomplete: outputs ${detail.coverage.missingOutputs.join(', ') || 'covered'}; filing statuses ${detail.coverage.missingFilingStatuses.join(', ') || 'covered'}.`
           : 'Tests cover every output and filing status.'}</p>}
@@ -171,19 +179,21 @@ export function TaxRulesPanel() {
             <label>Evidence reference for the inputs<input value={testForm.evidence} maxLength={128} onChange={e => setTestForm({ ...testForm, evidence: e.target.value })} /></label>
             <label>Expected outputs, one "output = amount" per line<textarea value={testForm.expected} rows={3} onChange={e => setTestForm({ ...testForm, expected: e.target.value })} /></label>
             {(testForm.inputs.trim() && !testInputs) || (testForm.expected.trim() && !testExpected) ? <p role="alert">Each line must read "name = amount", with no repeated names.</p> : null}
-            <button disabled={busy || !testValid}>Add test</button>
+            <button type="submit" disabled={busy || !testValid}>Add test</button>
           </form>}
         </>}
         {rs.status === 'DRAFT' && <button type="button" disabled={busy} onClick={() => run(() => taxEngineService.transition(rs.ruleSetId, 'submit'),
-          'Submitted for independent review.', () => { loadDetail(rs.ruleSetId); loadRuleSets(); })}>Submit for review</button>}
+          'Submitted for independent review.', () => { loadDetail(rs.ruleSetId); reloadRuleSets(); })}>Submit for review</button>}
         {rs.status === 'PENDING_REVIEW' && <form aria-label="Review decision" onSubmit={e => e.preventDefault()}>
           <label>Review note (required to reject)<textarea value={note} maxLength={1000} onChange={e => setNote(e.target.value)} /></label>
           <button type="button" disabled={busy} onClick={() => run(() => taxEngineService.transition(rs.ruleSetId, 'approve', note.trim() || undefined),
-            'Rule set approved.', () => { setNote(''); loadDetail(rs.ruleSetId); loadRuleSets(); })}>Approve</button>
+            'Rule set approved.', () => { setNote(''); loadDetail(rs.ruleSetId); reloadRuleSets(); })}>Approve</button>
           <button type="button" disabled={busy || note.trim().length < 10} onClick={() => run(() => taxEngineService.transition(rs.ruleSetId, 'reject', note.trim()),
-            'Rule set rejected.', () => { setNote(''); loadDetail(rs.ruleSetId); loadRuleSets(); })}>Reject</button>
+            'Rule set rejected.', () => { setNote(''); loadDetail(rs.ruleSetId); reloadRuleSets(); })}>Reject</button>
         </form>}
       </>}
     </div>}
+    <GovernedDefinitionsSection kind="formRules" year={year} />
+    <GovernedDefinitionsSection kind="returnTemplates" year={year} />
   </section>;
 }

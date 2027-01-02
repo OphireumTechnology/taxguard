@@ -75,7 +75,7 @@ export const ContactPage: React.FC = () => {
       {/* Header Banner */}
       <section className="relative pt-12 pb-14 border-b border-[#1E3A5F]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0D2340] border border-[#C6A15B]/40 text-[#C6A15B] text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0D2340] border border-[#D4A843]/40 text-[#D4A843] text-xs font-semibold">
             <Mail className="w-3.5 h-3.5" />
             <span>Direct Client Support</span>
           </div>
@@ -98,14 +98,14 @@ export const ContactPage: React.FC = () => {
             <div className="p-8 rounded-3xl bg-[#0D2340] border border-[#1E3A5F] shadow-2xl space-y-6">
               <div>
                 <h2 className="font-serif text-2xl font-bold text-white">Our Headquarters</h2>
-                <p className="text-xs text-[#C6A15B] mt-1 font-semibold uppercase tracking-wider">
+                <p className="text-xs text-[#D4A843] mt-1 font-semibold uppercase tracking-wider">
                   Columbia, South Carolina
                 </p>
               </div>
 
               <div className="space-y-4 text-xs text-slate-300">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-[#07172B] text-[#C6A15B] border border-[#1E3A5F]">
+                  <div className="p-2 rounded-lg bg-[#071A2E] text-[#D4A843] border border-[#1E3A5F]">
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div>
@@ -115,31 +115,31 @@ export const ContactPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-[#07172B] text-[#C6A15B] border border-[#1E3A5F]">
+                  <div className="p-2 rounded-lg bg-[#071A2E] text-[#D4A843] border border-[#1E3A5F]">
                     <Phone className="w-4 h-4" />
                   </div>
                   <div>
                     <strong className="text-white block">Direct Telephone:</strong>
-                    <a href={COMPANY_CONTACT.phoneHref} className="text-slate-200 hover:text-[#C6A15B] transition-colors font-medium whitespace-nowrap">
+                    <a href={COMPANY_CONTACT.phoneHref} className="text-slate-200 hover:text-[#D4A843] transition-colors font-medium whitespace-nowrap">
                       {COMPANY_CONTACT.phoneDisplay}
                     </a>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-[#07172B] text-[#C6A15B] border border-[#1E3A5F]">
+                  <div className="p-2 rounded-lg bg-[#071A2E] text-[#D4A843] border border-[#1E3A5F]">
                     <Mail className="w-4 h-4" />
                   </div>
                   <div>
                     <strong className="text-white block">Official Inquiries:</strong>
-                    <a href={COMPANY_MAILTO_HREF} className="text-slate-200 hover:text-[#C6A15B] transition-colors">
+                    <a href={COMPANY_MAILTO_HREF} className="text-slate-200 hover:text-[#D4A843] transition-colors">
                       {COMPANY_BRANDING.email}
                     </a>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-[#07172B] text-[#C6A15B] border border-[#1E3A5F]">
+                  <div className="p-2 rounded-lg bg-[#071A2E] text-[#D4A843] border border-[#1E3A5F]">
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
@@ -151,14 +151,14 @@ export const ContactPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#07172B] border border-[#1E3A5F] flex items-center gap-3 text-xs text-slate-300">
-                <ShieldCheck className="w-5 h-5 text-[#C6A15B] flex-shrink-0" />
+              <div className="p-4 rounded-xl bg-[#071A2E] border border-[#1E3A5F] flex items-center gap-3 text-xs text-slate-300">
+                <ShieldCheck className="w-5 h-5 text-[#D4A843] flex-shrink-0" />
                 <span>All documents transmitted via our secure client portal are encrypted in transit and at rest.</span>
               </div>
 
-              <button
+              <button type="button"
                 onClick={() => setCurrentPage('book_consultation')}
-                className="w-full py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-center gap-2"
               >
                 <Calendar className="w-4 h-4" />
                 Book an Executive Consultation
@@ -179,7 +179,7 @@ export const ContactPage: React.FC = () => {
                   </div>
 
                   {/* Sensitive Information Warning Banner */}
-                  <div className="p-3.5 rounded-xl bg-[#07172B] border border-amber-500/40 flex items-start gap-3 text-xs text-amber-200/90 leading-relaxed">
+                  <div className="p-3.5 rounded-xl bg-[#071A2E] border border-amber-500/40 flex items-start gap-3 text-xs text-amber-200/90 leading-relaxed">
                     <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
                     <div>
                       <strong className="text-white block font-semibold">Important Privacy &amp; Document Notice:</strong>
@@ -190,7 +190,7 @@ export const ContactPage: React.FC = () => {
                           e.preventDefault();
                           setCurrentPage('portal');
                         }}
-                        className="text-[#C6A15B] underline hover:text-[#E2BD67] font-semibold"
+                        className="text-[#D4A843] underline hover:text-[#E2BD67] font-semibold"
                         role="link"
                       >
                         secure client portal
@@ -229,8 +229,8 @@ export const ContactPage: React.FC = () => {
                           if (errors.name) setErrors(prev => ({ ...prev, name: '' }));
                         }}
                         placeholder="e.g. Robert Williams"
-                        className={`w-full bg-[#07172B] border rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-[#C6A15B] ${
-                          errors.name ? 'border-red-500 focus:border-red-500' : 'border-[#1E3A5F] focus:border-[#C6A15B]'
+                        className={`w-full bg-[#071A2E] border rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-[#D4A843] ${
+                          errors.name ? 'border-red-500 focus:border-red-500' : 'border-[#1E3A5F] focus:border-[#D4A843]'
                         }`}
                       />
                       {errors.name && (
@@ -255,8 +255,8 @@ export const ContactPage: React.FC = () => {
                           if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
                         }}
                         placeholder="rwilliams@example.com"
-                        className={`w-full bg-[#07172B] border rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-[#C6A15B] ${
-                          errors.email ? 'border-red-500 focus:border-red-500' : 'border-[#1E3A5F] focus:border-[#C6A15B]'
+                        className={`w-full bg-[#071A2E] border rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-[#D4A843] ${
+                          errors.email ? 'border-red-500 focus:border-red-500' : 'border-[#1E3A5F] focus:border-[#D4A843]'
                         }`}
                       />
                       {errors.email && (
@@ -293,7 +293,7 @@ export const ContactPage: React.FC = () => {
                         id="contact-subject"
                         value={subject}
                         onChange={(e) => setSubject(e.target.value)}
-                        className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:border-[#C6A15B]"
+                        className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-[#D4A843] focus:border-[#D4A843]"
                       >
                         <option value="Individual Tax Strategy">Individual Tax Preparation (1040)</option>
                         <option value="Business Accounting & S-Corp">Business Tax & Corporate Accounting</option>
@@ -322,8 +322,8 @@ export const ContactPage: React.FC = () => {
                         if (errors.message) setErrors(prev => ({ ...prev, message: '' }));
                       }}
                       placeholder="Please explain how we can assist your tax, accounting, or business advisory situation..."
-                      className={`w-full bg-[#07172B] border rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-[#C6A15B] ${
-                        errors.message ? 'border-red-500 focus:border-red-500' : 'border-[#1E3A5F] focus:border-[#C6A15B]'
+                      className={`w-full bg-[#071A2E] border rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-[#D4A843] ${
+                        errors.message ? 'border-red-500 focus:border-red-500' : 'border-[#1E3A5F] focus:border-[#D4A843]'
                       }`}
                     />
                     {errors.message && (
@@ -345,7 +345,7 @@ export const ContactPage: React.FC = () => {
                           setConsentAcknowledged(e.target.checked);
                           if (errors.consent) setErrors(prev => ({ ...prev, consent: '' }));
                         }}
-                        className="mt-0.5 rounded border-[#1E3A5F] bg-[#07172B] text-[#C6A15B] focus:ring-[#C6A15B]"
+                        className="mt-0.5 rounded border-[#1E3A5F] bg-[#071A2E] text-[#D4A843] focus:ring-[#D4A843]"
                       />
                       <span className="leading-snug">
                         I confirm that no sensitive personal data (e.g. SSNs or full tax returns) is included in this submission. I understand that submitting this inquiry does not create a professional-client relationship, which requires a mutually executed engagement letter. <span className="text-amber-400">*</span>
@@ -360,7 +360,7 @@ export const ContactPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full py-3.5 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center justify-center gap-2 shadow-xl disabled:opacity-50"
+                      className="w-full py-3.5 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-center gap-2 shadow-xl disabled:opacity-50"
                     >
                       {isSubmitting ? (
                         <span>Transmitting Secure Inquiry...</span>
@@ -378,7 +378,7 @@ export const ContactPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setCurrentPage('privacy')}
-                      className="text-[#C6A15B] underline hover:text-[#E2BD67]"
+                      className="text-[#D4A843] underline hover:text-[#E2BD67]"
                     >
                       Privacy Policy
                     </button>{' '}
@@ -386,7 +386,7 @@ export const ContactPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setCurrentPage('disclaimers')}
-                      className="text-[#C6A15B] underline hover:text-[#E2BD67]"
+                      className="text-[#D4A843] underline hover:text-[#E2BD67]"
                     >
                       Professional Disclaimers
                     </button>.
@@ -402,12 +402,12 @@ export const ContactPage: React.FC = () => {
                     Your e-mail application should have opened with your message to <strong className="text-white">{PRACTICE_CONTACT.email}</strong>. The practice receives it only after you send it there.
                     If nothing opened, e-mail <a className="underline" href={`mailto:${PRACTICE_CONTACT.email}`}>{PRACTICE_CONTACT.email}</a> or call <a className="underline whitespace-nowrap" href={PRACTICE_CONTACT.phoneHref}>{PRACTICE_CONTACT.phone}</a>.
                   </p>
-                  <button
+                  <button type="button"
                     onClick={() => {
                       setIsSent(false);
                       setMessage('');
                     }}
-                    className="px-6 py-2.5 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B]"
+                    className="px-6 py-2.5 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843]"
                   >
                     Write another message
                   </button>

@@ -42,7 +42,7 @@ export const RecentActivity: React.FC<RecentActivityProps> = ({ onViewAll }) => 
       <div className="space-y-4">
         <div className="flex items-center justify-between border-b border-[#183458] pb-3">
           <div className="space-y-0.5">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
               Audit Trail
             </span>
             <h3 className="font-serif text-base font-bold text-white">Recent Activity</h3>
@@ -73,7 +73,7 @@ export const RecentActivity: React.FC<RecentActivityProps> = ({ onViewAll }) => 
         <button
           type="button"
           onClick={onViewAll}
-          className="text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] flex items-center gap-1"
+          className="text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] flex items-center gap-1"
         >
           <span>View all activity</span>
           <ChevronRight className="w-3.5 h-3.5" />

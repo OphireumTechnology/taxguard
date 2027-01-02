@@ -1,10 +1,12 @@
+import fs from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { SANDBOX_SUCCESS_CARD } from '../server/taxguard/billing/billingStore';
-import { api, apiLogin, C, closeBrowser, control, dumpOnFailure, openModule, selectByText, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
+import { api, apiLogin, C, closeBrowser, control, dumpOnFailure, newSession, openModule, selectByText, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
 
 // Practice manager staffing, client document upload -> scan -> staff review, and billing from
 // draft to sandbox payment, through the real UI and server. Synthetic data only.
 let mgr: Session; let mgrToken = ''; let clientToken = ''; let acctToken = '';
+const UPLOADED = Buffer.from('%PDF-1.4\nSynthetic W-2 for E2E only\n%%EOF');
 const ENGAGEMENT = 'Synthetic 2025 individual return';
 beforeAll(async () => {
   mgr = await staffLogin('e2e-mgr');
@@ -26,7 +28,7 @@ describe('clients, engagements and team (practice manager UI)', () => {
     await sees(page, ENGAGEMENT);
     await page.getByRole('button', { name: 'Set active' }).first().click();
     await sees(page, /· active ·/);
-    const team = page.locator('form', { has: page.getByRole('button', { name: 'Assign' }) });
+    const team = page.locator('form', { has: page.getByRole('button', { name: 'Assign', exact: true }) });
     for (const [role, userId] of [['preparer', 'e2e-acct'], ['reviewer', 'e2e-rev'], ['bookkeeper', 'e2e-bk']]) {
       await selectByText(team.getByLabel('Engagement'), ENGAGEMENT);
       await team.getByLabel('Tax year').fill('2025');
@@ -83,7 +85,7 @@ describe('documents: upload, quarantine, scan and independent review', () => {
     await target.locator('option:not([value=""])').first().waitFor({ state: 'attached' });
     const value = await target.locator('option').evaluateAll(os => (os as HTMLOptionElement[]).map(o => o.value).find(v => v));
     await target.selectOption(value!);
-    await form.locator('input[type=file]').setInputFiles({ name: 'synthetic-w2.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nSynthetic W-2 for E2E only\n%%EOF') });
+    await form.locator('input[type=file]').setInputFiles({ name: 'synthetic-w2.pdf', mimeType: 'application/pdf', buffer: UPLOADED });
     await form.getByRole('button', { name: /Upload securely/ }).click();
     await sees(page, 'synthetic-w2.pdf');
     expect(await page.getByRole('button', { name: 'Download synthetic-w2.pdf' }).count()).toBe(0);
@@ -111,10 +113,32 @@ describe('documents: upload, quarantine, scan and independent review', () => {
     expect(detail.body.versions[0]).toMatchObject({ status: 'VERIFIED', reviewedBy: 'e2e-mgr' });
     await client.page.reload();
     await client.page.getByRole('button', { name: 'Download synthetic-w2.pdf' }).waitFor();
-    const download = await api(clientToken, 'POST', `/api/vault/clients/${C}/documents/${documentId}/versions/1/download`);
-    expect(download.status).toBe(200); expect(download.body.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/storage\/v1\/object\/sign\//);
+    // The file itself reaches the disk of the client: exactly the uploaded bytes, under the uploaded name.
+    const [saved] = await Promise.all([client.page.waitForEvent('download'), client.page.getByRole('button', { name: 'Download synthetic-w2.pdf' }).click()]);
+    expect(saved.suggestedFilename()).toBe('synthetic-w2.pdf'); expect(fs.readFileSync((await saved.path())!).equals(UPLOADED)).toBe(true);
+    const direct = await fetch(`${ORIGIN}/api/vault/clients/${C}/documents/${documentId}/versions/1/download`, { method: 'POST', headers: { Authorization: `Bearer ${clientToken}` } });
+    expect(direct.status).toBe(200); expect(direct.headers.get('content-disposition')).toContain('attachment'); expect(Buffer.from(await direct.arrayBuffer()).equals(UPLOADED)).toBe(true);
     expect(realErrors(client)).toEqual([]);
   });
+  it('in January, a client who has only the year before keeps the open page while that year is chosen', async () => {
+    // The pages open with 2026 and change to 2025 once the engagements are known. A click made before must not be lost.
+    const s = await newSession(); let answer = () => {}; const known = new Promise<void>(done => { answer = done; });
+    await s.context.addInitScript(t => { localStorage.setItem('artax_session_token', t); localStorage.setItem('token', t); localStorage.setItem('taxguard_environment', 'local'); }, clientToken);
+    await s.page.clock.setFixedTime(new Date('2027-01-15T15:00:00Z'));
+    await s.page.route('**/api/client-portal/clients/*/engagements', async route => { await known; await route.continue(); });
+    await s.page.goto(ORIGIN + '/portal/documents', { waitUntil: 'domcontentloaded' });
+    const year = s.page.getByLabel('Select tax year'), button = s.page.getByRole('button', { name: 'Download synthetic-w2.pdf' });
+    await button.waitFor(); expect(await year.inputValue()).toBe('2026');
+    const before = (await button.elementHandle())!;
+    answer();
+    await s.page.waitForFunction(() => (document.querySelector('[aria-label="Select tax year"]') as HTMLSelectElement | null)?.value === '2025');
+    expect(await before.evaluate(e => e.isConnected)).toBe(true);
+    const [saved] = await Promise.all([s.page.waitForEvent('download'), before.click()]);
+    expect(saved.suggestedFilename()).toBe('synthetic-w2.pdf');
+    expect(realErrors(s)).toEqual([]);
+    await s.context.close();
+  });
+
   it('shows an explicitly public replacement reason while API responses conceal staff notes and history', async () => {
     const previous = await api(mgrToken, 'GET', `/api/vault/clients/${C}/documents/${documentId}`);
     const query = new URLSearchParams({ engagementId: previous.body.versions[0].engagementId, taxYear: '2025', category: 'income', fileName: 'c9-unreadable.pdf' });

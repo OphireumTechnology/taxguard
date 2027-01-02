@@ -32,7 +32,7 @@ export const IndustrySelectionCard: React.FC<IndustrySelectionCardProps> = ({
       onClick={onSelect}
       aria-pressed={isSelected}
       aria-controls="selected-industry-detail-panel"
-      className={`group relative flex flex-col text-left rounded-2xl overflow-hidden border transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#D4A843] focus-visible:outline-offset-2 ${
+      className={`group relative flex flex-col text-left rounded-2xl overflow-hidden border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#D4A843] focus-visible:outline-offset-2 ${
         isSelected
           ? 'bg-[#0F2A49] border-[#D4A843] shadow-xl shadow-[#D4A843]/15 ring-1 ring-[#D4A843]/45 -translate-y-0.5'
           : 'bg-[#0A1E36]/90 border-slate-700/55 hover:border-[#D4A843]/50 hover:bg-[#0D2542] hover:-translate-y-0.5'
@@ -42,7 +42,7 @@ export const IndustrySelectionCard: React.FC<IndustrySelectionCardProps> = ({
       <span
         className={`block h-[2px] w-full transition-opacity duration-200 ${
           isSelected
-            ? 'bg-gradient-to-r from-[#C99A3D] via-[#F0CE7A] to-[#C99A3D] opacity-100'
+            ? 'bg-gradient-to-r from-[#D4A843] via-[#F0CE7A] to-[#D4A843] opacity-100'
             : 'bg-[#D4A843]/40 opacity-0 group-hover:opacity-60'
         }`}
         aria-hidden="true"
@@ -120,12 +120,12 @@ export const IndustrySelectionCard: React.FC<IndustrySelectionCardProps> = ({
         {/* Non-color-only active state text readout */}
         <div className="absolute top-2.5 right-3">
           {isSelected ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#06182B] bg-[#E5B552] px-2 py-0.5 rounded-md shadow-sm">
+            <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#06182B] bg-[#E5B552] px-2 py-0.5 rounded-md shadow-sm">
               <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
               <span>Active</span>
             </span>
           ) : (
-            <span className="text-[10px] font-semibold tracking-wider text-slate-200/85 bg-[#051527]/75 px-2 py-0.5 rounded-md tabular-nums">
+            <span className="text-xs font-semibold tracking-wider text-slate-200/85 bg-[#051527]/75 px-2 py-0.5 rounded-md tabular-nums">
               {profile.sectorCode}
             </span>
           )}

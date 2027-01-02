@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pgRpc, startDatabase, type TestDatabase } from './harness';
 import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { CaseStore } from '../server/taxguard/practice/caseStore';
+import { CaseFollowUpStore } from '../server/taxguard/practice/caseFollowUpStore';
 import { createTaxEngineRouter } from '../server/routes/taxEngine.routes';
 import { TaxEngineStore } from '../server/taxguard/taxEngine/taxEngineStore';
 import { TAX_ENGINE_VERSION } from '../server/taxguard/taxEngine/ruleSetDefinition';
@@ -25,6 +26,15 @@ const call = (method: 'GET' | 'POST', path: string, body?: unknown) => fetch(ori
 const rpc = async (fn: string, args: Record<string, unknown>) => { const r = await pgRpc(db.pool).rpc(fn, args); return r; };
 const verify = (uid: string) => { as(uid); return call('POST', `/returns/${version}/verify`); };
 const approve = () => { as('rv-rev'); return call('POST', `/returns/${version}/approve`, {}); };
+
+/** An open point of the case (proposal 20270101120000) stops this step; it is then answered and closed by another person. */
+const stopsWhilePointIsOpen = async (key: string, attempt: () => Promise<{ body: any }>) => {
+  const points = new CaseFollowUpStore(pgRpc(db.pool)), { exceptionId } = await points.openException(T, caseId, 'rv-prep', key, { kind: 'CONTRADICTION', summary: 'Synthetic contradiction between two documents' });
+  expect((await attempt()).body.code).toBe('CASE_EXCEPTIONS_OPEN');
+  await points.moveException(T, caseId, 'rv-prep', exceptionId, { action: 'answer', version: 1, note: 'Synthetic answer with its reason' });
+  expect((await attempt()).body.code).toBe('CASE_EXCEPTIONS_OPEN'); // an answer alone is not enough
+  await points.moveException(T, caseId, 'rv-rev', exceptionId, { action: 'close', version: 2, note: 'Synthetic answer checked' });
+};
 
 beforeAll(async () => {
   db = await startDatabase();
@@ -211,6 +221,7 @@ describe('Stage 10 final authorization', () => {
     as('rv-fa'); expect((await call('GET', `/returns/${version}/final-context`)).body.attestation)
       .toEqual({ attestationVersion: 1, text: 'Synthetic attestation text for tests only, not legal wording.' });
     expect((await decide('rv-fa', faToken, authorize(2))).body.code).toBe('TAX_RETURN_ATTESTATION_CHANGED');
+    await stopsWhilePointIsOpen('rv-open-point-1', () => decide('rv-fa', faToken, authorize()));
     const done = await decide('rv-fa', faToken, authorize());
     expect(done.status, JSON.stringify(done.body)).toBe(201);
     expect(done.body).toMatchObject({ outcome: 'AUTHORIZED', attestationVersion: 1, decidedBy: 'rv-fa', stage10: 'AUTHORIZED', stage11: 'CLIENT_SIGNATURE_REQUIRED',

@@ -119,7 +119,7 @@ export const StageTwoVaultView: React.FC<StageTwoVaultViewProps> = ({
 
         {sortedYears.length === 0 ? (
           <div className="p-8 bg-[#0D2745] border border-slate-700/60 rounded-xl text-center space-y-3">
-            <Folder className="w-12 h-12 text-[#7F91A6] mx-auto opacity-50" />
+            <Folder className="w-12 h-12 text-[#94A3B8] mx-auto opacity-50" />
             <p className="text-xs text-[#A9B7C8]">
               No documents currently stored in Client Vault. Uploaded tax documents are automatically organized by tax year and category here.
             </p>
@@ -143,7 +143,7 @@ export const StageTwoVaultView: React.FC<StageTwoVaultViewProps> = ({
                       {isYearOpen ? (
                         <ChevronDown className="w-4 h-4 text-[#D4A843]" />
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-[#7F91A6]" />
+                        <ChevronRight className="w-4 h-4 text-[#94A3B8]" />
                       )}
                       <Calendar className="w-4 h-4 text-[#D4A843]" />
                       <span className="text-sm font-bold font-mono text-white">
@@ -175,7 +175,7 @@ export const StageTwoVaultView: React.FC<StageTwoVaultViewProps> = ({
                                 <Folder className="w-4 h-4 text-[#A9B7C8]" />
                               )}
                               <span>{folderName}</span>
-                              <span className="text-[10px] font-mono text-[#7F91A6]">({docList.length})</span>
+                              <span className="text-[10px] font-mono text-[#94A3B8]">({docList.length})</span>
                             </button>
 
                             {isFolderOpen && (
@@ -200,7 +200,7 @@ export const StageTwoVaultView: React.FC<StageTwoVaultViewProps> = ({
                                         <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#0D2745] text-emerald-400">
                                           {(doc as any).detectedType || 'Recognized'}
                                         </span>
-                                        <span className="text-[10px] font-mono text-[#7F91A6]">
+                                        <span className="text-[10px] font-mono text-[#94A3B8]">
                                           {new Date(doc.uploadTimestamp).toLocaleDateString()}
                                         </span>
                                       </div>
@@ -294,7 +294,7 @@ export const StageTwoVaultView: React.FC<StageTwoVaultViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="p-6 bg-[#0D2745] border border-slate-700/60 rounded-xl text-center space-y-2 text-[#7F91A6]">
+          <div className="p-6 bg-[#0D2745] border border-slate-700/60 rounded-xl text-center space-y-2 text-[#94A3B8]">
             <FileText className="w-8 h-8 mx-auto opacity-40" />
             <p className="text-xs">Select any file from the vault folders to inspect recognized metadata, OCR extraction, and requirement match status.</p>
           </div>

@@ -27,12 +27,12 @@ export function PlanRequestDialog({ plan, onClose, onRequestConsultation }: { pl
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="plan-request-title" aria-describedby="plan-request-description"
-        className="bg-[#0D2340] border border-[#C6A15B]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-5 relative max-h-[90vh] overflow-y-auto">
+        className="bg-[#0D2340] border border-[#D4A843]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-5 relative max-h-[90vh] overflow-y-auto">
         <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#132E52]">
           <X aria-hidden="true" className="w-5 h-5" />
         </button>
         <div className="border-b border-[#1E3A5F] pb-3 pr-8">
-          <p className="text-xs font-bold text-[#C6A15B] uppercase tracking-wider">Request this plan</p>
+          <p className="text-xs font-bold text-[#D4A843] uppercase tracking-wider">Request this plan</p>
           <h3 id="plan-request-title" className="font-serif text-2xl font-bold text-white mt-1">{plan.name}</h3>
           <p className="text-xs text-slate-300 mt-1">Starting at <strong className="text-white">${plan.price.toLocaleString('en-US')}</strong>{plan.billingPeriod === 'monthly' ? ' per month' : ' per return'}</p>
         </div>
@@ -41,10 +41,10 @@ export function PlanRequestDialog({ plan, onClose, onRequestConsultation }: { pl
           <p>Your engagement, scope and final fee are agreed with the practice after a consultation. Nothing has been purchased or reserved.</p>
         </div>
         <div className="flex flex-col gap-2">
-          <button type="button" onClick={onRequestConsultation} className="w-full py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] inline-flex items-center justify-center gap-2">
+          <button type="button" onClick={onRequestConsultation} className="w-full py-3 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] inline-flex items-center justify-center gap-2">
             <CalendarCheck aria-hidden="true" className="w-4 h-4" /> Request a consultation
           </button>
-          <a href={`mailto:${PRACTICE_CONTACT.email}?subject=${subject}`} className="w-full py-3 rounded-xl font-bold text-xs text-slate-100 border border-[#1E3A5F] hover:border-[#C6A15B] inline-flex items-center justify-center gap-2">
+          <a href={`mailto:${PRACTICE_CONTACT.email}?subject=${subject}`} className="w-full py-3 rounded-xl font-bold text-xs text-slate-100 border border-[#1E3A5F] hover:border-[#D4A843] inline-flex items-center justify-center gap-2">
             <Mail aria-hidden="true" className="w-4 h-4" /> E-mail the practice
           </a>
         </div>

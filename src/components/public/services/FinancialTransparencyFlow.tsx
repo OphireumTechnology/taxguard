@@ -180,7 +180,7 @@ export const FinancialTransparencyFlow: React.FC<
                   onMouseLeave={() => setActiveIndex(null)}
                   onFocus={() => setActiveIndex(idx)}
                   onBlur={() => setActiveIndex(null)}
-                  className={`group relative rounded-xl bg-[#06182B]/90 backdrop-blur-sm border p-3.5 flex flex-col justify-between gap-2.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
+                  className={`group relative rounded-xl bg-[#06182B]/90 backdrop-blur-sm border p-3.5 flex flex-col justify-between gap-2.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
                     isPrimary
                       ? 'border-[#D4A843]/80 shadow-[0_12px_30px_-14px_rgba(212,168,67,0.38)] -translate-y-0.5'
                       : isAdjacent
@@ -206,7 +206,7 @@ export const FinancialTransparencyFlow: React.FC<
                       <Icon className="w-4 h-4" />
                     </span>
                     <span
-                      className="font-mono text-[10px] text-slate-400 tabular-nums destria-checkpoint-glow"
+                      className="font-mono text-xs text-slate-400 tabular-nums destria-checkpoint-glow"
                       style={{ animationDelay: `${idx * 0.45}s` }}
                     >
                       {stage.step}

@@ -1,0 +1,2193 @@
+{
+ "productionFunctions": 284,
+ "racedRequests": 1576,
+ "overlapped": 1442,
+ "counts": {
+  "SAFE": 141,
+  "COUNTED_AGAIN": 31,
+  "READS_ONLY": 110,
+  "NOT_CALLED": 2
+ },
+ "functions": [
+  {
+   "name": "taxguard_accept_staff_invitation",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "SAME_REFUSAL": 6
+   }
+  },
+  {
+   "name": "taxguard_accounting_sync_approve",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "SAME_REFUSAL": 3
+   }
+  },
+  {
+   "name": "taxguard_accounting_sync_begin_write",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "REPLAYED": 4
+   }
+  },
+  {
+   "name": "taxguard_accounting_sync_cancel",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "SAME_REFUSAL": 4
+   }
+  },
+  {
+   "name": "taxguard_accounting_sync_client_authorize",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "REPLAYED": 3
+   }
+  },
+  {
+   "name": "taxguard_accounting_sync_confirm",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "SAME_REFUSAL": 3
+   }
+  },
+  {
+   "name": "taxguard_accounting_sync_finish_write",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "SAME_REFUSAL": 4
+   }
+  },
+  {
+   "name": "taxguard_accounting_sync_prepare",
+   "result": "COUNTED_AGAIN",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "COUNTED_AGAIN": 3
+   },
+   "tables": [
+    "taxguard_accounting_write_authorizations",
+    "taxguard_audit_log"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_accounting_sync_read_state",
+   "result": "READS_ONLY",
+   "olderDatabaseOnly": true
+  },
+  {
+   "name": "taxguard_accounting_sync_reconcile",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_admin_revoke_member_sessions",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 0,
+   "kinds": {
+    "RETRY_ASKED": 1
+   }
+  },
+  {
+   "name": "taxguard_approve_mfa_recovery",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 0,
+   "kinds": {
+    "RETRY_ASKED": 1
+   }
+  },
+  {
+   "name": "taxguard_approve_staff_activation_proven",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_apt_create",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REFUSED": 2
+   }
+  },
+  {
+   "name": "taxguard_apt_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_apt_list_client",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_apt_reschedule",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_apt_room",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_apt_room_event",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPLAYED": 2
+   }
+  },
+  {
+   "name": "taxguard_apt_schedule",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_apt_transition",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_apt_update",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_assign_staff",
+   "result": "COUNTED_AGAIN",
+   "runs": 5,
+   "waited": 5,
+   "kinds": {
+    "COUNTED_AGAIN": 2,
+    "REPLAYED": 3
+   },
+   "tables": [
+    "taxguard_assignment_history",
+    "taxguard_audit_log",
+    "taxguard_staff_assignments"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_audit_center_categories",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_audit_center_event",
+   "result": "READS_ONLY",
+   "olderDatabaseOnly": true
+  },
+  {
+   "name": "taxguard_audit_center_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_b2t_categories_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_b2t_generate_workpaper",
+   "result": "COUNTED_AGAIN",
+   "runs": 4,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 4
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_b2t_workpapers"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_b2t_open_set",
+   "result": "SAFE",
+   "runs": 5,
+   "waited": 5,
+   "kinds": {
+    "REFUSED": 5
+   }
+  },
+  {
+   "name": "taxguard_b2t_overview",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_b2t_prepare_adjustment",
+   "result": "SAFE",
+   "runs": 10,
+   "waited": 10,
+   "kinds": {
+    "REPLAYED": 10
+   }
+  },
+  {
+   "name": "taxguard_b2t_review_adjustment",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_b2t_review_set",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "SAME_REFUSAL": 6
+   }
+  },
+  {
+   "name": "taxguard_b2t_review_workpaper",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "SAME_REFUSAL": 4
+   }
+  },
+  {
+   "name": "taxguard_b2t_set_mapping",
+   "result": "COUNTED_AGAIN",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "COUNTED_AGAIN": 4
+   },
+   "tables": [
+    "taxguard_b2t_mappings"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_b2t_upsert_category",
+   "result": "COUNTED_AGAIN",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "COUNTED_AGAIN": 6
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_b2t_categories"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_bill_add_line_once",
+   "result": "SAFE",
+   "runs": 26,
+   "waited": 26,
+   "kinds": {
+    "REPLAYED": 26
+   }
+  },
+  {
+   "name": "taxguard_bill_ar_aging",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_bill_catalog",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_bill_create_invoice",
+   "result": "SAFE",
+   "runs": 33,
+   "waited": 33,
+   "kinds": {
+    "REPLAYED": 33
+   }
+  },
+  {
+   "name": "taxguard_bill_decide_credit",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_bill_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_bill_page",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_bill_record_payment",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "REPLAYED": 6
+   }
+  },
+  {
+   "name": "taxguard_bill_refund_keyed",
+   "result": "SAFE",
+   "runs": 13,
+   "waited": 13,
+   "kinds": {
+    "REPLAYED": 13
+   }
+  },
+  {
+   "name": "taxguard_bill_remove_line_once",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "REPLAYED": 4
+   }
+  },
+  {
+   "name": "taxguard_bill_request_credit_once",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPLAYED": 2
+   }
+  },
+  {
+   "name": "taxguard_bill_transition",
+   "result": "SAFE",
+   "runs": 34,
+   "waited": 34,
+   "kinds": {
+    "SAME_REFUSAL": 34
+   }
+  },
+  {
+   "name": "taxguard_bill_upsert_service_serialized",
+   "result": "COUNTED_AGAIN",
+   "runs": 17,
+   "waited": 17,
+   "kinds": {
+    "COUNTED_AGAIN": 17
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_service_catalog"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_cancel_mfa_recovery",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_case_add_note",
+   "result": "COUNTED_AGAIN",
+   "runs": 6,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 6
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_engagement_notes"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_case_advance",
+   "result": "SAFE",
+   "runs": 12,
+   "waited": 12,
+   "kinds": {
+    "SAME_REFUSAL": 12
+   }
+  },
+  {
+   "name": "taxguard_case_create",
+   "result": "SAFE",
+   "runs": 41,
+   "waited": 41,
+   "kinds": {
+    "REFUSED": 41
+   }
+  },
+  {
+   "name": "taxguard_case_detail",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_case_diagnostic_acknowledge",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "SAME_REFUSAL": 3
+   }
+  },
+  {
+   "name": "taxguard_case_diagnostics_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_case_diagnostics_run",
+   "result": "COUNTED_AGAIN",
+   "runs": 25,
+   "waited": 19,
+   "kinds": {
+    "REPEATED_BY_SERVER": 9,
+    "COUNTED_AGAIN": 16
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_case_diagnostic_runs",
+    "taxguard_case_diagnostics"
+   ],
+   "messages": [
+    "23505 duplicate key value violates unique constraint \"uq_taxguard_case_diagnostic_open\""
+   ]
+  },
+  {
+   "name": "taxguard_case_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_case_restaff",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "SAME_REFUSAL": 3
+   }
+  },
+  {
+   "name": "taxguard_case_return",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "SAME_REFUSAL": 3
+   }
+  },
+  {
+   "name": "taxguard_case_risk_assess",
+   "result": "COUNTED_AGAIN",
+   "runs": 8,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 8
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_case_risk_assessments"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_case_risk_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_case_set_hold",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_case_status_report",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_change_staff_membership_status_proven",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_client_notification_mark_read",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "REPLAYED": 3
+   }
+  },
+  {
+   "name": "taxguard_client_notifications_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_collection_claim",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_collection_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_collection_request_operation",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "REPLAYED": 3,
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_collection_save",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPLAYED": 2
+   }
+  },
+  {
+   "name": "taxguard_comm_mark_read",
+   "result": "COUNTED_AGAIN",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "COUNTED_AGAIN": 2
+   },
+   "tables": [
+    "taxguard_comm_reads"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_comm_messages",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_comm_post",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "REPLAYED": 6
+   }
+  },
+  {
+   "name": "taxguard_comm_set_status",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_comm_staff_inbox",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_comm_thread_create",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "REPEATED_BY_SERVER": 3
+   }
+  },
+  {
+   "name": "taxguard_comm_threads",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_complete_mfa_recovery",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 0,
+   "kinds": {
+    "RETRY_ASKED": 1
+   }
+  },
+  {
+   "name": "taxguard_consult_convert",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPLAYED": 2
+   }
+  },
+  {
+   "name": "taxguard_consult_decide",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPLAYED": 2
+   }
+  },
+  {
+   "name": "taxguard_consult_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_consult_submit",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "REPEATED_BY_SERVER": 2,
+    "REFUSED": 2
+   }
+  },
+  {
+   "name": "taxguard_contact_list",
+   "result": "READS_ONLY",
+   "olderDatabaseOnly": true
+  },
+  {
+   "name": "taxguard_contact_purge_expired",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_contact_submit",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPEATED_BY_SERVER": 1,
+    "REFUSED": 1
+   }
+  },
+  {
+   "name": "taxguard_create_session",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "SAME_REFUSAL": 4
+   }
+  },
+  {
+   "name": "taxguard_create_staff_invitation_proven",
+   "result": "SAFE",
+   "runs": 7,
+   "waited": 7,
+   "kinds": {
+    "ANSWERED_BY_SERVER": 7
+   }
+  },
+  {
+   "name": "taxguard_dash_my_work",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_dash_practice_summary",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_dash_workload",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_doc_authorize_download",
+   "result": "COUNTED_AGAIN",
+   "runs": 3,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 3
+   },
+   "tables": [
+    "taxguard_audit_log"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_doc_begin_upload",
+   "result": "SAFE",
+   "runs": 10,
+   "waited": 10,
+   "kinds": {
+    "REPEATED_BY_SERVER": 10
+   }
+  },
+  {
+   "name": "taxguard_doc_complete_upload",
+   "result": "SAFE",
+   "runs": 10,
+   "waited": 10,
+   "kinds": {
+    "SAME_REFUSAL": 10
+   }
+  },
+  {
+   "name": "taxguard_doc_detail",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_doc_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_doc_propose_extraction",
+   "result": "COUNTED_AGAIN",
+   "runs": 8,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 8
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_extracted_data"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_doc_review_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_doc_review_with_reason",
+   "result": "SAFE",
+   "runs": 9,
+   "waited": 9,
+   "kinds": {
+    "SAME_REFUSAL": 9
+   }
+  },
+  {
+   "name": "taxguard_doc_scan_backlog",
+   "result": "READS_ONLY",
+   "olderDatabaseOnly": true
+  },
+  {
+   "name": "taxguard_doc_scan_complete",
+   "result": "SAFE",
+   "runs": 9,
+   "waited": 9,
+   "kinds": {
+    "SAME_REFUSAL": 9
+   }
+  },
+  {
+   "name": "taxguard_doc_scan_request",
+   "result": "SAFE",
+   "runs": 10,
+   "waited": 10,
+   "kinds": {
+    "REPLAYED": 10
+   }
+  },
+  {
+   "name": "taxguard_doc_upload_targets",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_doc_verify_extraction",
+   "result": "SAFE",
+   "runs": 10,
+   "waited": 10,
+   "kinds": {
+    "SAME_REFUSAL": 10
+   }
+  },
+  {
+   "name": "taxguard_docreq_apply_template",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "REPEATED_BY_SERVER": 4
+   }
+  },
+  {
+   "name": "taxguard_docreq_create",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "REPEATED_BY_SERVER": 6
+   }
+  },
+  {
+   "name": "taxguard_docreq_link",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "REPLAYED": 4
+   }
+  },
+  {
+   "name": "taxguard_docreq_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_docreq_missing",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_docreq_remind",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_docreq_resolve",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "SAME_REFUSAL": 3
+   }
+  },
+  {
+   "name": "taxguard_docreq_review_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_docreq_template_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_docreq_template_upsert",
+   "result": "COUNTED_AGAIN",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "COUNTED_AGAIN": 2
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_docreq_templates"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_job_cancel",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPLAYED": 2
+   }
+  },
+  {
+   "name": "taxguard_job_claim",
+   "result": "COUNTED_AGAIN",
+   "runs": 4,
+   "waited": 0,
+   "kinds": {
+    "REPLAYED": 3,
+    "COUNTED_AGAIN": 1
+   },
+   "tables": [
+    "taxguard_durable_job_events",
+    "taxguard_durable_jobs"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_job_complete",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "SAME_REFUSAL": 4
+   }
+  },
+  {
+   "name": "taxguard_job_enqueue",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "REPLAYED": 6
+   }
+  },
+  {
+   "name": "taxguard_job_fail",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_job_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_job_retry",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_ledger_categorize_transaction",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_ledger_close_period",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_ledger_create_accounts",
+   "result": "SAFE",
+   "runs": 16,
+   "waited": 16,
+   "kinds": {
+    "REPLAYED": 16
+   }
+  },
+  {
+   "name": "taxguard_ledger_finalize_reconciliation",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_ledger_general_ledger_exact",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_ledger_history",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_ledger_ingest_transactions",
+   "result": "COUNTED_AGAIN",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "COUNTED_AGAIN": 6
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_ledger_bank_transactions"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_ledger_open_period",
+   "result": "SAFE",
+   "runs": 5,
+   "waited": 5,
+   "kinds": {
+    "REPLAYED": 5
+   }
+  },
+  {
+   "name": "taxguard_ledger_post_entry_once",
+   "result": "SAFE",
+   "runs": 27,
+   "waited": 27,
+   "kinds": {
+    "REPLAYED": 27
+   }
+  },
+  {
+   "name": "taxguard_ledger_read",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_ledger_reopen_period",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_ledger_report_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_ledger_report_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_ledger_report_save",
+   "result": "SAFE",
+   "runs": 11,
+   "waited": 11,
+   "kinds": {
+    "REPLAYED": 11
+   }
+  },
+  {
+   "name": "taxguard_ledger_reverse_entry_once",
+   "result": "SAFE",
+   "runs": 9,
+   "waited": 9,
+   "kinds": {
+    "REPLAYED": 9
+   }
+  },
+  {
+   "name": "taxguard_ledger_review_entry",
+   "result": "SAFE",
+   "runs": 15,
+   "waited": 15,
+   "kinds": {
+    "SAME_REFUSAL": 15
+   }
+  },
+  {
+   "name": "taxguard_ledger_set_account_active",
+   "result": "COUNTED_AGAIN",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "COUNTED_AGAIN": 3
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_ledger_accounts"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_ledger_set_cleared",
+   "result": "SAFE",
+   "runs": 5,
+   "waited": 5,
+   "kinds": {
+    "REPLAYED": 5
+   }
+  },
+  {
+   "name": "taxguard_ledger_start_reconciliation",
+   "result": "COUNTED_AGAIN",
+   "runs": 4,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 4
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_ledger_reconciliations"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_ledger_trial_balance_exact",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_ledger_work_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_legal_create",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPEATED_BY_SERVER": 2
+   }
+  },
+  {
+   "name": "taxguard_legal_link_document",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "REPLAYED": 2
+   }
+  },
+  {
+   "name": "taxguard_legal_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_legal_transition",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_legal_update",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_list_mfa_recoveries",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_list_own_security_events",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_list_own_sessions",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_list_staff_invitations",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_list_staff_members",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_mfa_job_claim",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 0,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_mfa_job_enrollment_proof",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_mfa_job_for_target",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_mfa_job_report",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_mfa_recovery_history",
+   "result": "NOT_CALLED",
+   "reason": "Reads only; called by the unit suite of MFA recovery"
+  },
+  {
+   "name": "taxguard_mfa_recovery_step",
+   "result": "READS_ONLY",
+   "olderDatabaseOnly": true
+  },
+  {
+   "name": "taxguard_notification_pref_set",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_notification_prefs",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_onb_client_ready",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_onb_decide",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "SAME_REFUSAL": 4
+   }
+  },
+  {
+   "name": "taxguard_onb_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_onb_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_onb_save",
+   "result": "SAFE",
+   "runs": 8,
+   "waited": 8,
+   "kinds": {
+    "SAME_REFUSAL": 8
+   }
+  },
+  {
+   "name": "taxguard_onb_submit",
+   "result": "SAFE",
+   "runs": 5,
+   "waited": 5,
+   "kinds": {
+    "SAME_REFUSAL": 5
+   }
+  },
+  {
+   "name": "taxguard_pay_apply_event",
+   "result": "SAFE",
+   "runs": 11,
+   "waited": 11,
+   "kinds": {
+    "REPLAYED": 11
+   }
+  },
+  {
+   "name": "taxguard_pay_reconciliation",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_portal_case_stages",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_portal_consultations",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_portal_engagements",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_portal_signature_packages",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_practice_add_deadline",
+   "result": "SAFE",
+   "runs": 8,
+   "waited": 8,
+   "kinds": {
+    "REPLAYED": 8
+   }
+  },
+  {
+   "name": "taxguard_practice_add_note",
+   "result": "COUNTED_AGAIN",
+   "runs": 4,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 4
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_engagement_notes"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_practice_add_tax_year",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_practice_assign",
+   "result": "SAFE",
+   "runs": 104,
+   "waited": 104,
+   "kinds": {
+    "REFUSED": 104
+   }
+  },
+  {
+   "name": "taxguard_practice_client_detail",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_practice_create_engagement",
+   "result": "SAFE",
+   "runs": 73,
+   "waited": 73,
+   "kinds": {
+    "REPEATED_BY_SERVER": 73
+   }
+  },
+  {
+   "name": "taxguard_practice_create_task",
+   "result": "SAFE",
+   "runs": 16,
+   "waited": 16,
+   "kinds": {
+    "REPEATED_BY_SERVER": 16
+   }
+  },
+  {
+   "name": "taxguard_practice_deadline_escalations",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_practice_list_clients",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_practice_reassign_task",
+   "result": "SAFE",
+   "runs": 5,
+   "waited": 5,
+   "kinds": {
+    "SAME_REFUSAL": 5
+   }
+  },
+  {
+   "name": "taxguard_practice_resolve_deadline",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "SAME_REFUSAL": 4
+   }
+  },
+  {
+   "name": "taxguard_practice_search",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_practice_set_client_status",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_practice_set_client_type",
+   "result": "COUNTED_AGAIN",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "COUNTED_AGAIN": 3
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_clients"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_practice_set_engagement_status",
+   "result": "SAFE",
+   "runs": 69,
+   "waited": 69,
+   "kinds": {
+    "SAME_REFUSAL": 69
+   }
+  },
+  {
+   "name": "taxguard_practice_set_task_status",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_practice_unassign",
+   "result": "SAFE",
+   "runs": 8,
+   "waited": 8,
+   "kinds": {
+    "SAME_REFUSAL": 8
+   }
+  },
+  {
+   "name": "taxguard_privileged_session",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_provision_client_identity",
+   "result": "SAFE",
+   "runs": 16,
+   "waited": 16,
+   "kinds": {
+    "REPLAYED": 16
+   }
+  },
+  {
+   "name": "taxguard_rar_create",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPEATED_BY_SERVER": 1
+   }
+  },
+  {
+   "name": "taxguard_rar_list_client",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_rar_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_rar_review",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_rate_limit_hit",
+   "result": "NOT_CALLED",
+   "reason": "Called directly: sharedRateLimit.db.test.ts sends 60 requests from two servers at once and admits exactly the limit"
+  },
+  {
+   "name": "taxguard_register_client_with_onboarding",
+   "result": "SAFE",
+   "runs": 8,
+   "waited": 8,
+   "kinds": {
+    "REPLAYED": 8
+   }
+  },
+  {
+   "name": "taxguard_request_mfa_recovery",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 0,
+   "kinds": {
+    "RETRY_ASKED": 1
+   }
+  },
+  {
+   "name": "taxguard_retry_mfa_reset_job",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_revoke_other_own_sessions",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 0,
+   "kinds": {
+    "RETRY_ASKED": 2
+   }
+  },
+  {
+   "name": "taxguard_revoke_own_session",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 0,
+   "kinds": {
+    "RETRY_ASKED": 1
+   }
+  },
+  {
+   "name": "taxguard_revoke_session",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_revoke_staff_invitation_proven",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "REPLAYED": 1
+   }
+  },
+  {
+   "name": "taxguard_schema_readiness",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_security_dispatch",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 0,
+   "kinds": {
+    "REPLAYED": 6
+   }
+  },
+  {
+   "name": "taxguard_security_enqueue",
+   "result": "SAFE",
+   "runs": 11,
+   "waited": 11,
+   "kinds": {
+    "REPLAYED": 11
+   }
+  },
+  {
+   "name": "taxguard_security_event_record",
+   "result": "COUNTED_AGAIN",
+   "olderDatabaseOnly": true,
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "COUNTED_AGAIN": 4
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_security_event_windows"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_security_event_summary",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_security_outbox_metrics",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_security_record",
+   "result": "SAFE",
+   "olderDatabaseOnly": true,
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "REPLAYED": 4
+   }
+  },
+  {
+   "name": "taxguard_staff_notification_mark_read",
+   "result": "COUNTED_AGAIN",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "COUNTED_AGAIN": 2
+   },
+   "tables": [
+    "taxguard_staff_notifications"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_staff_notifications_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_staff_onboarding_status",
+   "result": "READS_ONLY",
+   "olderDatabaseOnly": true
+  },
+  {
+   "name": "taxguard_super_admin_record_view",
+   "result": "COUNTED_AGAIN",
+   "runs": 1,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 1
+   },
+   "tables": [
+    "taxguard_audit_log"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_conclusion_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_conclusion_propose",
+   "result": "COUNTED_AGAIN",
+   "runs": 17,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 17
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_tax_conclusion_links",
+    "taxguard_tax_conclusions"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_conclusion_readiness",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_conclusion_review",
+   "result": "SAFE",
+   "runs": 28,
+   "waited": 28,
+   "kinds": {
+    "SAME_REFUSAL": 28
+   }
+  },
+  {
+   "name": "taxguard_tax_conclusion_revise",
+   "result": "SAFE",
+   "runs": 15,
+   "waited": 15,
+   "kinds": {
+    "SAME_REFUSAL": 15
+   }
+  },
+  {
+   "name": "taxguard_tax_conclusion_submit",
+   "result": "SAFE",
+   "runs": 28,
+   "waited": 28,
+   "kinds": {
+    "SAME_REFUSAL": 28
+   }
+  },
+  {
+   "name": "taxguard_tax_conclusion_trace",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_evidence_trace",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_form_map",
+   "result": "SAFE",
+   "runs": 18,
+   "waited": 18,
+   "kinds": {
+    "REPLAYED": 18
+   }
+  },
+  {
+   "name": "taxguard_tax_form_mapping_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_form_mapping_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_form_rule_draft",
+   "result": "SAFE",
+   "runs": 16,
+   "waited": 16,
+   "kinds": {
+    "SAME_REFUSAL": 16
+   }
+  },
+  {
+   "name": "taxguard_tax_form_rule_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_form_rule_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_form_rule_transition",
+   "result": "SAFE",
+   "runs": 28,
+   "waited": 28,
+   "kinds": {
+    "SAME_REFUSAL": 28
+   }
+  },
+  {
+   "name": "taxguard_tax_research_cite",
+   "result": "COUNTED_AGAIN",
+   "runs": 9,
+   "waited": 9,
+   "kinds": {
+    "COUNTED_AGAIN": 9
+   },
+   "tables": [
+    "taxguard_tax_research_citations"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_research_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_research_open",
+   "result": "COUNTED_AGAIN",
+   "runs": 11,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 11
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_tax_research_memos"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_research_review",
+   "result": "SAFE",
+   "runs": 5,
+   "waited": 5,
+   "kinds": {
+    "SAME_REFUSAL": 5
+   }
+  },
+  {
+   "name": "taxguard_tax_research_submit",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "SAME_REFUSAL": 6
+   }
+  },
+  {
+   "name": "taxguard_tax_return_comparison",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_final_assign",
+   "result": "SAFE",
+   "runs": 5,
+   "waited": 5,
+   "kinds": {
+    "SAME_REFUSAL": 5
+   }
+  },
+  {
+   "name": "taxguard_tax_return_final_authorize",
+   "result": "SAFE",
+   "runs": 6,
+   "waited": 6,
+   "kinds": {
+    "SAME_REFUSAL": 6
+   }
+  },
+  {
+   "name": "taxguard_tax_return_final_context",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_final_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_final_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_final_readiness",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_final_unassign",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "SAME_REFUSAL": 3
+   }
+  },
+  {
+   "name": "taxguard_tax_return_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_prepare",
+   "result": "SAFE",
+   "runs": 16,
+   "waited": 16,
+   "kinds": {
+    "REPLAYED": 16
+   }
+  },
+  {
+   "name": "taxguard_tax_return_qc_assign",
+   "result": "SAFE",
+   "runs": 7,
+   "waited": 7,
+   "kinds": {
+    "SAME_REFUSAL": 7
+   }
+  },
+  {
+   "name": "taxguard_tax_return_qc_context",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_qc_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_qc_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_qc_record",
+   "result": "COUNTED_AGAIN",
+   "runs": 10,
+   "waited": 10,
+   "kinds": {
+    "COUNTED_AGAIN": 10
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_tax_return_qc_reviews"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_return_qc_unassign",
+   "result": "SAFE",
+   "runs": 4,
+   "waited": 4,
+   "kinds": {
+    "SAME_REFUSAL": 4
+   }
+  },
+  {
+   "name": "taxguard_tax_return_review_queue",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_risk_assess",
+   "result": "COUNTED_AGAIN",
+   "runs": 15,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 15
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_tax_return_risk_assessments"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_return_risk_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_signature_context",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_signature_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_signature_release",
+   "result": "SAFE",
+   "runs": 3,
+   "waited": 3,
+   "kinds": {
+    "SAME_REFUSAL": 3
+   }
+  },
+  {
+   "name": "taxguard_tax_return_signature_withdraw",
+   "result": "SAFE",
+   "runs": 2,
+   "waited": 2,
+   "kinds": {
+    "SAME_REFUSAL": 2
+   }
+  },
+  {
+   "name": "taxguard_tax_return_stage_facts",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_template_draft",
+   "result": "SAFE",
+   "runs": 14,
+   "waited": 14,
+   "kinds": {
+    "SAME_REFUSAL": 14
+   }
+  },
+  {
+   "name": "taxguard_tax_return_template_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_template_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_template_transition",
+   "result": "SAFE",
+   "runs": 24,
+   "waited": 24,
+   "kinds": {
+    "SAME_REFUSAL": 24
+   }
+  },
+  {
+   "name": "taxguard_tax_return_transition",
+   "result": "SAFE",
+   "runs": 22,
+   "waited": 22,
+   "kinds": {
+    "SAME_REFUSAL": 22
+   }
+  },
+  {
+   "name": "taxguard_tax_return_verification_inputs",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_verification_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_return_verify",
+   "result": "COUNTED_AGAIN",
+   "runs": 17,
+   "waited": 17,
+   "kinds": {
+    "COUNTED_AGAIN": 17
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_tax_return_verifications"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_rule_coverage_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_rule_set_draft",
+   "result": "SAFE",
+   "runs": 14,
+   "waited": 14,
+   "kinds": {
+    "SAME_REFUSAL": 14
+   }
+  },
+  {
+   "name": "taxguard_tax_rule_set_get",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_rule_set_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_rule_set_transition",
+   "result": "SAFE",
+   "runs": 28,
+   "waited": 28,
+   "kinds": {
+    "SAME_REFUSAL": 28
+   }
+  },
+  {
+   "name": "taxguard_tax_rule_test_add",
+   "result": "COUNTED_AGAIN",
+   "runs": 28,
+   "waited": 28,
+   "kinds": {
+    "COUNTED_AGAIN": 28
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_tax_rule_set_tests"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_rule_test_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_rule_test_remove",
+   "result": "SAFE",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "SAME_REFUSAL": 1
+   }
+  },
+  {
+   "name": "taxguard_tax_rule_test_run_record",
+   "result": "COUNTED_AGAIN",
+   "runs": 15,
+   "waited": 0,
+   "kinds": {
+    "COUNTED_AGAIN": 15
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_tax_rule_set_test_runs"
+   ],
+   "messages": []
+  },
+  {
+   "name": "taxguard_tax_run_lineage",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_run_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_run_record",
+   "result": "SAFE",
+   "runs": 23,
+   "waited": 23,
+   "kinds": {
+    "REPEATED_BY_SERVER": 23
+   }
+  },
+  {
+   "name": "taxguard_tax_run_review",
+   "result": "SAFE",
+   "runs": 23,
+   "waited": 23,
+   "kinds": {
+    "SAME_REFUSAL": 23
+   }
+  },
+  {
+   "name": "taxguard_tax_source_list",
+   "result": "READS_ONLY"
+  },
+  {
+   "name": "taxguard_tax_source_register",
+   "result": "SAFE",
+   "runs": 14,
+   "waited": 14,
+   "kinds": {
+    "SAME_REFUSAL": 14
+   }
+  },
+  {
+   "name": "taxguard_tax_source_verify",
+   "result": "SAFE",
+   "runs": 13,
+   "waited": 13,
+   "kinds": {
+    "SAME_REFUSAL": 13
+   }
+  },
+  {
+   "name": "taxguard_update_client_profile",
+   "result": "COUNTED_AGAIN",
+   "runs": 1,
+   "waited": 1,
+   "kinds": {
+    "COUNTED_AGAIN": 1
+   },
+   "tables": [
+    "taxguard_audit_log",
+    "taxguard_clients",
+    "taxguard_identities"
+   ],
+   "messages": []
+  }
+ ]
+}

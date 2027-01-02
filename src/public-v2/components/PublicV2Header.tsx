@@ -61,9 +61,9 @@ export const PublicV2Header: React.FC<PublicV2HeaderProps> = ({
       {/* Demonstration notice strip */}
       <div className="bg-black text-white text-[11px] font-mono py-1 px-4 text-center tracking-tight flex items-center justify-between sm:justify-center">
         <span>Public Page 2 Preview — Alternative Minimalist Site for Demonstration</span>
-        <button
+        <button type="button"
           onClick={() => onNavigate('/')}
-          className="underline hover:text-neutral-300 ml-4 text-[10px] hidden sm:inline-block"
+          className="underline hover:text-neutral-300 ml-4 text-xs hidden sm:inline-block"
         >
           Return to Primary Site
         </button>
@@ -82,7 +82,7 @@ export const PublicV2Header: React.FC<PublicV2HeaderProps> = ({
             {navLinks.map((item) => {
               const isActive = activePath === item.path;
               return (
-                <button
+                <button type="button"
                   key={item.path}
                   onClick={() => handleLinkClick(item.path)}
                   className={`transition-colors py-1 cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-1 focus-visible:ring-black ${
@@ -102,7 +102,7 @@ export const PublicV2Header: React.FC<PublicV2HeaderProps> = ({
 
           {/* CTA & Mobile Menu Toggle */}
           <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
-            <button
+            <button type="button"
               onClick={onOpenConsultation}
               className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-black text-white text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer border border-black whitespace-nowrap"
             >
@@ -135,10 +135,10 @@ export const PublicV2Header: React.FC<PublicV2HeaderProps> = ({
               {navLinks.map((item) => {
                 const isActive = activePath === item.path;
                 return (
-                  <button
+                  <button type="button"
                     key={item.path}
                     onClick={() => handleLinkClick(item.path)}
-                    className={`text-left py-2 px-3 text-sm font-medium border-l-2 transition-all flex items-center justify-between ${
+                    className={`text-left py-2 px-3 text-sm font-medium border-l-2 transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-between ${
                       item.isAssistant 
                         ? 'border-black bg-neutral-100 font-bold'
                         : isActive 
@@ -158,7 +158,7 @@ export const PublicV2Header: React.FC<PublicV2HeaderProps> = ({
           </div>
 
           <div className="pt-6 border-t border-neutral-200 space-y-3">
-            <button
+            <button type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 onOpenConsultation();
@@ -168,7 +168,7 @@ export const PublicV2Header: React.FC<PublicV2HeaderProps> = ({
               <span>Book Consultation</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
-            <button
+            <button type="button"
               onClick={() => handleLinkClick('/')}
               className="w-full py-2.5 bg-white text-black border border-black text-center text-xs font-medium hover:bg-neutral-100 transition-colors"
             >

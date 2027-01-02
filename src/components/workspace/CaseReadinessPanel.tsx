@@ -63,7 +63,7 @@ export function CaseReadinessPanel({ caseId, taxYear }: { caseId: string; taxYea
             void run(() => taxEngineService.acknowledgeDiagnostic(f.diagnostic_id, (notes[f.diagnostic_id] ?? '').trim()), 'Finding acknowledged.',
               () => setNotes(n => ({ ...n, [f.diagnostic_id]: '' }))); }}>
             <label>Acknowledgement note<textarea maxLength={1000} value={notes[f.diagnostic_id] ?? ''} onChange={e => setNotes(n => ({ ...n, [f.diagnostic_id]: e.target.value }))} /></label>
-            <button disabled={busy || (notes[f.diagnostic_id] ?? '').trim().length < 10}>Acknowledge finding</button>
+            <button type="submit" disabled={busy || (notes[f.diagnostic_id] ?? '').trim().length < 10}>Acknowledge finding</button>
           </form>}
           {(f.severity === 'BLOCKING' || f.severity === 'ERROR') && <p role="note">Fix the underlying record and run the diagnostics again; this finding cannot be acknowledged.</p>}
         </li>;
@@ -75,7 +75,7 @@ export function CaseReadinessPanel({ caseId, taxYear }: { caseId: string; taxYea
       void run(() => taxEngineService.assessRisk(caseId, cents, unsupported), 'Risk assessment recorded.', () => { setAmount(''); setUnsupported(false); }); }}>
       <label>Amount at stake (USD)<input inputMode="decimal" maxLength={17} value={amount} onChange={e => setAmount(e.target.value)} /></label>
       <label><input type="checkbox" checked={unsupported} onChange={e => setUnsupported(e.target.checked)} /> A position lacks support</label>
-      <button disabled={busy || cents === null}>Record risk assessment</button>
+      <button type="submit" disabled={busy || cents === null}>Record risk assessment</button>
     </form>
     {risk.status === 'loading' && risk.items.length === 0 && <p role="status">Loading risk assessments…</p>}
     {risk.status === 'error' && <p role="alert">{risk.message} <button type="button" onClick={load}>Retry</button></p>}

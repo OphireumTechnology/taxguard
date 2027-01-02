@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { listEvidencePaths } from './traceability-integrity.mjs';
 const root = process.cwd();
 const rows = [];
 const add = (id, requirement, status, implementation, tests, remaining) => rows.push({ id, requirement, status, implementation, tests, remaining });
@@ -35,8 +36,8 @@ const dependencies = [
   'Reviewed facts, applicable authoritative rules and commissioned advisory policy.',
   'Reviewed fact/rule binding and individually authorized preparation specialists.',
   'Exact material action/target/evidence/idempotency and independent PREPARER -> REVIEWER -> CPA/EA attestation policy.',
-  'Signature transport, immutable proof and taxpayer authorization; no wet-sign substitute inferred.',
-  'Authorized filing/transmitter credentials, approved package and explicit human transmission authority.',
+  'Canonical manual receipt and independent attestation proposal built locally; verified provider transport, cryptographic proof and taxpayer authorization remain absent. No wet-sign substitute inferred.',
+  'Canonical preparation-only metadata proposal built locally; authorized filing/transmitter credentials, provider verification, explicit human transmission authority and government receipts remain absent.',
   'Verified receipt transport and durable tenant/case/year association.',
   'Authoritative notice evidence, independent professional response and provider actions.',
   'Verified status/deadline/SLA providers and recorded monitoring history.',
@@ -48,7 +49,7 @@ for (let i = 0; i < 18; i++) {
   const source = `src/server/taxguard/stage${numbers[i]}ServerGate.ts`;
   const tests = i < 3 ? ['src/tests/serverStageGateOrchestrator.test.ts', 'src/tests/caseAuthorityHttp.test.ts'] : i < 9 ? ['src/tests/productionStages04Through09.test.ts'] : ['src/tests/completeTaxGuardLifecycleStages10Through18.test.ts'];
   add(`STAGE-${String(i + 1).padStart(2, '0')}-GATE`, `LEGACY_18_V1 ${i+1} ${names[i]} deterministic gate`, valid, [source, 'src/server/taxguard/authority.repository.ts'], [...tests, 'src/tests/stageGateUnknownEvidence.test.ts'], 'Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.');
-  add(`STAGE-${String(i + 1).padStart(2, '0')}-PRODUCT`, `${names[i]} complete product experience/integration`, i === 9 ? policy : [10,11,12,15].includes(i) ? infra : missing, [source, 'src/components/workflow/LiveClientWorkflowRouter.tsx'], ['src/tests/clientStageActionTruthfulness.test.tsx', ...tests], dependencies[i]);
+  add(`STAGE-${String(i + 1).padStart(2, '0')}-PRODUCT`, `${names[i]} complete product experience/integration`, i === 9 ? policy : [10,11,12,15].includes(i) ? infra : missing, [source, 'src/components/workflow/LiveClientWorkflowRouter.tsx', ...([10,11].includes(i) ? ['docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql', 'src/components/workspace/ExternalReturnEvidencePanel.tsx', 'src/server/routes/taxEngine.routes.ts'] : [])], ['src/tests/clientStageActionTruthfulness.test.tsx', ...tests, ...([10,11].includes(i) ? ['src/tests-db/taxReturnSignaturePackage.db.test.ts'] : [])], dependencies[i]);
 }
 const roleRows = [
   ['CLIENT', 'src/components/portal/AuthenticatedClientDashboard.tsx', 'src/tests/clientDashboardMasterplan.test.tsx', 'Scoped provider-backed state advice, account-wide/year contracts, signatures and complete stage surfaces remain incomplete.'],
@@ -205,22 +206,14 @@ for (const gate of [17,18,19,20]) add(`AI-${gate}`, `Dependent AI-${gate} releas
 for (const row of rows) for (const file of [...row.implementation, ...row.tests]) {
   if (!fs.existsSync(path.join(root, file))) throw new Error(`Missing evidence path: ${file}`);
 }
-const inventory = [];
-function list(dir) {
-  for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) continue;
-    const file = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) list(file);
-    else if (/\.(md|sql)$/.test(entry.name) && !file.includes('taxguard-master-traceability')) {
-      const content = fs.readFileSync(path.join(root, file), 'utf8');
-      inventory.push({ file, sha256: createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex'), bytes: Buffer.byteLength(content.replace(/\r\n/g, '\n')),
-        headings: file.endsWith('.md') ? content.split(/\r?\n/).filter(line => /^#{1,3} /.test(line)) : [] });
-    }
-  }
-}
-list('docs'); list('supabase/migrations');
-// Directory listing order differs by platform; byte order keeps the inventory identical on Windows, macOS and Linux.
-inventory.sort((x, y) => (x.file < y.file ? -1 : x.file > y.file ? 1 : 0));
+const inventory = listEvidencePaths(root).map(file => {
+  const candidate = path.join(root, file);
+  const resolved = fs.realpathSync(candidate);
+  if (!resolved.startsWith(fs.realpathSync(root) + path.sep) || fs.lstatSync(candidate).isSymbolicLink()) throw new Error('TRACEABILITY_PATH_DENIED');
+  const content = fs.readFileSync(resolved, 'utf8').replace(/\r\n/g, '\n');
+  return { file, sha256: createHash('sha256').update(content).digest('hex'), bytes: Buffer.byteLength(content),
+    headings: file.endsWith('.md') ? content.split('\n').filter(line => /^#{1,3} /.test(line)) : [] };
+});
 // Phase 15: Honest, evidence-calculated multi-dimensional completion percentages.
 // Derived strictly from repository registries; never inflated by file existence or build status.
 const routeInventory = JSON.parse(fs.readFileSync(path.join(root, 'docs/development/production-route-inventory.json'), 'utf8'));

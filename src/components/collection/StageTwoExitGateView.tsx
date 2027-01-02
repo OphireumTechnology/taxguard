@@ -8,6 +8,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -203,10 +204,10 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
 
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {!isGateCleared && (
-              <button
+              <button type="button"
                 onClick={() => setCertModalOpen(true)}
                 disabled={!completeness.isComplete}
-                className="w-full sm:w-auto px-5 py-2.5 bg-[#D4A843] hover:bg-[#c49a3c] disabled:opacity-40 disabled:hover:bg-[#D4A843] text-[#06182B] rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
+                className="w-full sm:w-auto px-5 py-2.5 bg-[#D4A843] hover:bg-[#c49a3c] disabled:opacity-40 disabled:hover:bg-[#D4A843] text-[#06182B] rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>Certify Stage 02 Exit Gate</span>
@@ -214,9 +215,9 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
             )}
 
             {isGateCleared && onNavigateToStageThree && (
-              <button
+              <button type="button"
                 onClick={onNavigateToStageThree}
-                className="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
+                className="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               >
                 <span>Proceed to Stage 03 (Validate)</span>
                 <ArrowRight className="w-4 h-4" />
@@ -457,7 +458,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
                     </td>
 
                     <td className="p-3 text-right">
-                      <button
+                      <button type="button"
                         onClick={() => {
                           setTargetReqForTieOut(req);
                           setTieOutDocId(uploads[0]?.documentId || '');
@@ -497,7 +498,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
 
       {/* CERTIFICATION MODAL (TG-COL-027) */}
       {certModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Professional Exit Gate Certification" onClose={() => setCertModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -506,7 +507,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
                   TG-COL-027: Authoritative service transition from Stage 02 to Stage 03.
                 </p>
               </div>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setCertModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -558,12 +559,12 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* SOURCE TIE-OUT MODAL (TG-COL-025) */}
       {tieOutModalOpen && targetReqForTieOut && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Record Source Tie-Out" onClose={() => setTieOutModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -572,7 +573,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
                   Link requirement {targetReqForTieOut.title} to authoritative source.
                 </p>
               </div>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setTieOutModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -631,7 +632,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

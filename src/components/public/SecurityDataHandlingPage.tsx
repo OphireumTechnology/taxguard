@@ -8,7 +8,7 @@ export const SecurityDataHandlingPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10 text-slate-100">
       <div className="border-b border-[#1E3A5F] pb-6 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D2340] border border-[#C6A15B]/40 text-[#C6A15B] text-xs font-semibold">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D2340] border border-[#D4A843]/40 text-[#D4A843] text-xs font-semibold">
           <Lock className="w-3.5 h-3.5" />
           <span>Information Security Architecture</span>
         </div>
@@ -22,7 +22,7 @@ export const SecurityDataHandlingPage: React.FC = () => {
 
       <div className="space-y-8 text-xs sm:text-sm text-slate-300 leading-relaxed">
         {/* Core Safeguards Notice */}
-        <div className="p-4 rounded-xl bg-[#0D2340] border border-[#C6A15B]/40 text-slate-200 space-y-1.5">
+        <div className="p-4 rounded-xl bg-[#0D2340] border border-[#D4A843]/40 text-slate-200 space-y-1.5">
           <strong className="text-white block font-semibold">Security Governance Statement:</strong>
           <p className="text-xs text-slate-300 leading-relaxed">
             DESTRIA TAX SERVICES, LLC uses administrative, technical, and organizational safeguards designed to protect client information. No system can eliminate every security risk. We continually assess and enhance our controls to protect taxpayer confidentiality.
@@ -37,7 +37,7 @@ export const SecurityDataHandlingPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div className="p-4 rounded-xl bg-[#0D2340] border border-[#1E3A5F] space-y-1.5">
               <div className="flex items-center gap-2 text-white font-semibold">
-                <Key className="w-4 h-4 text-[#C6A15B]" />
+                <Key className="w-4 h-4 text-[#D4A843]" />
                 <span>Encrypted Storage at Rest</span>
               </div>
               <p className="text-xs text-slate-400">
@@ -47,7 +47,7 @@ export const SecurityDataHandlingPage: React.FC = () => {
 
             <div className="p-4 rounded-xl bg-[#0D2340] border border-[#1E3A5F] space-y-1.5">
               <div className="flex items-center gap-2 text-white font-semibold">
-                <ShieldCheck className="w-4 h-4 text-[#C6A15B]" />
+                <ShieldCheck className="w-4 h-4 text-[#D4A843]" />
                 <span>TLS 1.3 Encryption in Transit</span>
               </div>
               <p className="text-xs text-slate-400">

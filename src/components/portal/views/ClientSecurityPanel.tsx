@@ -9,7 +9,7 @@ export function recordedMfaSetting(user: Pick<User, 'mfaEnabled'> | null) {
 }
 
 export function ClientAuditUnavailable() {
-  return <section className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-3 text-slate-300" aria-label="Client audit availability">
+  return <section className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-3 text-slate-300" aria-label="Client audit availability">
     <h2 className="font-bold text-white">Recorded Client Audit Activity</h2>
     <p role="status">An authorized durable client audit feed is unavailable in this workspace. No example consent, signature, security or workflow events are substituted.</p>
     <button type="button" disabled className="p-2 border border-slate-500 rounded-lg">Audit export unavailable</button>
@@ -24,7 +24,7 @@ export function ClientSecurityPanel({ tab, user, profile, status, onRetry }: { t
     if (tab === 'privacy_consent') return <ProfileEvidenceSections section="consents" profile={profile}/>;
     if (tab === 'dependents_reps') return <><ProfileEvidenceSections section="representative" profile={profile}/><p>Dependent records are unavailable in this account-wide profile contract. Use your selected-year questionnaire for recorded tax-year information.</p></>;
     const personal = profile.personal || {};
-    return <section className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-3 text-slate-300">
+    return <section className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-3 text-slate-300">
       <h2 className="font-bold text-white">{tab === 'business_entity' ? 'Recorded Entity Profile' : 'Recorded Taxpayer Profile'}</h2>
       <dl className="space-y-2"><dt>Recorded name</dt><dd>{personal.legalName || 'Not recorded'}</dd>
         <dt>Taxpayer type</dt><dd>{personal.taxpayerType || 'Not recorded'}</dd>
@@ -41,7 +41,7 @@ export function ClientSecurityPanel({ tab, user, profile, status, onRetry }: { t
   // Contract C2: provider-reported status for this session; enrolment stays blocked (see ClientMfaPanel).
   if (tab === 'mfa_security') return <ClientMfaPanel key={user?.id ?? 'anonymous'} user={user} />;
   const [title, description] = messages[tab] || ['Security', 'This integration is unavailable.'];
-  return <section className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-3 text-slate-300"><h2 className="font-bold text-white">{title}</h2><p role="status">{description}</p>
+  return <section className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-3 text-slate-300"><h2 className="font-bold text-white">{title}</h2><p role="status">{description}</p>
     {tab === 'data_export_closure' && <><button type="button" disabled>Export client archive unavailable</button><button type="button" disabled>Account closure unavailable</button></>}
   </section>;
 }

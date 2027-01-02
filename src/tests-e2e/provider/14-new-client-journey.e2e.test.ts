@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { api, closeBrowser, control, dumpOnFailure, durableSession, liveSessionWithToken, newSession, ORIGIN, providerControl, providerToken, realErrors, sees, type Session } from '../helpers';
+import { api, closeBrowser, control, dumpOnFailure, durableSession, liveSessionWithToken, loaded, newSession, ORIGIN, providerControl, providerToken, realErrors, sees, type Session } from '../helpers';
 
 // Journey B on the approved durable contracts: a person with no invitation and no seeded record signs in to
 // the client portal; the server provisions their client identity (taxguard_provision_client_identity); a
@@ -250,14 +250,59 @@ describe('journey B: durable Stage 01 onboarding to Stage 02', () => {
     expect((await api(clientToken, 'POST', `/api/stage-one/clients/${clientId}/decision`, { decision: 'approve', revision: 1 })).status).toBe(403);
     expect((await api(clientToken, 'GET', '/api/stage-one/clients/E2EMFAC1')).status).toBe(403);
     const s = await liveSessionWithToken(clientToken, '/portal/collection');
-    await s.page.waitForLoadState('networkidle');
+    await loaded(s);
     expect(await s.page.getByRole('heading', { name: 'Stage 01 onboarding' }).count()).toBe(0);
     // The approval notice appears in the portal's notifications, described in plain language.
     await s.page.goto(ORIGIN + '/portal/dashboard#nav=notifications');
-    const list = s.page.getByRole('list', { name: 'Notifications' });
+    const list = s.page.getByRole('list', { name: 'Notifications', exact: true });
     await list.getByText('Your onboarding was approved').waitFor();
     await list.getByText('Onboarding approved — Your practice approved your Stage 01 onboarding. Document collection is open.').waitFor();
     expect(await list.getByText('Your onboarding needs changes').count()).toBe(1);
+    await s.context.close();
+  });
+
+  it('after approval the client asks for a new name and a new address; the manager approves one on a verified document and refuses the other', async () => {
+    const s = await liveSessionWithToken(clientToken, '/portal/dashboard#nav=profile');
+    const profile = s.page.getByRole('region', { name: 'Your recorded profile' });
+    await profile.waitFor();
+    const before = (await api(clientToken, 'GET', '/api/stage-one/me')).body;
+    const accountName = (await api(clientToken, 'GET', '/api/auth/me')).body.user.name;
+    const form = profile.getByRole('form', { name: 'Ask for a change' });
+    await form.getByLabel('What changed?').selectOption('Legal name');
+    await form.getByLabel('New legal name').fill('Synthetic Journey Renamed');
+    await form.getByLabel('Reason').fill('My number is 123-45-6789 since the wedding.');
+    await form.getByRole('button', { name: 'Send request' }).click();
+    await profile.getByRole('alert').filter({ hasText: 'last four digits' }).waitFor();
+    await form.getByLabel('Reason').fill('I changed my name when I married.');
+    await form.getByRole('button', { name: 'Send request' }).click();
+    await sees(s.page, 'Your request was sent to the practice.');
+    await form.getByLabel('What changed?').selectOption('Address');
+    for (const [label, value] of [['New street address', '9 New Street'], ['New city', 'Greenville'], ['New state', 'SC'], ['New ZIP code', '29601']]) await form.getByLabel(label).fill(value);
+    await form.getByLabel('Reason').fill('We moved in December.');
+    await form.getByRole('button', { name: 'Send request' }).click();
+    await profile.getByText('Waiting for the practice').nth(1).waitFor();
+    expect((await api(clientToken, 'GET', '/api/stage-one/me')).body).toEqual(before); // nothing changes before the decision
+
+    const m = await liveSessionWithToken(managerToken, '/staff');
+    await m.page.getByRole('button', { name: 'Onboarding Review' }).first().click();
+    const name = m.page.getByRole('article', { name: `Legal name of client ${clientId}` }), moved = m.page.getByRole('article', { name: `Address of client ${clientId}` });
+    await name.waitFor();
+    expect(await name.getByRole('button', { name: 'Approve change' }).isDisabled()).toBe(true); // no document chosen yet
+    await name.getByLabel('Verified document that proves it').selectOption({ index: 1 });
+    await name.getByRole('button', { name: 'Approve change' }).click();
+    await sees(m.page, `Legal name of client ${clientId}: approved.`);
+    await moved.getByLabel('Note to the client (required to refuse)').fill('Please add the apartment number.');
+    await moved.getByRole('button', { name: 'Refuse change' }).click();
+    await sees(m.page, 'No profile change is waiting.');
+    expect(realErrors(m)).toEqual([]);
+    await m.context.close();
+
+    await s.page.reload();
+    await profile.getByText('Practice note: Please add the apartment number.').waitFor();
+    expect(await profile.innerText()).toContain('Synthetic Journey Renamed');
+    expect((await api(clientToken, 'GET', '/api/stage-one/me')).body).toMatchObject({ status: 'APPROVED', legalName: 'Synthetic Journey Renamed', address: before.address });
+    // The account name was never the legal name here, so it stays as the client chose it.
+    expect((await api(clientToken, 'GET', '/api/auth/me')).body.user.name).toBe(accountName);
     await s.context.close();
   });
 

@@ -18,7 +18,6 @@ import {
   Message,
   JobListing,
   Applicant,
-  AuditLog,
   OnboardingState,
   JournalEntryDraft,
   LegalCoordinationRecord,
@@ -371,55 +370,6 @@ export const api = {
     }
   },
 
-  // Document Management & AI Extraction
-  documents: {
-    list: async (params: { category?: string; taxYear?: number; status?: string; search?: string; clientId?: string } = {}) => {
-      const query = new URLSearchParams();
-      if (params.category) query.append('category', params.category);
-      if (params.taxYear) query.append('taxYear', String(params.taxYear));
-      if (params.status) query.append('status', params.status);
-      if (params.search) query.append('search', params.search);
-      if (params.clientId) query.append('clientId', params.clientId);
-      return request<{ documents: DocumentItem[] }>(`/api/documents?${query.toString()}`);
-    },
-
-    upload: async (payload: {
-      fileName: string;
-      fileSize?: string;
-      fileType?: string;
-      category?: string;
-      taxYear?: number;
-      description?: string;
-      rawContentSample?: string;
-      clientId?: string;
-    }) => {
-      return request<{ message: string; document: DocumentItem; extractionSummary: any }>('/api/documents/upload', {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-    },
-
-    getSignedUrl: async (documentId: string) => {
-      return request<{ signedUrl: string; token: string; expiresInSeconds: number; expiresAt: string }>(`/api/documents/${documentId}/signed-url`, {
-        method: 'POST'
-      });
-    },
-
-    review: async (documentId: string, payload: { status: string; reviewerNotes?: string; correctedFields?: any[] }) => {
-      return request<{ message: string; document: DocumentItem }>(`/api/documents/${documentId}/review`, {
-        method: 'PATCH',
-        body: JSON.stringify(payload)
-      });
-    },
-
-    withdraw: async (documentId: string, payload: { reason?: string; justification: string }) => {
-      return request<{ message: string; document: DocumentItem }>(`/api/documents/${documentId}/withdraw`, {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-    }
-  },
-
   // Authoritative Profile & Versioned Amendments (Directives 3 & 4)
   profile: {
     getAuthoritative: async (clientId?: string, signal?: AbortSignal) => {
@@ -469,56 +419,7 @@ export const api = {
 
   // Payments, Subscriptions & Invoices
 
-  // Accounting Integrations & 5-Stage Write Operations
-  integrations: {
-    list: async () => {
-      return request<{ connections: AccountingConnection[] }>('/api/integrations');
-    },
-
-    connect: async (provider: string, companyName?: string) => {
-      return request<{ message: string; connection: AccountingConnection }>('/api/integrations/connect', {
-        method: 'POST',
-        body: JSON.stringify({ provider, companyName })
-      });
-    },
-
-    sync: async (id: string) => {
-      return request<{ message: string; connection: AccountingConnection }>(`/api/integrations/${id}/sync`, {
-        method: 'POST'
-      });
-    },
-
-    disconnect: async (id: string) => {
-      return request<{ message: string; connection: AccountingConnection }>(`/api/integrations/${id}/disconnect`, {
-        method: 'POST'
-      });
-    },
-
-    authorizeStage1Client: async (id: string) => {
-      return request<{ message: string; writeAuthorization: any }>(`/api/integrations/${id}/authorize-write/client`, {
-        method: 'POST'
-      });
-    },
-
-    authorizeStage2Accountant: async (id: string) => {
-      return request<{ message: string; writeAuthorization: any }>(`/api/integrations/${id}/authorize-write/accountant-prepare`, {
-        method: 'POST'
-      });
-    },
-
-    authorizeStage3Reviewer: async (id: string) => {
-      return request<{ message: string; writeAuthorization: any }>(`/api/integrations/${id}/authorize-write/reviewer-approve`, {
-        method: 'POST'
-      });
-    },
-
-    executeStage4Commit: async (id: string) => {
-      return request<{ success: boolean; message: string; connection: AccountingConnection }>(`/api/integrations/${id}/authorize-write/execute-commit`, {
-        method: 'POST',
-        body: JSON.stringify({ confirmationPhrase: 'CONFIRM_WRITE_TO_LEDGER' })
-      });
-    }
-  },
+  // Careers & ATS Portal
 
   // Messaging & Staff Notes
 
@@ -539,7 +440,6 @@ export const api = {
       phone?: string;
       linkedinUrl?: string;
       yearsExperience?: number;
-      resumeFileName?: string;
       coverLetter?: string;
     }) => {
       return request<{ message: string; applicantId: string }>('/api/careers/apply', {
@@ -586,19 +486,6 @@ export const api = {
   },
 
   admin: {
-    getAuditLogs: async (params: { action?: string; userId?: string; severity?: string; limit?: number } = {}) => {
-      const q = new URLSearchParams();
-      if (params.action) q.append('action', params.action);
-      if (params.userId) q.append('userId', params.userId);
-      if (params.severity) q.append('severity', params.severity);
-      if (params.limit) q.append('limit', String(params.limit));
-      return request<{ auditLogs: AuditLog[]; totalCount: number }>(`/api/admin/audit-logs?${q.toString()}`);
-    },
-
-    getSecurityEvents: async () => {
-      return request<{ securityEvents: any[] }>('/api/admin/security-events');
-    },
-
     getSystemHealth: async () => {
       return request<{
         healthStatus: string;
@@ -606,10 +493,6 @@ export const api = {
         metrics: any;
         workloadBalancing: any[];
       }>('/api/admin/system-health');
-    },
-
-    getUsers: async () => {
-      return request<{ users: User[] }>('/api/admin/users');
     },
 
     reassignClient: async (clientId: string, accountantId: string, reviewerId?: string, reason: string = 'Administrative workload balancing') => {
@@ -631,16 +514,6 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify({ price, currency, changeReason })
       });
-    },
-
-    impersonate: async (clientId: string) => {
-      const res = await request<{ message: string; token: string; user: User }>(`/api/admin/impersonate/${clientId}`, {
-        method: 'POST'
-      });
-      if (res.token) {
-        setStoredToken(res.token);
-      }
-      return res;
     }
   },
 
@@ -682,92 +555,6 @@ export const api = {
   },
   accountant: {
     getDashboard: async (signal?: AbortSignal) => request<{ cases: import('../components/workspace/accountantDashboardModel').AccountantCase[]; source?: 'durable'; unavailableFields?: string[] }>('/api/accountant/dashboard', { signal }),
-    getOverview: async () => {
-      return request<{
-        metrics: {
-          totalAssignedClients: number;
-          activeAssignmentsCount: number;
-          tasksDueToday: number;
-          upcomingDeadlinesCount: number;
-          documentsAwaitingReview: number;
-          clientQuestionsAwaitingResponse: number;
-          completedTasks: number;
-          overdueTasks: number;
-          connectionAlerts: number;
-        };
-        urgentDeadlinesQueue: any[];
-        recentTasks: AccountingWorkflowTask[];
-        docsAwaitingReview: DocumentItem[];
-      }>('/api/accountant/overview');
-    },
-
-    getClients: async () => {
-      return request<{ clients: any[] }>('/api/accountant/clients');
-    },
-
-    getClientWorkspace: async (clientId: string) => {
-      return request<{
-        client: any;
-        bindings: ClientAccountantBinding[];
-        engagements: Engagement[];
-        documents: DocumentItem[];
-        tasks: AccountingWorkflowTask[];
-        documentRequests: DocumentRequest[];
-        integrations: DetailedAccountingIntegration[];
-        journalEntries: JournalEntryDraft[];
-        legalRecords: LegalCoordinationRecord[];
-        messages: Message[];
-      }>(`/api/accountant/workspace/${clientId}`);
-    },
-
-    saveTask: async (taskData: Partial<AccountingWorkflowTask>) => {
-      return request<{ message: string; task: AccountingWorkflowTask }>('/api/accountant/tasks', {
-        method: 'POST',
-        body: JSON.stringify(taskData)
-      });
-    },
-
-    updateTaskStatus: async (taskId: string, status: string, comment?: string) => {
-      return request<{ message: string; task: AccountingWorkflowTask }>(`/api/accountant/tasks/${taskId}/status`, {
-        method: 'POST',
-        body: JSON.stringify({ status, comment })
-      });
-    },
-
-    reviewTask: async (taskId: string, action: 'approved' | 'rejected' | 'requested_changes', notes?: string) => {
-      return request<{ message: string; task: AccountingWorkflowTask }>(`/api/accountant/tasks/${taskId}/review`, {
-        method: 'POST',
-        body: JSON.stringify({ action, notes })
-      });
-    },
-
-    requestDocument: async (payload: { clientId: string; title: string; description?: string; category?: string; taxYear?: number; dueDate: string }) => {
-      return request<{ message: string; request: DocumentRequest }>('/api/accountant/documents/request', {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-    },
-
-    uploadDeliverable: async (payload: { clientId: string; fileName: string; category?: string; taxYear?: number; notes?: string }) => {
-      return request<{ message: string; document: DocumentItem }>('/api/accountant/documents/upload-deliverable', {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-    },
-
-    updateDocStatus: async (docId: string, status: string, notes?: string) => {
-      return request<{ message: string; document: DocumentItem }>(`/api/accountant/documents/${docId}/status`, {
-        method: 'POST',
-        body: JSON.stringify({ status, notes })
-      });
-    },
-
-    addNote: async (clientId: string, content: string, isInternalOnly = true) => {
-      return request<{ message: string; note: any }>('/api/accountant/notes', {
-        method: 'POST',
-        body: JSON.stringify({ clientId, content, isInternalOnly })
-      });
-    }
   },
 
   // Authoritative Scoped Case, Stage Engine, Document Pipeline & OCR API (M18.4 - M18.6)

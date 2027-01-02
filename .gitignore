@@ -112,6 +112,7 @@ public/assets/aistudio/*.log
 # Local synthetic browser fixture build output
 qa/synthetic-shell/artifacts/
 qa/migration-review/
+qa/migration-apply/
 qa/acceptance-results/
 
 # Local AI runtime, model weights, documents, databases, reports and logs stay on this machine.
@@ -166,3 +167,11 @@ qa/acceptance-results/
 
 # Local PostgreSQL runtime data must never be committed
 .taxguard-pgdata/
+# Runtime data variants (CI also rejects accidentally forced tracked entries).
+.taxguard-pgdata-*/
+.taxguard-pgdata.*/
+pg_wal/
+pg_xlog/
+PG_VERSION
+postmaster.pid
+postmaster.opts

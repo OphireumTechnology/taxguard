@@ -1,0 +1,311 @@
+{
+  "generatedAt": "2026-12-26T18:07:42.538Z",
+  "branch": "antigravity/mr48-complete-system",
+  "baseCommit": "6b869a64a3ee58cce5c1ba1ec30cc20046228dc8",
+  "workspace": "D:\\TaxGuard\\Repository\\taxguard-antigravity-04",
+  "newlyExecutedOnThisBranch": {
+    "securityProbe": {
+      "status": "PASS",
+      "routes": 339,
+      "requests": 5154,
+      "findings": 0,
+      "report": "D:\\TaxGuard\\Testing\\mr48-complete\\security.json"
+    },
+    "loadRehearsal": {
+      "status": "PASS",
+      "problems": [],
+      "computer": {
+        "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+        "threads": 12,
+        "memoryGb": 16,
+        "node": "v22.23.2"
+      },
+      "steps": {
+        "concurrentUsers1": {
+          "users": 1,
+          "seconds": 6,
+          "perSecond": 35,
+          "requests": 211,
+          "p50Ms": 31,
+          "p95Ms": 33,
+          "p99Ms": 34,
+          "maxMs": 39,
+          "statuses": {
+            "200": 211
+          },
+          "serverCpuPercent": 14,
+          "rssMb": 404,
+          "heapMb": 273,
+          "connections": 2,
+          "slowestRoutes": [
+            {
+              "route": "/api/practice/clients/:client",
+              "p95Ms": 34
+            },
+            {
+              "route": "/api/practice/summary",
+              "p95Ms": 33
+            },
+            {
+              "route": "/api/practice/my-work",
+              "p95Ms": 33
+            }
+          ]
+        },
+        "concurrentUsers10": {
+          "users": 10,
+          "seconds": 6,
+          "perSecond": 579,
+          "requests": 3475,
+          "p50Ms": 15,
+          "p95Ms": 29,
+          "p99Ms": 59,
+          "maxMs": 215,
+          "statuses": {
+            "200": 3475
+          },
+          "serverCpuPercent": 117,
+          "rssMb": 404,
+          "heapMb": 212,
+          "connections": 10,
+          "slowestRoutes": [
+            {
+              "route": "/api/practice/clients/:client",
+              "p95Ms": 32
+            },
+            {
+              "route": "/api/practice/my-work",
+              "p95Ms": 32
+            },
+            {
+              "route": "/api/practice/clients",
+              "p95Ms": 30
+            }
+          ]
+        },
+        "concurrentUsers50": {
+          "users": 50,
+          "seconds": 6,
+          "perSecond": 770,
+          "requests": 4656,
+          "p50Ms": 62,
+          "p95Ms": 90,
+          "p99Ms": 132,
+          "maxMs": 353,
+          "statuses": {
+            "200": 4656
+          },
+          "serverCpuPercent": 111,
+          "rssMb": 512,
+          "heapMb": 381,
+          "connections": 20,
+          "slowestRoutes": [
+            {
+              "route": "/api/practice/summary",
+              "p95Ms": 93
+            },
+            {
+              "route": "/api/cases",
+              "p95Ms": 92
+            },
+            {
+              "route": "/api/practice/notifications",
+              "p95Ms": 92
+            }
+          ]
+        },
+        "concurrentUsers150": {
+          "users": 150,
+          "seconds": 6.2,
+          "perSecond": 701,
+          "requests": 4336,
+          "p50Ms": 198,
+          "p95Ms": 297,
+          "p99Ms": 359,
+          "maxMs": 385,
+          "statuses": {
+            "200": 4336
+          },
+          "serverCpuPercent": 113,
+          "rssMb": 587,
+          "heapMb": 292,
+          "connections": 20,
+          "slowestRoutes": [
+            {
+              "route": "/api/billing/clients/:client/invoices",
+              "p95Ms": 299
+            },
+            {
+              "route": "/api/practice/clients",
+              "p95Ms": 298
+            },
+            {
+              "route": "/api/practice/clients/:client",
+              "p95Ms": 297
+            }
+          ]
+        },
+        "duplicateSubmissions": {
+          "sent": 40,
+          "created": 1,
+          "distinctIds": 1,
+          "ms": 144,
+          "statuses": {
+            "201": 40
+          }
+        },
+        "largeUploads": {
+          "files": 6,
+          "megabytesEach": 24,
+          "requests": 6,
+          "p50Ms": 1589,
+          "p95Ms": 1616,
+          "p99Ms": 1616,
+          "maxMs": 1616,
+          "statuses": {
+            "201": 6
+          },
+          "rssBeforeMb": 587,
+          "rssAfterMb": 1106,
+          "above25Mb": 413
+        },
+        "queue": {
+          "jobs": 300,
+          "statuses": {
+            "201": 300
+          },
+          "enqueuePerSecond": 563,
+          "workers": 8,
+          "completed": 300,
+          "distinct": 300,
+          "completedPerSecond": 819
+        },
+        "connectionsExhausted": {
+          "users": 30,
+          "seconds": 5,
+          "perSecond": 434,
+          "requests": 2184,
+          "p50Ms": 40,
+          "p95Ms": 61,
+          "p99Ms": 2040,
+          "maxMs": 2060,
+          "statuses": {
+            "200": 2184
+          },
+          "serverCpuPercent": 77,
+          "rssMb": 723,
+          "heapMb": 140,
+          "connections": 20,
+          "slowestRoutes": [
+            {
+              "route": "/api/practice/clients/:client",
+              "p95Ms": 62
+            },
+            {
+              "route": "/api/practice/notifications",
+              "p95Ms": 61
+            },
+            {
+              "route": "/api/practice/clients",
+              "p95Ms": 61
+            }
+          ],
+          "result": {
+            "held": 20
+          }
+        },
+        "databaseInterruption": {
+          "users": 20,
+          "seconds": 6,
+          "perSecond": 750,
+          "requests": 4507,
+          "p50Ms": 24,
+          "p95Ms": 41,
+          "p99Ms": 67,
+          "maxMs": 426,
+          "statuses": {
+            "200": 4503,
+            "503": 4
+          },
+          "serverCpuPercent": 110,
+          "rssMb": 724,
+          "heapMb": 184,
+          "connections": 20,
+          "slowestRoutes": [
+            {
+              "route": "/api/practice/clients/:client",
+              "p95Ms": 45
+            },
+            {
+              "route": "/api/practice/my-work",
+              "p95Ms": 44
+            },
+            {
+              "route": "/api/practice/summary",
+              "p95Ms": 41
+            }
+          ],
+          "result": {
+            "cut": 19,
+            "answersAgainAfterMs": 388,
+            "lastFailureAfterMs": 0
+          },
+          "afterwards": {
+            "requests": 1608,
+            "statuses": {
+              "200": 1608
+            }
+          }
+        },
+        "memory": {
+          "rounds": 4,
+          "requests": 18965,
+          "heapAfterRoundMb": [
+            117,
+            119,
+            114,
+            114
+          ],
+          "growthMb": -3
+        }
+      },
+      "report": "D:\\TaxGuard\\Testing\\mr48-complete\\load.json"
+    }
+  },
+  "priorVerifiedOnAncestorCommits": {
+    "bdc65e46": {
+      "hostedCiRun": "51973243142 (9/9 SUCCESS)",
+      "fullUnit": "298/299 files, 5386 passed, 0 failed, 1 skipped",
+      "testDb": "99/99 files, 617 passed",
+      "dbFunctions": "22/22 files, 223 passed",
+      "workforceBrowser": "1/1",
+      "e2eSuperadmin": "30/30",
+      "e2eAudit": "21/21",
+      "localRecovery": "206 tables, 7219 rows",
+      "branding": "PASS",
+      "whiteLabel": "107/107",
+      "depSmoke": "109 pkgs, 0 vulns"
+    },
+    "d8f774f1": {
+      "hostedCiRun": "51983584682 (cancelled — superseded by 8d0119d4)",
+      "taxYearRuleRegistry": "3/3",
+      "mr33TaxYearRules": "10/10",
+      "taxYearDefaults": "4/4"
+    },
+    "8d0119d4": {
+      "hostedCiRun": "51984997510 (in_progress, 8/9 success at last check)",
+      "r12RecordFactHttp": "5/5"
+    },
+    "6b869a64": {
+      "hostedCiRun": "51986845416 (in_progress, 3/9 success at last check)",
+      "r12RecordFactHttp": "7/7 (incl AG-D020, AG-D021)",
+      "documentVaultHttp": "16/16",
+      "mr44TaxCalculation": "7/7",
+      "mr43EntityCalculation": "5/5",
+      "taxguardWorkflowAndAccounting": "5/5",
+      "secretScan": "2611 files, 0 findings",
+      "integrationGuard": "PASS"
+    }
+  },
+  "note": "Parent-commit suite counts are explicitly attributed to their exact tested SHA and never claimed as newly executed on a later commit."
+}

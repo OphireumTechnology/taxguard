@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { Pool, type PoolClient } from 'pg';
+import { assertLocalDevelopmentDatabase } from './developmentDatabaseGuard';
 
 
 export interface QueryResult<T extends Record<string, any> = Record<string, any>> {
@@ -52,7 +53,9 @@ export async function createPgAdapter(options?: {
   databaseUrl?: string;
   pgliteDir?: string;
 }): Promise<DbClient> {
-  const databaseUrl = (options?.databaseUrl ?? process.env.DATABASE_URL ?? '').trim();
+  // Who names a folder or memory gets exactly that, whatever address the environment holds.
+  const databaseUrl = (options?.databaseUrl ?? (options?.pgliteDir === undefined ? process.env.DATABASE_URL : undefined) ?? '').trim();
+  if (databaseUrl && process.env.NODE_ENV !== 'production') assertLocalDevelopmentDatabase({ DATABASE_URL: databaseUrl });
 
   if (databaseUrl) {
     const pool = new Pool({

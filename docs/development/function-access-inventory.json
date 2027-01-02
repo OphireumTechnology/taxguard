@@ -247,6 +247,38 @@
       "category": "OWN_RECORDS",
       "reason": "Counts the actor's own assigned open tasks and current assignments; another staff member's workload is refused unless the actor is a practice manager or administrator (Block 84). Counts only, no client records."
     },
+    "taxguard_diagnostic_collect": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Counts fixed checks over the practice's own tables and returns identifiers and counts, never names, amounts or texts of clients."
+    },
+    "taxguard_diagnostic_collect_records": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Compares records of the practice with each other and returns identifiers, never amounts, names, paths or checksums."
+    },
+    "taxguard_diagnostic_finding_get": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Reads one recorded finding and its history."
+    },
+    "taxguard_diagnostic_findings_list": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Reads recorded findings, at most 100 per page."
+    },
+    "taxguard_diagnostic_move": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Moves a finding one step. Approval and verification need a second administrator; it changes no client record."
+    },
+    "taxguard_diagnostic_overview": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Reads the totals of the recorded measurements."
+    },
+    "taxguard_diagnostic_run_record": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Stores one measurement of the fixed checks; the history cannot be changed or deleted."
+    },
+    "taxguard_diagnostic_work": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Counts approvals that wait and lists the last 20 steps of findings without their notes."
+    },
     "taxguard_doc_complete_upload": {
       "category": "OWN_RECORDS",
       "reason": "Completes an upload only for the member who created that pending document version."
@@ -339,6 +371,10 @@
       "category": "CLIENT_SELF",
       "reason": "For the client's own portal account: the actor must be the client member of that client."
     },
+    "taxguard_pay_reconciliation": {
+      "category": "MANAGER_ONLY",
+      "reason": "Differences between provider payment events and recorded payments for the whole practice. Raises BILLING_MANAGER_REQUIRED unless the actor is an active practice manager of the same tenant; reads only."
+    },
     "taxguard_portal_consultations": {
       "category": "CLIENT_SELF",
       "reason": "Lists consultations converted for this client; a client sees their own, staff any assignment to the client (consultation requests are client-level by design)."
@@ -375,9 +411,45 @@
       "category": "MANAGER_ONLY",
       "reason": "Refused unless the actor is a practice manager (or administrator), who is tenant-wide by design."
     },
+    "taxguard_ops_request_create": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level operations request created by authorized active staff scoped via taxguard_practice_client_access; idempotent on request_key."
+    },
+    "taxguard_ops_request_list": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level operations request list; client reads own only, staff scoped via taxguard_practice_client_access."
+    },
+    "taxguard_ops_request_resolve": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level operations request closure by authorized active staff scoped via taxguard_practice_client_access with optimistic version lock."
+    },
+    "taxguard_ops_request_respond": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level response submitted exclusively by the owning client member with optimistic version lock."
+    },
     "taxguard_privileged_session": {
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Staff identity, sessions, MFA recovery, membership, audit centre and security events."
+    },
+    "taxguard_profile_change_create": {
+      "category": "CLIENT_SELF",
+      "reason": "For the client's own portal account: the actor must be the active owner of that client, checked again after the lock."
+    },
+    "taxguard_profile_change_decide": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Decision on a correction to the client identity: a practice manager with access to that client (p_manage), never the requester or the client's own owner."
+    },
+    "taxguard_profile_change_list": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Corrections to the client identity: the client owner, who sees no internal note, or staff with client-level access (client-level by design)."
+    },
+    "taxguard_profile_change_queue": {
+      "category": "MANAGER_ONLY",
+      "reason": "Refused unless the actor is a practice manager (or administrator), who is tenant-wide by design."
+    },
+    "taxguard_profile_change_withdraw": {
+      "category": "CLIENT_SELF",
+      "reason": "For the client's own portal account: the actor must be the active owner of that client, checked again after the lock."
     },
     "taxguard_rar_create": {
       "category": "CLIENT_LEVEL_BY_DESIGN",
@@ -434,6 +506,10 @@
     "taxguard_submit_client_intake": {
       "category": "CLIENT_SELF",
       "reason": "For the client's own portal account: the actor must be the client member of that client."
+    },
+    "taxguard_super_admin_record_view": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Records in the audit log that a super administrator opened a dashboard. Needs a live MFA session of an active super administrator of the same tenant; reads and returns no client record."
     },
     "taxguard_tax_form_rule_draft": {
       "category": "TENANT_TAX_CONTENT",

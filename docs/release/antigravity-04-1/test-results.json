@@ -1,0 +1,184 @@
+{
+  "generatedAt": "2026-12-26T15:35:25.036Z",
+  "branch": "antigravity/master-development-4.1",
+  "baseCommit": "a34d666934c22d93122cf1530d75b06b1",
+  "latestMr48RemoteObserved": "401e9cd41214dcc63633abe0991bc5e4ef2c3709",
+  "mainObserved": "2a63192bdf294de1d1508c0b366cffff1d3fdf93",
+  "a09BranchObserved": "d4327319137f9b6663a887ac0dc5e1c6d3eeb14f",
+  "workspace": "D:\\TaxGuard\\Repository\\taxguard-antigravity-04",
+  "suites": {
+    "typecheck": {
+      "status": "PASS",
+      "exitCode": 0,
+      "command": "npm run typecheck"
+    },
+    "build": {
+      "status": "PASS",
+      "exitCode": 0,
+      "command": "npm run build"
+    },
+    "targetedMr46": {
+      "status": "PASS",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "file": "src/tests/auditRepairMr46.test.ts"
+    },
+    "targetedAg4": {
+      "status": "PASS",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "file": "src/tests/antigravity4.test.ts"
+    },
+    "releaseWorkflowContract": {
+      "status": "PASS",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "file": "src/tests/releaseWorkflowContract.test.ts"
+    },
+    "fullUnitAndHttp": {
+      "status": "PASS",
+      "filesPassed": 298,
+      "filesSkipped": 1,
+      "filesTotal": 299,
+      "passed": 5386,
+      "failed": 0,
+      "skipped": 1,
+      "durationSeconds": 320.64,
+      "command": "npx vitest run --maxWorkers=2"
+    },
+    "identitySuite": {
+      "status": "PASS",
+      "filesPassed": 5,
+      "passed": 34,
+      "failed": 0,
+      "command": "npm run test:identity -- --maxWorkers=2"
+    },
+    "phase10Negative": {
+      "status": "PASS",
+      "filesPassed": 12,
+      "passed": 285,
+      "failed": 0,
+      "command": "npm run test:phase10-negative -- --maxWorkers=2"
+    },
+    "dbFunctions": {
+      "status": "PASS",
+      "filesPassed": 22,
+      "passed": 223,
+      "failed": 0,
+      "durationSeconds": 192.13,
+      "command": "npm run test:db:functions"
+    },
+    "postgresDb": {
+      "status": "PASS",
+      "filesPassed": 99,
+      "passed": 617,
+      "failed": 0,
+      "durationSeconds": 1703.94,
+      "command": "npm run test:db"
+    },
+    "localRecovery": {
+      "status": "PASS",
+      "tables": 206,
+      "rows": 7219,
+      "command": "npm run staging:recovery:local (without SUPABASE_HOME)"
+    },
+    "productionBoundary": {
+      "status": "PASS",
+      "exitCode": 0,
+      "command": "npm run smoke:production-boundary"
+    },
+    "whiteLabelScan": {
+      "status": "PASS",
+      "scanned": 107,
+      "findings": 0,
+      "command": "npm run security:white-label"
+    },
+    "secretScan": {
+      "status": "PASS",
+      "scanned": 2562,
+      "binarySkipped": 224,
+      "findings": 0,
+      "command": "npm run security:secrets"
+    },
+    "brandingVerify": {
+      "status": "PASS",
+      "exitCode": 0,
+      "command": "node scripts/verify-branding.mjs"
+    },
+    "dependencySmoke": {
+      "status": "PASS",
+      "auditedPackages": 109,
+      "vulnerabilities": 0,
+      "command": "node scripts/production-dependency-smoke.mjs"
+    },
+    "migrationManifest": {
+      "status": "PASS",
+      "entries": 145,
+      "command": "npm run staging:manifest"
+    },
+    "migrationBundle": {
+      "status": "PASS",
+      "files": 145,
+      "authority": "REVIEW_ONLY",
+      "command": "node scripts/staging/migration-review-bundle.mjs"
+    },
+    "migrationReleaseCandidate": {
+      "status": "PASS",
+      "manifestEntries": 145,
+      "replaySafeProposalsVerified": 43,
+      "rlsMissing": 0,
+      "unpinnedSearchPaths": 0,
+      "notValidConstraints": 13,
+      "schemaFingerprint": "211e56810e6544f91e1aa92c64478d38b7bbefc24b1f60af472084ade19ea72d"
+    },
+    "traceabilityBuild": {
+      "status": "PASS",
+      "requirements": 230,
+      "agents": 61,
+      "stages": 18
+    },
+    "traceabilityVerify": {
+      "status": "PASS",
+      "releaseAuthorized": false
+    },
+    "browserSuites": {
+      "workforceBrowser": {
+        "status": "PASS",
+        "filesPassed": 1,
+        "passed": 1,
+        "failed": 0,
+        "durationSeconds": 16.18,
+        "browser": "Microsoft Edge"
+      },
+      "e2eSuperadmin": {
+        "status": "PASS",
+        "filesPassed": 1,
+        "passed": 30,
+        "failed": 0,
+        "cspBlocked": 0,
+        "durationSeconds": 47.79,
+        "browser": "Microsoft Edge"
+      },
+      "e2eAudit": {
+        "status": "PASS",
+        "filesPassed": 3,
+        "passed": 21,
+        "failed": 0,
+        "cspBlocked": 0,
+        "durationSeconds": 352.73,
+        "browser": "Microsoft Edge"
+      },
+      "e2eDefault": "PENDING_HOSTED_CI",
+      "e2eProvider": "PENDING_HOSTED_CI",
+      "latestMr48Remote": "401e9cd41214dcc63633abe0991bc5e4ef2c3709"
+    }
+  },
+  "historicalReferences": {
+    "antigravity3Candidate": "97e18b2b1dedd443748023702796425612bf7fca",
+    "antigravity3CiRun": "https://github.com/OphireumTechnology/taxguard/actions/runs/51955862928 (9/9 SUCCESS)",
+    "antigravity2Checkpoint": "8cf069504f836d1e3927416cfee64f1cf3757b5b"
+  }
+}

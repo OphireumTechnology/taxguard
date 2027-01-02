@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { useApp } from '../../context/AppContext';
 import { COMPANY_BRANDING } from '../../config/companyBranding';
 import { InternationalPhoneInput } from '../common/InternationalPhoneInput';
@@ -12,7 +13,6 @@ import {
   Building2, 
   Check, 
   ArrowRight, 
-  UploadCloud, 
   CheckCircle2, 
   X,
   FileText,
@@ -30,7 +30,6 @@ export const CareersPage: React.FC = () => {
   const [applicantName, setApplicantName] = useState('');
   const [applicantEmail, setApplicantEmail] = useState('');
   const [applicantPhone, setApplicantPhone] = useState('');
-  const [resumeName, setResumeName] = useState('');
   const [coverLetter, setCoverLetter] = useState('');
   const [submittedAppId, setSubmittedAppId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -70,7 +69,6 @@ export const CareersPage: React.FC = () => {
     setApplicantName('');
     setApplicantEmail('');
     setApplicantPhone('');
-    setResumeName('');
     setCoverLetter('');
   };
 
@@ -108,7 +106,6 @@ export const CareersPage: React.FC = () => {
         fullName: trimmedName,
         email: trimmedEmail,
         phone: trimmedPhone,
-        resumeFileName: resumeName || 'Candidate_Resume.pdf',
         coverLetter: coverLetter.trim(),
       });
 
@@ -130,7 +127,7 @@ export const CareersPage: React.FC = () => {
       {/* Header Banner */}
       <section className="relative pt-12 pb-14 border-b border-[#1E3A5F]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0D2340] border border-[#C6A15B]/40 text-[#C6A15B] text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0D2340] border border-[#D4A843]/40 text-[#D4A843] text-xs font-semibold">
             <Briefcase className="w-3.5 h-3.5" />
             <span>Join Our Mission</span>
           </div>
@@ -151,7 +148,7 @@ export const CareersPage: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search open positions by title or keyword..."
-                className="w-full bg-[#0D2340] border border-[#1E3A5F] focus:border-[#C6A15B] rounded-xl pl-11 pr-4 py-3 text-xs text-white placeholder-slate-400 focus:outline-none shadow-lg"
+                className="w-full bg-[#0D2340] border border-[#1E3A5F] focus:border-[#D4A843] rounded-xl pl-11 pr-4 py-3 text-xs text-white placeholder-slate-400 focus:outline-none shadow-lg"
               />
             </div>
           </div>
@@ -168,7 +165,7 @@ export const CareersPage: React.FC = () => {
             { title: 'Impactful Mission', desc: 'Work directly with clients who genuinely appreciate your advocacy and guidance.' },
           ].map((b, i) => (
             <div key={i} className="p-6 rounded-2xl bg-[#0D2340] border border-[#1E3A5F] space-y-2">
-              <div className="text-xs font-bold text-[#C6A15B] uppercase tracking-wider">{b.title}</div>
+              <div className="text-xs font-bold text-[#D4A843] uppercase tracking-wider">{b.title}</div>
               <p className="text-xs text-slate-300 leading-relaxed">{b.desc}</p>
             </div>
           ))}
@@ -185,12 +182,12 @@ export const CareersPage: React.FC = () => {
 
           <div className="flex flex-wrap gap-2">
             {departments.map((dept) => (
-              <button
+              <button type="button"
                 key={dept}
                 onClick={() => setSelectedDept(dept)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   selectedDept === dept
-                    ? 'bg-[#C6A15B] text-[#07172B] font-bold'
+                    ? 'bg-[#D4A843] text-[#071A2E] font-bold'
                     : 'bg-[#0D2340] text-slate-300 hover:text-white border border-[#1E3A5F]'
                 }`}
               >
@@ -209,14 +206,14 @@ export const CareersPage: React.FC = () => {
             filteredJobs.map((job) => (
               <div 
                 key={job.id}
-                className="p-7 rounded-2xl bg-[#0D2340] border border-[#1E3A5F] hover:border-[#C6A15B]/60 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6"
+                className="p-7 rounded-2xl bg-[#0D2340] border border-[#1E3A5F] hover:border-[#D4A843]/60 transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col md:flex-row md:items-center justify-between gap-6"
               >
                 <div className="space-y-3 max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#07172B] text-[#C6A15B] border border-[#1E3A5F] font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#071A2E] text-[#D4A843] border border-[#1E3A5F] font-semibold">
                       {job.department}
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#07172B] text-slate-300 border border-[#1E3A5F]">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#071A2E] text-slate-300 border border-[#1E3A5F]">
                       {job.type}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -229,29 +226,29 @@ export const CareersPage: React.FC = () => {
 
                   <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-1">
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#C6A15B]" />
+                      <MapPin className="w-3.5 h-3.5 text-[#D4A843]" />
                       <span>{job.location}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <DollarSign className="w-3.5 h-3.5 text-[#C6A15B]" />
+                      <DollarSign className="w-3.5 h-3.5 text-[#D4A843]" />
                       <span>{job.salaryRange}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex flex-row md:flex-col items-center gap-3">
-                  <button
+                  <button type="button"
                     onClick={() => {
                       setSelectedJob(job);
                       setCurrentPage('job_detail');
                     }}
-                    className="w-full md:w-40 py-2.5 rounded-xl text-xs font-semibold text-slate-200 bg-[#07172B] hover:text-white border border-[#1E3A5F] hover:border-[#C6A15B]"
+                    className="w-full md:w-40 py-2.5 rounded-xl text-xs font-semibold text-slate-200 bg-[#071A2E] hover:text-white border border-[#1E3A5F] hover:border-[#D4A843]"
                   >
                     View Details
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleOpenApply(job)}
-                    className="w-full md:w-40 py-2.5 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] shadow-md"
+                    className="w-full md:w-40 py-2.5 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] shadow-md"
                   >
                     Apply Now
                   </button>
@@ -264,10 +261,10 @@ export const CareersPage: React.FC = () => {
 
       {/* Application Modal */}
       {applyingJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#0D2340] border border-[#C6A15B]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
+        <DialogLayer label={`Apply for: ${applyingJob.title}`} onClose={() => setApplyingJob(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-[#0D2340] border border-[#D4A843]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
             
-            <button
+            <button type="button" aria-label="Close"
               onClick={() => setApplyingJob(null)}
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#132E52]"
             >
@@ -277,7 +274,7 @@ export const CareersPage: React.FC = () => {
             {!submittedAppId ? (
               <form onSubmit={handleApplySubmit} className="space-y-4">
                 <div className="border-b border-[#1E3A5F] pb-3">
-                  <span className="text-[11px] font-bold text-[#C6A15B] uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-[#D4A843] uppercase tracking-wider">
                     Application Form
                   </span>
                   <h3 className="font-serif text-xl font-bold text-white mt-1">
@@ -287,7 +284,7 @@ export const CareersPage: React.FC = () => {
                 </div>
 
                 {submitError && (
-                  <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2.5">
+                  <div role="alert" className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2.5">
                     <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-400 mt-0.5" />
                     <span className="leading-relaxed">{submitError}</span>
                   </div>
@@ -295,26 +292,28 @@ export const CareersPage: React.FC = () => {
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Full Legal Name *</label>
+                    <label htmlFor="careers-applicant-name" className="block text-slate-300 font-semibold mb-1">Full Legal Name *</label>
                     <input
+                      id="careers-applicant-name"
                       type="text"
                       required
                       value={applicantName}
                       onChange={(e) => setApplicantName(e.target.value)}
                       placeholder="e.g. Jane Doe"
-                      className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                      className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Email Address *</label>
+                    <label htmlFor="careers-applicant-email" className="block text-slate-300 font-semibold mb-1">Email Address *</label>
                     <input
+                      id="careers-applicant-email"
                       type="email"
                       required
                       value={applicantEmail}
                       onChange={(e) => setApplicantEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                      className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                     />
                   </div>
 
@@ -331,41 +330,19 @@ export const CareersPage: React.FC = () => {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Resume / CV Document *</label>
-                    <div className="p-4 border-2 border-dashed border-[#1E3A5F] rounded-xl text-center bg-[#07172B] hover:border-[#C6A15B] transition-colors cursor-pointer relative">
-                      <input 
-                        type="file" 
-                        accept=".pdf,.doc,.docx"
-                        onChange={(e) => {
-                          if (e.target.files && e.target.files[0]) {
-                            const file = e.target.files[0];
-                            if (file.size > 10 * 1024 * 1024) {
-                              setSubmitError('Resume file size must not exceed 10MB.');
-                              return;
-                            }
-                            setResumeName(file.name);
-                            setSubmitError(null);
-                          }
-                        }}
-                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                      />
-                      <UploadCloud className="w-6 h-6 text-[#C6A15B] mx-auto mb-1" />
-                      <div className="text-xs font-semibold text-slate-200">
-                        {resumeName ? resumeName : 'Upload Resume (PDF, DOCX)'}
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Drag and drop or browse files (Max 10MB)</div>
-                    </div>
-                  </div>
+                  <p className="rounded-xl border border-[#1E3A5F] bg-[#071A2E] p-3 text-slate-300">
+                    This form cannot send a file. Please describe your experience in the cover note.
+                  </p>
 
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Brief Cover Note</label>
+                    <label htmlFor="careers-applicant-note" className="block text-slate-300 font-semibold mb-1">Brief Cover Note</label>
                     <textarea
+                      id="careers-applicant-note"
                       rows={3}
                       value={coverLetter}
                       onChange={(e) => setCoverLetter(e.target.value)}
                       placeholder={`Share a brief overview of your tax/accounting background and why you wish to join ${COMPANY_BRANDING.displayName}...`}
-                      className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg p-3 text-white focus:outline-none focus:border-[#C6A15B]"
+                      className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg p-3 text-white focus:outline-none focus:border-[#D4A843]"
                     />
                   </div>
                 </div>
@@ -374,7 +351,7 @@ export const CareersPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                    className="w-full py-3 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
                   >
                     {isSubmitting ? 'Submitting Application...' : 'Submit Job Application'}
                   </button>
@@ -389,12 +366,12 @@ export const CareersPage: React.FC = () => {
                 <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
                   Thank you, <strong className="text-white">{applicantName}</strong>. Your application for <strong className="text-white">{applyingJob.title}</strong> has been logged in our recruitment vault.
                 </p>
-                <div className="p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-xs text-[#C6A15B] font-mono">
+                <div className="p-3 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-xs text-[#D4A843] font-mono">
                   Application ID: {submittedAppId}
                 </div>
-                <button
+                <button type="button"
                   onClick={() => setApplyingJob(null)}
-                  className="w-full py-2.5 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A]"
+                  className="w-full py-2.5 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A]"
                 >
                   Close Window
                 </button>
@@ -402,7 +379,7 @@ export const CareersPage: React.FC = () => {
             )}
 
           </div>
-        </div>
+        </DialogLayer>
       )}
 
     </div>

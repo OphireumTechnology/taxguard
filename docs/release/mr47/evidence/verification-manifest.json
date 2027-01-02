@@ -1,0 +1,775 @@
+{
+ "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+ "suites": {
+  "load": {
+   "status": "PASSED",
+   "command": "npm run -s test:load -- \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/load.json\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:10:58.121Z",
+   "log": "b633a7a2/load.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:19.921Z",
+   "seconds": 82
+  },
+  "security": {
+   "status": "PASSED",
+   "command": "npm run -s test:security -- \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/security.json\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:19.922Z",
+   "log": "b633a7a2/security.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:40.119Z",
+   "seconds": 20
+  },
+  "trace": {
+   "status": "PASSED",
+   "command": "node scripts/verify-local-traceability.mjs",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.121Z",
+   "log": "b633a7a2/trace.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:41.262Z",
+   "seconds": 1
+  },
+  "branding": {
+   "status": "PASSED",
+   "command": "node scripts/verify-branding.mjs",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.133Z",
+   "log": "b633a7a2/branding.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:41.738Z",
+   "seconds": 2
+  },
+  "manifest": {
+   "status": "PASSED",
+   "command": "node scripts/staging/migration-manifest.mjs && node scripts/staging/migration-review-bundle.mjs",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.144Z",
+   "log": "b633a7a2/manifest.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:40.842Z",
+   "seconds": 1
+  },
+  "format": {
+   "status": "PASSED",
+   "command": "git diff --check HEAD~1 HEAD",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.158Z",
+   "log": "b633a7a2/format.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:40.312Z",
+   "seconds": 0
+  },
+  "secrets": {
+   "status": "PASSED",
+   "command": "npm run security:secrets",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.171Z",
+   "log": "b633a7a2/secrets.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:43.711Z",
+   "seconds": 4
+  },
+  "audit": {
+   "status": "PASSED",
+   "command": "npm audit --audit-level=high",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.184Z",
+   "log": "b633a7a2/audit.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:42.235Z",
+   "seconds": 2
+  },
+  "guard": {
+   "status": "PASSED",
+   "command": "node scripts/integration-guard.mjs",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.199Z",
+   "log": "b633a7a2/guard.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:41.131Z",
+   "seconds": 1
+  },
+  "typecheck": {
+   "status": "PASSED",
+   "command": "npx tsc --noEmit",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.213Z",
+   "log": "b633a7a2/typecheck.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:13:14.050Z",
+   "seconds": 34
+  },
+  "build": {
+   "status": "PASSED",
+   "command": "npm run build",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:12:40.229Z",
+   "log": "b633a7a2/build.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:12:52.624Z",
+   "seconds": 12
+  },
+  "secrets-build": {
+   "status": "PASSED",
+   "command": "node scripts/staging/scan-secrets.mjs --dir dist",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:13:14.053Z",
+   "log": "b633a7a2/secrets-build.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:13:14.514Z",
+   "seconds": 0
+  },
+  "secrets-commits": {
+   "status": "PASSED",
+   "command": "node scripts/staging/scan-secrets.mjs --range origin/main..HEAD",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:13:14.077Z",
+   "log": "b633a7a2/secrets-commits.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:13:15.113Z",
+   "seconds": 1
+  },
+  "whitelabel": {
+   "status": "PASSED",
+   "command": "npm run security:white-label",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:13:14.098Z",
+   "log": "b633a7a2/whitelabel.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:13:14.861Z",
+   "seconds": 1
+  },
+  "boundary": {
+   "status": "PASSED",
+   "command": "node scripts/production-boundary-smoke.mjs",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:13:14.115Z",
+   "log": "b633a7a2/boundary.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:13:20.392Z",
+   "seconds": 6
+  },
+  "dependency": {
+   "status": "PASSED",
+   "command": "node scripts/production-dependency-smoke.mjs",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:13:14.128Z",
+   "log": "b633a7a2/dependency.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:13:27.123Z",
+   "seconds": 13
+  },
+  "controls": {
+   "status": "PASSED",
+   "command": "npm run audit:controls -- \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/controls\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:13:14.143Z",
+   "log": "b633a7a2/controls.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:14:19.490Z",
+   "seconds": 65
+  },
+  "unit": {
+   "status": "PASSED",
+   "command": "npx vitest run",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:14:19.491Z",
+   "log": "b633a7a2/unit.log",
+   "environment": {},
+   "exitCode": 0,
+   "tests": {
+    "passed": 5159,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:20:08.726Z",
+   "seconds": 349
+  },
+  "db1": {
+   "status": "PASSED",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=1/3",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:14:19.504Z",
+   "log": "b633a7a2/db1.log",
+   "environment": {
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/cov",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/race",
+    "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/rollback.csv",
+    "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/privileges.json"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 203,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:24:53.835Z",
+   "seconds": 634
+  },
+  "db2": {
+   "status": "PASSED",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=2/3",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:14:19.517Z",
+   "log": "b633a7a2/db2.log",
+   "environment": {
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/cov",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/race",
+    "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/rollback.csv",
+    "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/privileges.json"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 194,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:22:34.114Z",
+   "seconds": 495
+  },
+  "db3": {
+   "status": "PASSED",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=3/3",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:14:19.528Z",
+   "log": "b633a7a2/db3.log",
+   "environment": {
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/cov",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/race",
+    "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/rollback.csv",
+    "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/privileges.json"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 189,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:23:46.887Z",
+   "seconds": 567
+  },
+  "functions": {
+   "status": "PASSED",
+   "command": "npx vitest run -c vitest.functions.config.ts",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:24:53.836Z",
+   "log": "b633a7a2/functions.log",
+   "environment": {
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/cov",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/race"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 223,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:26:57.451Z",
+   "seconds": 124
+  },
+  "relcand": {
+   "status": "PASSED",
+   "command": "npm run staging:migration:release-candidate",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:24:53.851Z",
+   "log": "b633a7a2/relcand.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:25:25.032Z",
+   "seconds": 31
+  },
+  "rpc-coverage": {
+   "status": "PASSED",
+   "command": "node scripts/release/rpc-coverage.mjs \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/cov\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:26:57.453Z",
+   "log": "b633a7a2/rpc-coverage.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:26:57.873Z",
+   "seconds": 0
+  },
+  "backup": {
+   "status": "PASSED",
+   "command": "npm run -s staging:backup:local",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:26:57.875Z",
+   "log": "b633a7a2/backup.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:27:25.739Z",
+   "seconds": 28
+  },
+  "recovery": {
+   "status": "PASSED",
+   "command": "npm run -s staging:recovery:local",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:27:25.741Z",
+   "log": "b633a7a2/recovery.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T08:27:49.160Z",
+   "seconds": 23
+  },
+  "workforce": {
+   "status": "PASSED",
+   "command": "npx vitest run workforceBrowser",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:27:49.161Z",
+   "log": "b633a7a2/workforce.log",
+   "environment": {},
+   "exitCode": 0,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:28:01.919Z",
+   "seconds": 13
+  },
+  "e2e-devonly": {
+   "status": "PASSED",
+   "command": "npm run test:e2e -- 15-phase12c-recovery",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:28:01.921Z",
+   "log": "b633a7a2/e2e-devonly.log",
+   "environment": {
+    "E2E_PROFILES": "default"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:28:43.239Z",
+   "seconds": 41
+  },
+  "e2e-default": {
+   "status": "PASSED",
+   "command": "npm run test:e2e",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:28:43.240Z",
+   "log": "b633a7a2/e2e-default.log",
+   "environment": {
+    "E2E_PROFILES": "default",
+    "E2E_BUILT_SITE": "1",
+    "E2E_KEEP_LOG": "1",
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/cov-browser",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/race"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 193,
+    "failed": 0,
+    "skipped": 1
+   },
+   "finishedAt": "2026-12-26T09:05:52.270Z",
+   "seconds": 2229
+  },
+  "e2e-provider": {
+   "status": "PASSED",
+   "command": "npm run test:e2e",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:29:13.259Z",
+   "log": "b633a7a2/e2e-provider.log",
+   "environment": {
+    "E2E_PROFILES": "provider",
+    "E2E_BUILT_SITE": "1",
+    "E2E_KEEP_LOG": "1"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 68,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:40:27.726Z",
+   "seconds": 674
+  },
+  "e2e-superadmin": {
+   "status": "PASSED",
+   "command": "npm run test:e2e",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:40:27.728Z",
+   "log": "b633a7a2/e2e-superadmin.log",
+   "environment": {
+    "E2E_PROFILES": "superadmin",
+    "E2E_BUILT_SITE": "1",
+    "E2E_KEEP_LOG": "1"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 30,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:41:29.671Z",
+   "seconds": 62
+  },
+  "e2e-audit": {
+   "status": "PASSED",
+   "command": "npm run test:e2e",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T08:41:29.672Z",
+   "log": "b633a7a2/e2e-audit.log",
+   "environment": {
+    "E2E_PROFILES": "audit",
+    "E2E_BUILT_SITE": "1",
+    "E2E_KEEP_LOG": "1",
+    "PORTAL_AUDIT_OUT": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/portal-audit.json",
+    "MENU_SWEEP_OUT": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/menu-sweep.json"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 21,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2026-12-26T08:47:22.864Z",
+   "seconds": 353
+  },
+  "form-mapping-15-1": {
+   "status": "PASSED",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/repeat-1.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T09:05:52.273Z",
+   "log": "b633a7a2/form-mapping-15-1.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T09:25:40.801Z",
+   "seconds": 1189
+  },
+  "form-mapping-15-2": {
+   "status": "PASSED",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/repeat-2.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T09:06:22.293Z",
+   "log": "b633a7a2/form-mapping-15-2.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T09:26:09.472Z",
+   "seconds": 1187
+  },
+  "form-mapping-15-3": {
+   "status": "PASSED",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/repeat-3.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T09:06:52.297Z",
+   "log": "b633a7a2/form-mapping-15-3.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T09:26:40.822Z",
+   "seconds": 1189
+  },
+  "authorization": {
+   "status": "PASSED",
+   "command": "npm run test:db:authorization -- \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/authz\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T09:26:40.823Z",
+   "log": "b633a7a2/authorization.log",
+   "environment": {
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/race"
+   },
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T09:41:48.266Z",
+   "seconds": 907
+  },
+  "races": {
+   "status": "PASSED",
+   "command": "node scripts/release/race-report.mjs \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/race\" \"D:/TaxGuard/Verification/MR47/TestResults/final/b633a7a2/race.json\"",
+   "attempts": [],
+   "commit": "b633a7a22a21106767cbff830c4e2db843084296",
+   "startedAt": "2026-12-26T09:41:48.268Z",
+   "log": "b633a7a2/races.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2026-12-26T09:41:48.834Z",
+   "seconds": 1
+  }
+ },
+ "environment": {
+  "node": "v22.23.2",
+  "system": "Windows_NT 10.0.26300",
+  "processor": "AMD Ryzen 5 5600X 6-Core Processor",
+  "cores": 12,
+  "memoryGb": 16,
+  "temporaryFiles": "D:\\TaxGuard\\Temp"
+ },
+ "audit_screen_repeats": "15 of 15",
+ "combined": {
+  "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+  "suites": {
+   "typecheck": {
+    "status": "PASSED",
+    "command": "npx tsc --noEmit",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T09:49:03.716Z",
+    "log": "f46122ae/typecheck.log",
+    "environment": {},
+    "exitCode": 0,
+    "finishedAt": "2026-12-26T09:49:37.256Z",
+    "seconds": 34
+   },
+   "build": {
+    "status": "PASSED",
+    "command": "npm run build",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T09:49:03.728Z",
+    "log": "f46122ae/build.log",
+    "environment": {},
+    "exitCode": 0,
+    "finishedAt": "2026-12-26T09:49:16.633Z",
+    "seconds": 13
+   },
+   "unit": {
+    "status": "PASSED",
+    "command": "npx vitest run",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T09:49:37.258Z",
+    "log": "f46122ae/unit.log",
+    "environment": {},
+    "exitCode": 0,
+    "tests": {
+     "passed": 5173,
+     "failed": 0,
+     "skipped": 0
+    },
+    "finishedAt": "2026-12-26T09:55:19.513Z",
+    "seconds": 342
+   },
+   "db1": {
+    "status": "PASSED",
+    "command": "npx vitest run -c vitest.db.config.ts --shard=1/3",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T09:49:37.282Z",
+    "log": "f46122ae/db1.log",
+    "environment": {
+     "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/cov",
+     "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/race",
+     "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/rollback.csv",
+     "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/privileges.json"
+    },
+    "exitCode": 0,
+    "tests": {
+     "passed": 203,
+     "failed": 0,
+     "skipped": 0
+    },
+    "finishedAt": "2026-12-26T10:00:00.446Z",
+    "seconds": 623
+   },
+   "db2": {
+    "status": "PASSED",
+    "command": "npx vitest run -c vitest.db.config.ts --shard=2/3",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T09:49:37.307Z",
+    "log": "f46122ae/db2.log",
+    "environment": {
+     "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/cov",
+     "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/race",
+     "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/rollback.csv",
+     "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/privileges.json"
+    },
+    "exitCode": 0,
+    "tests": {
+     "passed": 194,
+     "failed": 0,
+     "skipped": 0
+    },
+    "finishedAt": "2026-12-26T09:57:27.692Z",
+    "seconds": 470
+   },
+   "db3": {
+    "status": "PASSED",
+    "command": "npx vitest run -c vitest.db.config.ts --shard=3/3",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T09:49:37.324Z",
+    "log": "f46122ae/db3.log",
+    "environment": {
+     "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/cov",
+     "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/race",
+     "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/rollback.csv",
+     "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/privileges.json"
+    },
+    "exitCode": 0,
+    "tests": {
+     "passed": 190,
+     "failed": 0,
+     "skipped": 0
+    },
+    "finishedAt": "2026-12-26T09:58:56.958Z",
+    "seconds": 560
+   },
+   "functions": {
+    "status": "PASSED",
+    "command": "npx vitest run -c vitest.functions.config.ts",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T10:00:00.447Z",
+    "log": "f46122ae/functions.log",
+    "environment": {
+     "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/cov",
+     "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/race"
+    },
+    "exitCode": 0,
+    "tests": {
+     "passed": 223,
+     "failed": 0,
+     "skipped": 0
+    },
+    "finishedAt": "2026-12-26T10:02:04.010Z",
+    "seconds": 124
+   },
+   "e2e-default": {
+    "status": "PASSED",
+    "command": "npm run test:e2e",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T10:02:04.011Z",
+    "log": "f46122ae/e2e-default.log",
+    "environment": {
+     "E2E_PROFILES": "default",
+     "E2E_BUILT_SITE": "1",
+     "E2E_KEEP_LOG": "1",
+     "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/cov-browser",
+     "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/race"
+    },
+    "exitCode": 0,
+    "tests": {
+     "passed": 193,
+     "failed": 0,
+     "skipped": 1
+    },
+    "finishedAt": "2026-12-26T10:39:21.271Z",
+    "seconds": 2237
+   },
+   "e2e-provider": {
+    "status": "PASSED",
+    "command": "npm run test:e2e",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T10:02:34.030Z",
+    "log": "f46122ae/e2e-provider.log",
+    "environment": {
+     "E2E_PROFILES": "provider",
+     "E2E_BUILT_SITE": "1",
+     "E2E_KEEP_LOG": "1"
+    },
+    "exitCode": 0,
+    "tests": {
+     "passed": 68,
+     "failed": 0,
+     "skipped": 0
+    },
+    "finishedAt": "2026-12-26T10:13:56.009Z",
+    "seconds": 682
+   },
+   "e2e-superadmin": {
+    "status": "PASSED",
+    "command": "npm run test:e2e",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T10:13:56.010Z",
+    "log": "f46122ae/e2e-superadmin.log",
+    "environment": {
+     "E2E_PROFILES": "superadmin",
+     "E2E_BUILT_SITE": "1",
+     "E2E_KEEP_LOG": "1"
+    },
+    "exitCode": 0,
+    "tests": {
+     "passed": 30,
+     "failed": 0,
+     "skipped": 0
+    },
+    "finishedAt": "2026-12-26T10:14:59.396Z",
+    "seconds": 63
+   },
+   "e2e-audit": {
+    "status": "PASSED",
+    "command": "npm run test:e2e",
+    "attempts": [],
+    "commit": "f46122ae8a31c5bd222073aebda193ca8dd5b1e5",
+    "startedAt": "2026-12-26T10:14:59.397Z",
+    "log": "f46122ae/e2e-audit.log",
+    "environment": {
+     "E2E_PROFILES": "audit",
+     "E2E_BUILT_SITE": "1",
+     "E2E_KEEP_LOG": "1",
+     "PORTAL_AUDIT_OUT": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/portal-audit.json",
+     "MENU_SWEEP_OUT": "D:/TaxGuard/Verification/MR47/TestResults/combined/f46122ae/menu-sweep.json"
+    },
+    "exitCode": 0,
+    "tests": {
+     "passed": 21,
+     "failed": 0,
+     "skipped": 0
+    },
+    "finishedAt": "2026-12-26T10:20:44.792Z",
+    "seconds": 345
+   }
+  }
+ }
+}

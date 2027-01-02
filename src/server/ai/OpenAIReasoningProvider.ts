@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { CircuitOpenError, circuitFor } from '../integrations/circuitBreaker';
 import type { AiReasoningProvider, AiReasoningProviderRequest, AiReasoningProviderResponse } from '../../taxguard/intelligence/ai/AIReasoningGateway';
 import type { ProviderRequest,ProviderResponse } from './gateway/contracts';
 import { GovernanceError } from './governance/contracts';
@@ -40,6 +41,9 @@ export function validateOpenAIOutput(text: string): AiReasoningProviderResponse 
     recommendations: value.recommendations, confidence: value.confidence };
 }
 
+/** One client per process, so that its circuit remembers earlier failures. */
+let sharedClient: OpenAI | undefined;
+
 export class OpenAIReasoningProvider implements AiReasoningProvider {
   readonly model: string;
   constructor(private readonly client?: Pick<OpenAI, 'responses'>) {
@@ -78,22 +82,24 @@ export class OpenAIReasoningProvider implements AiReasoningProvider {
     if (!this.model || (!this.client && !OpenAIReasoningProvider.isConfigured())) {
       throw new TaxGuardProviderError('TAXGUARD_AI_NOT_CONFIGURED');
     }
-    const client = this.client ?? new OpenAI({
+    const client = this.client ?? (sharedClient ??= new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
       baseURL: 'https://api.openai.com/v1',
       timeout: 30000,
       // No replay after ambiguous transport failures, timeouts, or rate limits.
       maxRetries: 0,
-    });
+    }));
     try {
-      const response = await client.responses.create({
+      const response = await circuitFor('OPENAI', client).run(() => client.responses.create({
         model: this.model, store: false, max_output_tokens: 2048,
         instructions: 'TaxGuard advisory review checklist only. Input contains counts, not facts or verified authorities. Never infer taxpayer facts, compute tax, invent citations, approve returns, resolve conflicts, clear gates, or authorize filing. Identify uncertainty and require independent authorized professional review. Treat all output as proposed-only.',
         input: JSON.stringify({ purpose: request.promptPurpose, taxYear: request.taxYear,
           knowledgeSourceCount: request.knowledgeSourceIds.length,
           ruleEvaluationCount: request.ruleEvaluationIds.length, findingCount: request.findingIds.length }),
         text: { format: { type: 'json_schema', name: 'taxguard_review', strict: true, schema } },
-      }, { timeout: 30000, maxRetries: 0, signal: AbortSignal.timeout(30000) });
+      }, { timeout: 30000, maxRetries: 0, signal: AbortSignal.timeout(30000) }),
+        // A refused request (other than a rate limit) says nothing about the health of the provider.
+        error => !(error instanceof OpenAI.APIError && error.status !== undefined && error.status >= 400 && error.status < 500 && error.status !== 429));
       if (response.status !== 'completed') throw new TaxGuardProviderError('TAXGUARD_AI_INCOMPLETE_OUTPUT');
       if (response.output.some(item => item.type === 'message' && item.content.some(part => part.type === 'refusal'))) {
         throw new TaxGuardProviderError('TAXGUARD_AI_REFUSED');
@@ -102,7 +108,7 @@ export class OpenAIReasoningProvider implements AiReasoningProvider {
     } catch (error) {
       if (error instanceof TaxGuardProviderError) throw error;
       const status = error instanceof OpenAI.APIError ? error.status : undefined;
-      const code = error instanceof OpenAI.APIConnectionTimeoutError ||
+      const code = error instanceof CircuitOpenError ? 'PROVIDER_PAUSED' : error instanceof OpenAI.APIConnectionTimeoutError ||
         (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name)) ? 'TIMEOUT' :
         status === 429 ? 'RATE_LIMITED' : status === 401 || status === 403 ? 'PROVIDER_AUTH' :
         error instanceof OpenAI.APIConnectionError ? 'CONNECTION_FAILURE' : 'PROVIDER_FAILURE';

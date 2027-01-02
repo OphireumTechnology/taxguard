@@ -43,11 +43,19 @@ export function createOnboardingRouter(deps: OnboardingRouterDeps = {}) {
   router.get('/me', run((r, c) => store().get(t(r), c, u(r))));
   router.post('/me', run((r, c) => store().save(t(r), c, u(r), r.body?.revision, r.body?.fields)));
   router.post('/me/submit', run((r, c) => store().submit(t(r), c, u(r), r.body?.revision, r.body?.consentVersion, r.body?.signer)));
-  router.get('/queue', async (req: AuthenticatedRequest, res) => {
-    if (isClient(req)) return res.status(403).json({ code: 'ONBOARDING_ACCESS_DENIED' });
-    try { return res.json({ items: await store().queue(t(req), u(req)) }); }
+  router.get('/me/changes', run(async (r, c) => ({ items: await store().changes(t(r), c, u(r)) })));
+  router.post('/me/changes', run((r, c) => store().requestChange(t(r), c, u(r), r.get('idempotency-key'), r.body)));
+  router.post('/me/changes/:changeId/withdraw', run((r, c) => store().withdrawChange(t(r), c, u(r), r.params.changeId, r.body?.version)));
+  // Staff addresses without a client in the path: the practice of the signed-in person is the scope.
+  const staff = (operation: (req: AuthenticatedRequest) => Promise<unknown>): RequestHandler => async (req, res) => {
+    if (isClient(req as AuthenticatedRequest)) return res.status(403).json({ code: 'ONBOARDING_ACCESS_DENIED' });
+    try { return res.json(await operation(req as AuthenticatedRequest)); }
     catch (e) { return res.status(e instanceof OnboardingError ? e.status : 503).json({ code: e instanceof OnboardingError ? e.code : 'ONBOARDING_UNAVAILABLE' }); }
-  });
+  };
+  router.get('/queue', staff(async r => ({ items: await store().queue(t(r), u(r)) })));
+  router.get('/changes', staff(async r => ({ items: await store().changeQueue(t(r), u(r)) })));
+  router.post('/changes/:changeId/decision', staff(async r => store().decideChange(t(r), u(r), r.params.changeId, r.body)));
+  router.get('/clients/:clientId/changes', run(async (r, c) => ({ items: await store().changes(t(r), c, u(r)) })));
   router.get('/clients/:clientId', run((r, c) => store().get(t(r), c, u(r))));
   router.post('/clients/:clientId/decision', run((r, c) => {
     if (isClient(r)) throw new OnboardingError('ONBOARDING_ACCESS_DENIED', 403);

@@ -30,6 +30,11 @@ describe(
 
         const result =
           evaluateStageOneServerGate({
+            tinValid: true,
+            addressComplete: true,
+            representativeComplete: true,
+            supportingDocumentsComplete: true,
+            duplicateResolutionComplete: true,
             hardExitGatePassed: true,
             identityComplete: true,
             taxProfileComplete: true,
@@ -41,6 +46,11 @@ describe(
         expect(result.stage).toBe(1);
       }
     );
+
+    it('requires evidence for each secondary check when no dossier is supplied', () => {
+      expect(evaluateStageOneServerGate({ hardExitGatePassed: true, identityComplete: true,
+        taxProfileComplete: true, consentComplete: true, reviewComplete: true }).passed).toBe(false);
+    });
 
     it(
       'blocks incomplete Stage 01',

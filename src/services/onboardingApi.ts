@@ -21,11 +21,28 @@ export interface OnboardingFields {
 }
 export interface OnboardingQueueItem { clientId: string; legalName: string | null; submittedAt: string; revision: number; possibleDuplicates: number; identityDocument: boolean }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+export type ProfileField = 'legalName' | 'address' | 'representative' | 'tin';
+export type ProfileValue = Record<string, string | null>;
+/** One correction to an approved record. Staff fields are present only in answers to staff. */
+export interface ProfileChange {
+  changeId: string; clientId: string; field: ProfileField; previous: ProfileValue; proposed: ProfileValue; reason: string; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+  requestedAt: string; decidedAt: string | null; clientNote: string | null; version: number;
+  legalName?: string | null; identityDocuments?: Array<{ documentId: string; version: number; fileName: string | null; uploadedAt: string }>;
+}
+export const PROFILE_FIELDS: Record<ProfileField, { label: string; parts: Record<string, string> }> = {
+  legalName: { label: 'Legal name', parts: { legalName: 'Legal name' } },
+  address: { label: 'Address', parts: { street: 'Street address', city: 'City', state: 'State', postalCode: 'ZIP code' } },
+  representative: { label: 'Authorized representative', parts: { repName: 'Name', repTitle: 'Title' } },
+  tin: { label: 'Identification number', parts: { tinType: 'Type', tinLast4: 'Last four digits' } },
+};
+export const profileValueText = (field: ProfileField, value: ProfileValue) =>
+  field === 'tin' ? `${value.tinType ?? ''} ending in ${value.tinLast4 ?? ''}` : Object.keys(PROFILE_FIELDS[field].parts).map(k => value[k]).filter(Boolean).join(', ');
+
+async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, key?: string): Promise<T> {
   const token = getStoredToken();
   if (!token) throw new OnboardingRequestError(401, 'AUTH_REQUIRED');
   const response = await fetch(apiEndpoint('/api/stage-one' + path), { method, cache: 'no-store', credentials: 'omit',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const data = await response.json().catch(() => null);
   // A response for a previous session must never be applied to the current one.
   if (getStoredToken() !== token) throw new OnboardingRequestError(409, 'SESSION_CHANGED');
@@ -41,6 +58,12 @@ export const onboardingApi = {
   client: (clientId: string) => request<OnboardingView>('GET', c(clientId)),
   decide: (clientId: string, revision: number, decision: 'approve' | 'request_changes', input: { clientReason?: string; internalNote?: string; duplicateOverride?: boolean }) =>
     request<OnboardingView>('POST', c(clientId) + '/decision', { revision, decision, ...input }),
+  changes: () => request<{ items: ProfileChange[] }>('GET', '/me/changes'),
+  requestChange: (key: string, field: ProfileField, value: ProfileValue, reason: string) => request<ProfileChange>('POST', '/me/changes', { field, value, reason }, key),
+  withdrawChange: (q: ProfileChange) => request<ProfileChange>('POST', `/me/changes/${encodeURIComponent(q.changeId)}/withdraw`, { version: q.version }),
+  changeQueue: () => request<{ items: ProfileChange[] }>('GET', '/changes'),
+  decideChange: (q: ProfileChange, decision: 'approve' | 'reject', input: { documentId?: string; clientNote?: string; internalNote?: string; duplicateOverride?: boolean }) =>
+    request<ProfileChange>('POST', `/changes/${encodeURIComponent(q.changeId)}/decision`, { version: q.version, decision, ...input }),
 };
 
 const MESSAGES: Record<string, string> = {
@@ -57,6 +80,15 @@ const MESSAGES: Record<string, string> = {
   PRACTICE_MANAGER_REQUIRED: 'Only a practice manager or administrator can decide onboarding.',
   ONBOARDING_STORE_UNAVAILABLE: 'Online onboarding is not available in this environment.',
   SESSION_CHANGED: 'Your session changed. Reload the page.',
+  PROFILE_CHANGE_INPUT_INVALID: 'Fill in every field of the change and a reason of at least 10 characters.',
+  PROFILE_CHANGE_NO_DIFFERENCE: 'The new value is the same as the recorded one.',
+  PROFILE_CHANGE_ALREADY_OPEN: 'A change of this kind is already waiting for the practice. Withdraw it first.',
+  PROFILE_CHANGE_ALREADY_DECIDED: 'This change is no longer waiting for a decision. Refresh the list.',
+  PROFILE_CHANGE_VERSION_CONFLICT: 'This change was updated since it was loaded. Refresh the list.',
+  PROFILE_CHANGE_RECORD_CHANGED: 'The recorded value changed after this request. The client has to ask again.',
+  PROFILE_CHANGE_ONBOARDING_OPEN: 'Your onboarding is not approved yet. Edit it there instead.',
+  PROFILE_CHANGE_NOT_FOUND: 'This change was not found.',
+  ONBOARDING_SELF_DECISION: 'You cannot decide on your own record.',
 };
 export function onboardingMessage(error: unknown): string {
   if (error instanceof OnboardingRequestError && error.code && MESSAGES[error.code]) return MESSAGES[error.code];

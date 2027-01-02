@@ -3,10 +3,11 @@
  * deployment; PGlite in isolated tests). Converts between the API's dollar amounts and the
  * database's integer cents, and maps database refusals to coded errors.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 import type { AccountingPeriod, BankReconciliation, BankTransaction, ChartOfAccount, JournalEntry, TrialBalanceReport, FinancialStatements } from './types';
-import { financialStatements, trialBalanceReport, type GeneralLedgerAccount, type TrialBalanceRow } from './ledgerReports';
-import { exactReportCents, reportDollars } from './reportMoney';
+import { financialStatements, reportChanges, trialBalanceReport, type ReportChange, type GeneralLedgerAccount, type TrialBalanceRow } from './ledgerReports';
+import { exactReportCents, reportDollars, wholeCents } from './reportMoney';
 
 export interface LedgerRpcClient { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { code?: string; message?: string } | null }> }
 export interface LedgerScope { tenantId: string; clientId: string }
@@ -18,14 +19,15 @@ export class LedgerStoreError extends Error {
 const STATUS: Record<string, number> = {
   LEDGER_ACCESS_DENIED: 403, LEDGER_REVIEWER_REQUIRED: 403, MAKER_CHECKER_VIOLATION: 403,
   LEDGER_VERSION_CONFLICT: 409, LEDGER_CONCURRENT_UPDATE: 409, LEDGER_IDEMPOTENCY_CONFLICT: 409, LEDGER_BUSY: 409,
+  LEDGER_EVIDENCE_OUTDATED: 409, LEDGER_EVIDENCE_ALREADY_REMOVED: 409,
 };
 const statusOf = (code: string) => STATUS[code] ?? (code.endsWith('_NOT_FOUND') ? 404 : 400);
 
 /** Whole, non-negative cents from a dollar amount; fractional cents are refused, never rounded. */
 export function toCents(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e12) throw new LedgerStoreError('INVALID_AMOUNT', 400);
-  const cents = Math.round(value * 100);
-  if (Math.abs(cents - value * 100) > 1e-6) throw new LedgerStoreError('INVALID_AMOUNT', 400);
+  const cents = wholeCents(value);
+  if (cents === null) throw new LedgerStoreError('INVALID_AMOUNT', 400);
   return cents;
 }
 function signedCents(value: unknown): number {
@@ -44,6 +46,11 @@ export interface PostEntryInput {
   source?: JournalEntry['source']; isAdjusting?: boolean; adjustingType?: JournalEntry['adjustingType'];
   lines: Array<{ accountId: string; debit: number; credit: number; memo?: string; taxCategory?: string }>; documentIds?: string[]; replacesEntryId?: string;
 }
+export interface SavedReportSummary {
+  reportId: string; taxYear: number; asOf: string; version: number; postedEntries: number; waitingEntries: number; checksum: string; note?: string;
+  createdBy: string; createdRole: string; createdAt: string; intact: boolean;
+}
+export interface SavedReport extends SavedReportSummary { trialBalance: TrialBalanceReport; statements: FinancialStatements; previousVersion?: number; changes?: ReportChange[]; replayed?: boolean }
 export type DurableJournalEntry = JournalEntry & { version: number; reviewNote?: string; replacesEntryId?: string; replayed?: boolean };
 
 export class SqlLedgerStore {
@@ -56,6 +63,7 @@ export class SqlLedgerStore {
       const { code, message } = response.error;
       if (code === '55P03' || code === '40001' || code === '40P01') throw new LedgerStoreError('LEDGER_BUSY', 409);
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new LedgerStoreError(message, statusOf(message));
+      if (isDatabaseInputError(response.error, args)) throw new LedgerStoreError('INPUT_INVALID', 400);
       throw new LedgerStoreError('LEDGER_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;
@@ -113,6 +121,15 @@ export class SqlLedgerStore {
   }
   async setAccountActive(scope: LedgerScope, actor: string, accountId: string, active: boolean) {
     return this.call('taxguard_ledger_set_account_active', { ...this.base(scope, actor), p_account: accountId, p_active: active });
+  }
+
+  // ---------------- documents that support an entry (proposal 20270101100000) ----------------
+  evidence(scope: LedgerScope, actor: string, taxYear: number) { return this.call('taxguard_ledger_evidence_read', { ...this.base(scope, actor), p_tax_year: taxYear }); }
+  linkEvidence(scope: LedgerScope, actor: string, entryId: string, documentId: string, note?: string) {
+    return this.call('taxguard_ledger_evidence_link', { ...this.base(scope, actor), p_entry: entryId, p_document: documentId, p_note: note ?? null });
+  }
+  removeEvidence(scope: LedgerScope, actor: string, evidenceId: string, reason: string) {
+    return this.call('taxguard_ledger_evidence_remove', { ...this.base(scope, actor), p_evidence: evidenceId, p_reason: reason });
   }
 
   // ---------------- periods ----------------
@@ -179,6 +196,9 @@ export class SqlLedgerStore {
   }
   private async trialBalanceRows(scope: LedgerScope, actor: string, taxYear: number, asOf?: string): Promise<TrialBalanceRow[]> {
     const rows = await this.call<any[]>('taxguard_ledger_trial_balance_exact', { ...this.base(scope, actor), p_tax_year: taxYear, p_as_of: asOf || null });
+    return this.exactRows(rows);
+  }
+  private exactRows(rows: any[]): TrialBalanceRow[] {
     return rows.map(r => ({ accountId: r.accountId, accountNumber: r.accountNumber, accountName: r.accountName, accountType: r.accountType,
       beginningDebitCents: exactReportCents(r.beginningDebitCents), beginningCreditCents: exactReportCents(r.beginningCreditCents),
       periodDebitCents: exactReportCents(r.periodDebitCents), periodCreditCents: exactReportCents(r.periodCreditCents) }));
@@ -188,6 +208,29 @@ export class SqlLedgerStore {
   }
   async financialStatements(scope: LedgerScope, actor: string, taxYear: number, asOf?: string): Promise<FinancialStatements> {
     return financialStatements(await this.trialBalanceRows(scope, actor, taxYear, asOf));
+  }
+  // Stored versions (proposal 20261224130000). The database takes the figures; statements are derived from the stored rows only.
+  private savedSummary(r: any): SavedReportSummary {
+    return { intact: r.intact === true && r.layout === 1, reportId: r.reportId, taxYear: r.taxYear, asOf: r.asOf, version: r.version, postedEntries: r.postedEntries, waitingEntries: r.waitingEntries, checksum: r.checksum,
+      ...(r.note ? { note: r.note } : {}), createdBy: r.createdBy, createdRole: r.createdRole, createdAt: iso(r.createdAt)! };
+  }
+  private savedReport(scope: LedgerScope, r: any): SavedReport {
+    const summary = this.savedSummary(r);
+    // A version that fails its checksum, or has a layout this code does not know, is never shown as a report.
+    if (!summary.intact) throw new LedgerStoreError('LEDGER_REPORT_INTEGRITY_FAILED', 500);
+    const rows = this.exactRows(r.rows);
+    const previous = r.previous ? this.savedSummary(r.previous) : null;
+    return { ...summary, trialBalance: trialBalanceReport(scope.tenantId, scope.clientId, summary.taxYear, rows, summary.createdAt), statements: financialStatements(rows),
+      ...(previous?.intact ? { previousVersion: previous.version, changes: reportChanges(this.exactRows(r.previous.rows), rows) } : {}), ...(typeof r.replayed === 'boolean' ? { replayed: r.replayed } : {}) };
+  }
+  async saveReport(scope: LedgerScope, actor: string, taxYear: number, input: { asOf?: string; note?: string; idempotencyKey: string }): Promise<SavedReport> {
+    return this.savedReport(scope, await this.call('taxguard_ledger_report_save', { ...this.base(scope, actor), p_tax_year: taxYear, p_as_of: input.asOf ?? null, p_note: input.note ?? null, p_key: input.idempotencyKey }));
+  }
+  async listReports(scope: LedgerScope, actor: string, taxYear: number): Promise<SavedReportSummary[]> {
+    return (await this.call<any[]>('taxguard_ledger_report_list', { ...this.base(scope, actor), p_tax_year: taxYear })).map(r => this.savedSummary(r));
+  }
+  async getReport(scope: LedgerScope, actor: string, reportId: string): Promise<SavedReport> {
+    return this.savedReport(scope, await this.call('taxguard_ledger_report_get', { ...this.base(scope, actor), p_report: reportId }));
   }
   async generalLedger(scope: LedgerScope, actor: string, taxYear: number, accountId?: string,
     filter: { fromDate?: string; toDate?: string; limit?: number } = {}): Promise<GeneralLedgerAccount[]> {

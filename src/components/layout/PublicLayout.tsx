@@ -11,20 +11,20 @@ interface PublicLayoutProps {
 
 export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
   return (
-    <div className="min-h-screen flex flex-col bg-[#06172C] text-[#F8F6F1] font-sans selection:bg-[#C99A3D] selection:text-[#06172C]">
+    <div className="min-h-screen flex flex-col bg-[#06182B] text-[#F8F6F1] font-sans selection:bg-[#D4A843] selection:text-[#06182B]">
       {/* Dynamic SEO & Metadata Management */}
       <SEOHead />
 
       {/* Skip to content accessible anchor for WCAG 2.1 AA keyboard navigation */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-[#C99A3D] focus:text-[#06172C] focus:font-bold focus:text-xs focus:uppercase focus:tracking-wider focus:rounded-lg focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-[#D4A843] focus:text-[#06182B] focus:font-bold focus:text-xs focus:uppercase focus:tracking-wider focus:rounded-lg focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white"
       >
         Skip to main content
       </a>
 
       {/* Unified Responsive Public Header */}
-      <header className="sticky top-0 z-40 w-full bg-[#06172C] shadow-md">
+      <header className="sticky top-0 z-40 w-full bg-[#06182B] shadow-md">
         <TopUtilityBar />
         <Navbar />
       </header>

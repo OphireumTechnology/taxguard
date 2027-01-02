@@ -245,7 +245,7 @@ export const IntelligenceCapabilitiesSection: React.FC = () => {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => handleFilterChange(tab.id)}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
+                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
                       selected
                         ? 'bg-[#D4A843] text-[#06182B]'
                         : 'text-slate-300 hover:text-white hover:bg-[#102D4F]'
@@ -295,7 +295,7 @@ export const IntelligenceCapabilitiesSection: React.FC = () => {
                       prev === cap.id ? null : prev
                     )
                   }
-                  className={`group relative rounded-2xl bg-[#081C33]/88 backdrop-blur-md border flex flex-col justify-between transition-all duration-300 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
+                  className={`group relative rounded-2xl bg-[#081C33]/88 backdrop-blur-md border flex flex-col justify-between transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
                     isHighlighted
                       ? 'border-[#D4A843]/75 shadow-[0_18px_48px_-22px_rgba(212,168,67,0.38)] -translate-y-0.5'
                       : 'border-slate-700/65 hover:border-[#D4A843]/60 hover:-translate-y-0.5'
