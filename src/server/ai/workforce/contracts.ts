@@ -102,16 +102,17 @@ export interface RecordedDeadlineFact extends AICaseScope {
   readonly due_at: string;
   readonly revision: string;
 }
-export interface RecordedDeadlineSnapshot {
+// JSON-compatible structural DTO; readonly properties, mutable array type for the serialized result.
+export type RecordedDeadlineSnapshot = {
   readonly source: 'taxguard_deadlines';
   readonly as_of_utc_date: string;
   readonly case_status: WorkforceCaseRecord['status'];
   readonly case_record_id: string;
   readonly engagement_id: string;
   readonly workflow_stage: number;
-  readonly rows: readonly { deadline_id: string; category: string; authority_type: string;
+  readonly rows: { deadline_id: string; category: string; authority_type: string;
     due_at: string; revision: string; recorded_status: string; days_remaining: number; state: string }[];
-}
+};
 
 export interface WorkforceCaseRecord extends AICaseScope {
   /** Only hydrated by the dispatcher from the scoped practice records for A46. */
