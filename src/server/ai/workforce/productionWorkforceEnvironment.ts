@@ -1,5 +1,6 @@
 import type { AICaseScope } from '../../../ai/types';
 import { validateBillingSnapshot, type RecordedBillingSnapshot, type RecordedInvoice, type RecordedInvoiceLine } from './a47RecordedBilling';
+import { validatePaymentSnapshot, type RecordedPaymentSnapshot, type RecordedPaymentInvoice, type RecordedPaymentRow } from './a48RecordedPayments';
 import { governanceDatabaseTarget } from '../governance/productionGovernance';
 import { PgGovernanceDatabase, type TransactionalSql } from '../governance/SqlGovernanceStore';
 import { Pool, type PoolConfig } from 'pg';
@@ -290,6 +291,60 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
         engagement_revision: row.engagement_revision, year_count: row.year_count, matching_year: row.matching_year,
         invoices: row.invoices, selected_invoice_id: invoiceId,
         selected_lines: row.selected_lines.map(l => ({ line_id: l.line_id, service_code: l.service_code, amount_cents: l.amount_cents })),
+      }, record, invoiceId);
+    });
+  }
+
+  /** Single selected invoice, exact case and engagement year, plus bounded payment ledger. No provider identifiers or reasons. */
+  async loadPaymentFacts(record: WorkforceCaseRecord, invoiceId: string): Promise<RecordedPaymentSnapshot | null> {
+    return this.db.transaction(async sql => {
+      const available = (await sql.query<{ available: boolean }>(
+        `SELECT to_regclass('public.taxguard_invoices') IS NOT NULL
+           AND EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.taxguard_invoice_payments')
+             AND attname='refunded_amount' AND NOT attisdropped) AS available`, [])).rows[0];
+      // Core-only schemas lack the refunded amount. Do not silently assume zero refunds.
+      if (!available?.available) return null;
+      const row = (await sql.query<{
+        engagement_revision: string; year_count: number; matching_year: boolean;
+        invoice: RecordedPaymentInvoice | null; payments: RecordedPaymentRow[];
+      }>(
+        `WITH scoped AS (
+          SELECT c.tenant_id, c.client_id, c.engagement_id,
+                 to_char(e.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS engagement_revision,
+                 (SELECT count(*)::int FROM taxguard_tax_years y
+                   WHERE y.tenant_id=c.tenant_id AND y.client_id=c.client_id AND y.engagement_id=c.engagement_id) AS year_count,
+                 EXISTS (SELECT 1 FROM taxguard_tax_years y
+                   WHERE y.tenant_id=c.tenant_id AND y.client_id=c.client_id AND y.engagement_id=c.engagement_id AND y.tax_year=c.tax_year) AS matching_year
+          FROM taxguard_cases c JOIN taxguard_engagements e ON e.tenant_id=c.tenant_id AND e.client_id=c.client_id AND e.engagement_id=c.engagement_id
+          WHERE c.id=$1 AND c.tenant_id=$2 AND c.client_id=$3 AND c.case_id=$4 AND c.tax_year=$5
+            AND c.engagement_id=$6 AND c.active_stage=$7 AND c.status=$8
+            AND c.preparer_uid=$9 AND c.reviewer_uid=$10 AND c.client_uid=$11
+        ), invoice AS (
+          SELECT i.id AS invoice_id, i.status, i.currency, (i.total*100)::bigint AS total_cents,
+            (i.amount_paid*100)::bigint AS paid_cents, (i.balance_due*100)::bigint AS balance_cents,
+            to_char(i.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS revision
+          FROM scoped s JOIN taxguard_invoices i ON i.tenant_id=s.tenant_id AND i.client_id=s.client_id AND i.engagement_id=s.engagement_id
+          WHERE s.year_count=1 AND s.matching_year AND i.id=$12
+        ), payments AS (
+          SELECT p.id AS payment_id, p.status, (p.amount*100)::bigint AS amount_cents,
+             (p.refunded_amount*100)::bigint AS refunded_cents,
+             to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at
+          FROM invoice i JOIN taxguard_invoice_payments p ON p.invoice_id=i.invoice_id
+            AND p.tenant_id=$2 AND p.client_id=$3
+          ORDER BY p.id LIMIT 501
+        )
+        SELECT s.engagement_revision, s.year_count, s.matching_year,
+          (SELECT to_jsonb(i) FROM invoice i) AS invoice,
+          COALESCE((SELECT jsonb_agg(p ORDER BY p.payment_id) FROM payments p), '[]'::jsonb) AS payments
+        FROM scoped s`,
+        [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year,
+          record.engagement_id, record.active_stage, record.status, record.preparer_uid, record.reviewer_uid, record.client_uid, invoiceId])).rows[0];
+      if (!row) throw new WorkforceError('PAYMENT_RECORDED_SCOPE_CHANGED', 409);
+      return validatePaymentSnapshot({
+        tenant_id:record.tenant_id, client_id:record.client_id, tax_case_id:record.tax_case_id, tax_year:record.tax_year,
+        case_record_id:record.case_record_id, engagement_id:record.engagement_id, active_stage:record.active_stage,
+        case_status:record.status, engagement_revision:row.engagement_revision, year_count:row.year_count,
+        matching_year:row.matching_year, selected_invoice_id:invoiceId, invoice:row.invoice, payments:row.payments,
       }, record, invoiceId);
     });
   }

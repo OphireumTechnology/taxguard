@@ -104,6 +104,7 @@ export interface WorkforceCaseRecord extends AICaseScope {
   /** Counted by the server for PREPARATION_FACT_AGENTS. null: this database keeps no such records yet. */
   readonly preparationFacts?: PreparationFacts;
   readonly recordedBilling?: import('./a47RecordedBilling').RecordedBillingSnapshot | null;
+  readonly recordedPayments?: import('./a48RecordedPayments').RecordedPaymentSnapshot | null;
   readonly case_record_id: string;
   readonly engagement_id: string;
   readonly active_stage: number;
@@ -345,6 +346,7 @@ export interface WorkforceEnvironment {
   /** Open points and approved calculations on record. Without it, these agents can only compare what a person enters. */
   loadPreparationFacts?(record: WorkforceCaseRecord, withReturns?: boolean): Promise<PreparationFacts>;
   loadBillingFacts?(record: WorkforceCaseRecord, invoiceId: string | null): Promise<import('./a47RecordedBilling').RecordedBillingSnapshot | null>;
+  loadPaymentFacts?(record: WorkforceCaseRecord, invoiceId: string): Promise<import('./a48RecordedPayments').RecordedPaymentSnapshot | null>;
   /** The checked documents of the case that an agent may read. The caller must have checked the person's access before. */
   listCaseDocuments?(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;

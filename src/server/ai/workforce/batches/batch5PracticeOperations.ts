@@ -4,6 +4,7 @@ import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { reviewRecordedBilling } from '../a47RecordedBilling';
+import { paymentInvoiceSelection, reviewRecordedPayments } from '../a48RecordedPayments';
 import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
@@ -244,24 +245,32 @@ export function runA48PaymentReconciliation(
       !ACCOUNTING_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('PAYMENT_SCOPE_DENIED', 403);
-  let result: ReturnType<typeof reconcilePayments>;
-  try { result = reconcilePayments(payload, scope); }
-  catch (error) {
-    if (error instanceof Error && error.message === 'PAYMENT_SCOPE_DENIED')
-      throw new WorkforceError('PAYMENT_SCOPE_DENIED', 403);
-    throw new WorkforceError('PAYMENT_RECON_INVALID_AMOUNTS', 400);
+  const selection = paymentInvoiceSelection(payload);
+  const hasPreview = ['invoice_total_cents', 'payments_received_cents', 'payments', 'invoice_currency'].some(k => payload[k] !== undefined);
+  let result: ReturnType<typeof reconcilePayments> | null = null;
+  if (hasPreview || selection === null) {
+    try { result = reconcilePayments(payload, scope); }
+    catch (error) {
+      if (error instanceof Error && error.message === 'PAYMENT_SCOPE_DENIED')
+        throw new WorkforceError('PAYMENT_SCOPE_DENIED', 403);
+      throw new WorkforceError('PAYMENT_RECON_INVALID_AMOUNTS', 400);
+    }
   }
-  const { invoiceTotal, received, balance, state, details } = result;
-  const summary = `Proposed balance ${balance} cents (${state}). Accounting must verify settlement.`;
+  const recorded = reviewRecordedPayments(caseRecord.recordedPayments ?? null, result, payload);
+  const summary = recorded.recorded_acknowledgement_allowed
+    ? `Recorded internal balance ${recorded.recorded_remaining_balance_cents} cents; independent accounting review required.`
+    : `Recorded reconciliation requires review: ${recorded.recorded_reconciliation_blockers.join(', ')}.`;
   return {
     status: 'REVIEW_REQUIRED', summary,
     findings: [{
-      code: `PAYMENT_STATUS_${state}`, severity: balance < 0 || details.discrepancies.length ? 'HIGH' : 'INFO',
-      summary, evidence_source_ids: [],
-      recommended_human_action: 'Verify invoice and settlement records before posting any reconciliation.',
+      code: recorded.recorded_acknowledgement_allowed ? 'PAYMENT_RECORDS_BALANCED' : 'PAYMENT_RECORDED_REVIEW_REQUIRED',
+      severity: recorded.recorded_acknowledgement_allowed ? 'INFO' : 'HIGH', summary, evidence_source_ids: [],
+      recommended_human_action: 'Review recorded internal ledger entries. Do not interpret this as external settlement or post money.',
     }],
-    structured_data: { ...details, invoice_total_cents: invoiceTotal, payments_received_cents: received,
-      remaining_balance_cents: balance, reconciliation_state: state, refund_or_adjustment_posted: false },
+    structured_data: { ...result?.details, ...recorded, caller_preview_only: result !== null,
+      invoice_total_cents: result?.invoiceTotal ?? null, payments_received_cents: result?.received ?? null,
+      remaining_balance_cents: result?.balance ?? null, reconciliation_state: result?.state ?? null,
+      settlement_verified: false, posted: false, refund_or_adjustment_posted: false },
   };
 }
 
@@ -403,8 +412,8 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A48', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Payment Reconciliation Agent', workflow_stages: [15, 18],
     allowed_roles: ACCOUNTING_ROLES, required_reviewer_role: 'REVIEWER',
-    permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'invoice_total_cents', 'payments_received_cents', 'invoice_id', 'payments'], authorized_tools: ['billing.read'],
+    permitted_decisions: ['RETURN_FOR_CORRECTION', 'ESCALATE', 'ACKNOWLEDGE'],
+    authorized_inputs: ['scope', 'invoice_total_cents', 'payments_received_cents', 'invoice_id', 'payments', 'invoice_currency'], authorized_tools: ['billing.read'],
     data_classes: ['INTERNAL', 'FINANCIAL_DATA'], output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA48PaymentReconciliation',
     handler: runA48PaymentReconciliation,

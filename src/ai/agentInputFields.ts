@@ -52,7 +52,7 @@ export const AGENT_INPUT_FIELDS: Readonly<Partial<Record<AgentId, readonly strin
   A45: ['task_title', 'due_date', 'assignee_role', 'workflow_event_id', 'task_kind'],
   A46: ['entity_type', 'as_of_date', 'calendar', 'calendar_document_version'],
   A47: ['line_items', 'approved_charges', 'invoice_status', 'engagement_limit_cents', 'previously_billed_cents', 'invoice_id'],
-  A48: ['invoice_total_cents', 'payments_received_cents', 'invoice_id', 'payments'],
+  A48: ['invoice_total_cents', 'payments_received_cents', 'invoice_id', 'payments', 'invoice_currency'],
   A49: ['signed_engagement_letter', 'final_return_copy', 'signed_form_8879', 'workpaper_index_complete', 'audit_trail_sealed', 'workpapers_bundle', 'audit_log_export', 'retention_category', 'signed_return_pdf', 'form_8879', 'expected_final_return_pin'],
   A50: ['carryover_items', 'prior_year_document_types', 'prior_service_codes', 'service_catalog'],
   A51: ['audit_event_count', 'events_missing_correlation', 'unlinked_decision_count', 'correlation_gaps', 'audit_events', 'expected_sequence'],
