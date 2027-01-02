@@ -191,7 +191,17 @@ describe('comparing the stored files of a case', () => {
   it('goes through a large case in parts and ends, also when two people do it at once', async () => {
     for (let k = 0; k < 24; k++) await doc(`fb-many-${k}`, 'synthetic ' + k);
     const whole = async (actor: string, c: pg.Client) => { let since: string | undefined, parts = 0; for (;;) { const part = await store(c).compareFiles(T, caseOf.current, actor, since); parts++; since = part.since; if (!part.remaining || parts > 9) return parts; } };
-    expect(await Promise.all([whole('fu-rev', connections[0]), whole('fu-mgr', connections[1])])).toEqual([2, 2]);
+    // A sole reader must paginate all 27 files (20 per request).
+    expect(await whole('fu-rev', connections[0])).toBe(2);
+    const started = (await db.pool.query('SELECT clock_timestamp()::text AS started')).rows[0].started;
+    // Concurrent readers share persisted verification results. One may see the
+    // other's completed page and finish earlier; the actual coverage is invariant.
+    const pages = await Promise.all([whole('fu-rev', connections[0]), whole('fu-mgr', connections[1])]);
+    for (const count of pages) { expect(count).toBeGreaterThanOrEqual(1); expect(count).toBeLessThanOrEqual(2); }
+    const coverage = await db.pool.query(`SELECT count(DISTINCT document_id)::int AS documents
+      FROM taxguard_document_byte_checks
+      WHERE tenant_id = $1 AND case_id = $2 AND checked_at >= $3::timestamptz AND outcome = 'MATCHES'`, [T, caseOf.current, started]);
+    expect(coverage.rows[0].documents).toBe(27);
     expect(await store().fileBytes(T, caseOf.current, 'fu-rev')).toMatchObject({ documents: 27, matches: 27, neverChecked: 0 });
   });
   it('a store that does not answer at all is an outage, not a lost file', async () => {

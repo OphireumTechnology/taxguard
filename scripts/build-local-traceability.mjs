@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { listEvidencePaths } from './traceability-integrity.mjs';
 const root = process.cwd();
 const rows = [];
 const add = (id, requirement, status, implementation, tests, remaining) => rows.push({ id, requirement, status, implementation, tests, remaining });
@@ -205,22 +206,14 @@ for (const gate of [17,18,19,20]) add(`AI-${gate}`, `Dependent AI-${gate} releas
 for (const row of rows) for (const file of [...row.implementation, ...row.tests]) {
   if (!fs.existsSync(path.join(root, file))) throw new Error(`Missing evidence path: ${file}`);
 }
-const inventory = [];
-function list(dir) {
-  for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) continue;
-    const file = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) list(file);
-    else if (/\.(md|sql)$/.test(entry.name) && !file.includes('taxguard-master-traceability')) {
-      const content = fs.readFileSync(path.join(root, file), 'utf8');
-      inventory.push({ file, sha256: createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex'), bytes: Buffer.byteLength(content.replace(/\r\n/g, '\n')),
-        headings: file.endsWith('.md') ? content.split(/\r?\n/).filter(line => /^#{1,3} /.test(line)) : [] });
-    }
-  }
-}
-list('docs'); list('supabase/migrations');
-// Directory listing order differs by platform; byte order keeps the inventory identical on Windows, macOS and Linux.
-inventory.sort((x, y) => (x.file < y.file ? -1 : x.file > y.file ? 1 : 0));
+const inventory = listEvidencePaths(root).map(file => {
+  const candidate = path.join(root, file);
+  const resolved = fs.realpathSync(candidate);
+  if (!resolved.startsWith(fs.realpathSync(root) + path.sep) || fs.lstatSync(candidate).isSymbolicLink()) throw new Error('TRACEABILITY_PATH_DENIED');
+  const content = fs.readFileSync(resolved, 'utf8').replace(/\r\n/g, '\n');
+  return { file, sha256: createHash('sha256').update(content).digest('hex'), bytes: Buffer.byteLength(content),
+    headings: file.endsWith('.md') ? content.split('\n').filter(line => /^#{1,3} /.test(line)) : [] };
+});
 // Phase 15: Honest, evidence-calculated multi-dimensional completion percentages.
 // Derived strictly from repository registries; never inflated by file existence or build status.
 const routeInventory = JSON.parse(fs.readFileSync(path.join(root, 'docs/development/production-route-inventory.json'), 'utf8'));

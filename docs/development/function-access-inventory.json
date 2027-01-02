@@ -411,6 +411,22 @@
       "category": "MANAGER_ONLY",
       "reason": "Refused unless the actor is a practice manager (or administrator), who is tenant-wide by design."
     },
+    "taxguard_ops_request_create": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level operations request created by authorized active staff scoped via taxguard_practice_client_access; idempotent on request_key."
+    },
+    "taxguard_ops_request_list": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level operations request list; client reads own only, staff scoped via taxguard_practice_client_access."
+    },
+    "taxguard_ops_request_resolve": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level operations request closure by authorized active staff scoped via taxguard_practice_client_access with optimistic version lock."
+    },
+    "taxguard_ops_request_respond": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level response submitted exclusively by the owning client member with optimistic version lock."
+    },
     "taxguard_privileged_session": {
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Staff identity, sessions, MFA recovery, membership, audit centre and security events."

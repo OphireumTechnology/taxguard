@@ -54,6 +54,15 @@ export const ROUTE_CUTOVER_CATALOG: readonly CutoverRoute[] = Object.freeze([
   { key: 'diagnostics', path: '/api/diagnostics', proposals: ['20261012230000', '20261012250000', '20261012260000', '20261226110000', '20261226160000', '20261227115000', '20261227120000'], sentinelRpcs: ['taxguard_diagnostic_overview', 'taxguard_diagnostic_collect', 'taxguard_diagnostic_collect_records'] },
   // Block 101: the public consultation form. Unauthenticated; the router keeps its own 8 KB body limit and rate limit.
   { key: 'public-consultations', path: '/api/public/consultation-requests', proposals: ['20261012250000', '20261012270000', '20261014400000', '20261014430000'], sentinelRpcs: ['taxguard_consult_submit'] },
+  // MD61: durable Stage 14 resolution cases (separate from 20270101120000 case open points).
+  { key: 'case-resolutions', path: '/api/case-resolutions', proposals: ['20261012260000', '20261018090000', '20270101130000'],
+    sentinelRpcs: ['taxguard_case_resolution_list', 'taxguard_case_resolution_create', 'taxguard_case_resolution_get', 'taxguard_case_resolution_resolve'] },
+  // MD61: durable Stage 15 case monitoring items.
+  { key: 'case-monitoring', path: '/api/case-monitoring', proposals: ['20261012260000', '20261018090000', '20270101140000'],
+    sentinelRpcs: ['taxguard_case_monitoring_list', 'taxguard_case_monitoring_create', 'taxguard_case_monitoring_update_status'] },
+  // MD61: durable client/staff operations requests (separate from document-vault upload requests).
+  { key: 'operations-requests', path: '/api/operations-requests', proposals: ['20261012250000', '20270101150000'],
+    sentinelRpcs: ['taxguard_ops_request_list', 'taxguard_ops_request_create', 'taxguard_ops_request_respond', 'taxguard_ops_request_resolve'] },
 ]);
 
 export type CutoverRefusal = 'NOT_REQUESTED' | 'UNKNOWN_ROUTE' | 'PROPOSAL_NOT_APPROVED';

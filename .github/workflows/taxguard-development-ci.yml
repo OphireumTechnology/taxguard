@@ -70,6 +70,8 @@ jobs:
 
       # Rejects changes to existing migrations, unapproved deletions of protected source, and service clients or
       # routes that stop calling the API or database (replacement by local mocks). See multi-agent-integration.md.
+      - name: Reject tracked PostgreSQL runtime data
+        run: node scripts/verify-no-runtime-data.mjs
       - name: Integration guard (protected source, migrations, real services)
         env:
           GUARD_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
@@ -96,6 +98,8 @@ jobs:
       - name: Production routing boundary
         run: node scripts/production-boundary-smoke.mjs
 
+      - name: MR63 independent inventory and runtime-data guard regressions
+        run: node --test scripts/mr63-guard-regression.mjs
       - name: Automated tests
         run: npm run test -- --run
       - name: Branding integrity

@@ -52,6 +52,9 @@ import { assertSharedRateLimitConfig } from './security/sharedRateLimitDefault';
 import { createConsultationReviewRouter, createPublicConsultationRouter } from './routes/consultations.routes';
 import { createClientPortalRouter, createClientSignaturesRouter } from './routes/client-portal.routes';
 import { createReassignmentRouter } from './routes/reassignment.routes';
+import { createCaseResolutionsDurableRouter } from './routes/case-resolutions-durable.routes';
+import { createCaseMonitoringDurableRouter } from './routes/case-monitoring-durable.routes';
+import { createOperationsRequestsDurableRouter } from './routes/operations-requests-durable.routes';
 import { createProductionSecurityEvents } from './productionSecurityEvents';
 import { runtimeProbes } from './observability/defaultProbes';
 import { createOperationalAlertsRouter } from './observability/operationalAlerts';
@@ -73,6 +76,9 @@ export const CUTOVER_ROUTER_FACTORIES: Readonly<Record<string, () => RequestHand
   'staff-access': () => createStaffAccessRouter(), 'super-admin': () => createSuperAdminConsoleRouter(),
   diagnostics: () => createDiagnosticsRouter({ probes: () => runtimeProbes() }),
   'payment-events': () => createPaymentEventsRouter(), jobs: () => createJobsRouter(), 'public-consultations': () => createPublicConsultationRouter(),
+  'case-resolutions': () => createCaseResolutionsDurableRouter(),
+  'case-monitoring': () => createCaseMonitoringDurableRouter(),
+  'operations-requests': () => createOperationsRequestsDurableRouter(),
 });
 
 /** Shared Node/Cloud Functions boundary. Only durable APIs are released; clean frontend routes serve the SPA. */
