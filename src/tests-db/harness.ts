@@ -11,6 +11,7 @@ import { buildMigrationManifest } from '../../scripts/staging/migration-manifest
 import { AUTHZ_DIR, replayAsOutsiders, type RolledBack } from './authorizationReplay';
 import { RACE_DIR, raceTwice } from './raceReplay';
 import {buildReviewBundle} from '../../scripts/staging/migration-review-bundle.mjs';
+import { waitForDatabaseDisconnect } from './waitForDatabaseDisconnect';
 
 // Non-production database harness: a throw-away local PostgreSQL server (embedded-postgres
 // binaries) listening on 127.0.0.1 only, on a random free port, with a random password and a data
@@ -161,9 +162,11 @@ export async function startDatabase(options: { empty?: boolean; durable?: boolea
     await probe.connect();
     let liveConnections = 0;
     try {
-      const live = await probe.query<{ n: number }>(`SELECT count(*)::int AS n FROM pg_stat_activity
-        WHERE datname=current_database() AND pid<>pg_backend_pid()`);
-      liveConnections = live.rows[0].n;
+      liveConnections = await waitForDatabaseDisconnect(async () => {
+        const live = await probe.query<{n:number}>(`SELECT count(*)::int AS n FROM pg_stat_activity
+          WHERE datname=current_database() AND pid<>pg_backend_pid()`);
+        return live.rows[0].n;
+      });
     } finally { await probe.end(); }
     if (closeFailure) throw new Error('TEST_DATABASE_CLIENT_CLOSE_FAILED', { cause: closeFailure.reason });
     if (liveConnections !== 0) throw new Error(`TEST_DATABASE_CONNECTIONS_STILL_OPEN:${liveConnections}`);
